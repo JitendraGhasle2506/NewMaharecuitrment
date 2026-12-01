@@ -885,7 +885,7 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
             "subDepartment",
             "designation" })
     @Query("select employee from EmployeeEntity employee "
-            + "where upper(trim(coalesce(employee.recruitmentType, ''))) = 'INTERNAL' "
+            + "where upper(trim(coalesce(employee.recruitmentType, ''))) in ('INTERNAL', 'MAHAIT') "
             + "and (:agencyId is null or employee.agency.agencyId = :agencyId) "
             + "and (:departmentRegistrationId is null "
             + "or employee.departmentRegistration.departmentRegistrationId = :departmentRegistrationId) "
