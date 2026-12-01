@@ -54,7 +54,7 @@ import jakarta.validation.Valid;
 
 @Controller
 @RequestMapping("/hod1/internal-vacancies")
-@PreAuthorize("hasAnyAuthority('ROLE_HOD', 'ROLE_HOD1')")
+@PreAuthorize("isAuthenticated()")
 public class HODInternalVacancyOpeningController {
 
     private static final Logger log = LoggerFactory.getLogger(HODInternalVacancyOpeningController.class);

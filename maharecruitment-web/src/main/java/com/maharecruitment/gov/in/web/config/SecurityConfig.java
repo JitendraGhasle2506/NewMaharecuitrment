@@ -255,6 +255,7 @@ public class SecurityConfig {
                     .hasAnyAuthority("ROLE_EMPLOYEE", "ROLE_HOD", "ROLE_STM", "ROLE_PM", "ROLE_COO", "ROLE_CTO", "ROLE_CFO", "ROLE_MD")
                 .requestMatchers(
                     "/hod1/manual-attendance", "/hod1/manual-attendance/**",
+                    "/hod1/internal-vacancies", "/hod1/internal-vacancies/**",
                     "/hod1/leaveApprovals", "/hod1/approveLeave", "/hod1/rejectLeave",
                     "/hod1/approveTour", "/hod1/rejectTour")
                     .authenticated()

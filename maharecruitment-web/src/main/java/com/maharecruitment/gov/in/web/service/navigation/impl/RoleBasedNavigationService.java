@@ -49,6 +49,7 @@ public class RoleBasedNavigationService implements NavigationService {
                                         "/reporting-manager/attendance/**"),
                         AccessRule.forAuthenticated(
                                         "/hod1/manual-attendance", "/hod1/manual-attendance/**",
+                                        "/hod1/internal-vacancies", "/hod1/internal-vacancies/**",
                                         "/hod1/leaveApprovals", "/hod1/approveLeave", "/hod1/rejectLeave",
                                         "/hod1/approveTour", "/hod1/rejectTour"),
                         AccessRule.forRoles(Set.of("ROLE_ADMIN", "ROLE_HR"), "/admin/internal-approver-roles",
