@@ -16,6 +16,7 @@ public class InternalVacancyOpeningCommand {
 
     private Long internalVacancyOpeningId;
     private Long projectId;
+    private Long cellId;
     private InternalVacancyHiringRequestType hiringRequestType;
     private List<Long> replacementEmployeeIds;
     private MultipartFile eOfficeApprovalDocument;

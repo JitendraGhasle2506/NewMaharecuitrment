@@ -30,7 +30,6 @@ import com.maharecruitment.gov.in.common.mahaitprofile.repository.MahaItProfileR
 import com.maharecruitment.gov.in.master.entity.AgencyMaster;
 import com.maharecruitment.gov.in.master.entity.AgencyStatus;
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
-import com.maharecruitment.gov.in.master.entity.ProjectMst;
 import com.maharecruitment.gov.in.master.entity.SubDepartment;
 import com.maharecruitment.gov.in.master.repository.AgencyMasterRepository;
 import com.maharecruitment.gov.in.recruitment.entity.AgencyCandidatePreOnboardingEntity;
@@ -772,7 +771,7 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
         AgencyMaster agency = employee.getAgency();
         DepartmentRegistrationEntity departmentRegistration = employee.getDepartmentRegistration();
         RecruitmentNotificationEntity notification = resolveNotification(employee);
-        ProjectMst project = notification == null ? null : notification.getProjectMst();
+        String targetName = notification == null ? null : notification.getVacancyTargetName();
         SubDepartment subDepartment = employee.getSubDepartment();
         boolean internalEmployee = isInternalEmployee(employee);
         return new EmployeeCohort(
@@ -785,7 +784,7 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 resolveDepartmentName(departmentRegistration, internalEmployee),
                 subDepartment == null ? null : trimToNull(subDepartment.getSubDeptName()),
                 defaultText(employee.getRequestId(), "-"),
-                project == null ? "Project" : defaultText(project.getProjectName(), "Project"),
+                defaultText(targetName, "Project"),
                 null);
     }
 
@@ -1099,8 +1098,8 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
 
     private String resolveProjectName(EmployeeEntity employee) {
         RecruitmentNotificationEntity notification = resolveNotification(employee);
-        ProjectMst project = notification == null ? null : notification.getProjectMst();
-        return project == null ? "-" : defaultText(project.getProjectName(), "-");
+        String targetName = notification == null ? null : notification.getVacancyTargetName();
+        return defaultText(targetName, "-");
     }
 
     private String resolveDesignationName(EmployeeEntity employee) {

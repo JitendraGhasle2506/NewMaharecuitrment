@@ -126,7 +126,7 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
                 .internalVacancyOpeningId(notification.getInternalVacancyOpening().getInternalVacancyOpeningId())
                 .recruitmentNotificationId(notification.getRecruitmentNotificationId())
                 .requestId(notification.getRequestId())
-                .projectName(notification.getProjectMst() != null ? notification.getProjectMst().getProjectName() : "-")
+                .projectName(java.util.Objects.toString(notification.getVacancyTargetName(), "-"))
                 .notificationStatus(notification.getStatus())
                 .candidates(candidates)
                 .build();
@@ -154,10 +154,7 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
                 .requestId(candidate.getRecruitmentNotification() != null
                         ? candidate.getRecruitmentNotification().getRequestId()
                         : null)
-                .projectName(candidate.getRecruitmentNotification() != null
-                        && candidate.getRecruitmentNotification().getProjectMst() != null
-                                ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                                : "-")
+                .projectName(candidate.getRecruitmentNotification() != null ? java.util.Objects.toString(candidate.getRecruitmentNotification().getVacancyTargetName(), "-") : "-")
                 .recruitmentInterviewDetailId(candidate.getRecruitmentInterviewDetailId())
                 .agencyId(candidate.getAgency() != null ? candidate.getAgency().getAgencyId() : null)
                 .agencyName(candidate.getAgency() != null ? candidate.getAgency().getAgencyName() : "-")

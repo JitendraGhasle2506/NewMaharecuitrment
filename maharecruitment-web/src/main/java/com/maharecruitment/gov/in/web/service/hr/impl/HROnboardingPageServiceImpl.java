@@ -140,7 +140,7 @@ public class HROnboardingPageServiceImpl implements HROnboardingPageService {
         form.setRecruitmentInterviewDetailId(entity.getInterviewDetail().getRecruitmentInterviewDetailId());
         form.setRecruitmentNotificationId(entity.getInterviewDetail().getRecruitmentNotification().getRecruitmentNotificationId());
         form.setRequestId(entity.getInterviewDetail().getRecruitmentNotification().getRequestId());
-        form.setProjectName(entity.getInterviewDetail().getRecruitmentNotification().getProjectMst().getProjectName());
+        form.setProjectName(entity.getInterviewDetail().getRecruitmentNotification().getVacancyTargetName());
         
         String[] deptInfo = resolveDepartmentInfo(entity.getInterviewDetail().getRecruitmentNotification().getDepartmentRegistrationId());
         form.setDepartment(deptInfo[0]);
@@ -836,7 +836,7 @@ public class HROnboardingPageServiceImpl implements HROnboardingPageService {
                 entity.getInterviewDetail().getRecruitmentInterviewDetailId(),
                 entity.getInterviewDetail().getRecruitmentNotification().getRecruitmentNotificationId(),
                 entity.getInterviewDetail().getRecruitmentNotification().getRequestId(),
-                entity.getInterviewDetail().getRecruitmentNotification().getProjectMst().getProjectName(),
+                entity.getInterviewDetail().getRecruitmentNotification().getVacancyTargetName(),
                 deptInfo[0],
                 deptInfo[1],
                 entity.getCandidateName(),

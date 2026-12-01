@@ -18,32 +18,32 @@ import com.maharecruitment.gov.in.recruitment.repository.projection.InternalVaca
 @Repository
 public interface InternalVacancyOpeningRepository extends JpaRepository<InternalVacancyOpeningEntity, Long> {
 
-    @EntityGraph(attributePaths = { "projectMst", "requirements", "requirements.designationMst" })
+    @EntityGraph(attributePaths = { "projectMst", "cell", "requirements", "requirements.designationMst" })
     List<InternalVacancyOpeningEntity> findAllByOrderByInternalVacancyOpeningIdDesc();
 
-    @EntityGraph(attributePaths = { "projectMst", "requirements", "requirements.designationMst" })
+    @EntityGraph(attributePaths = { "projectMst", "cell", "requirements", "requirements.designationMst" })
     Optional<InternalVacancyOpeningEntity> findDetailedByInternalVacancyOpeningId(Long internalVacancyOpeningId);
 
-    @EntityGraph(attributePaths = { "projectMst", "requirements", "requirements.designationMst" })
+    @EntityGraph(attributePaths = { "projectMst", "cell", "requirements", "requirements.designationMst" })
     Optional<InternalVacancyOpeningEntity> findDetailedByInternalVacancyOpeningIdAndCreatedByEmailIgnoreCase(
             Long internalVacancyOpeningId,
             String createdByEmail);
 
-    @EntityGraph(attributePaths = { "projectMst" })
+    @EntityGraph(attributePaths = { "projectMst", "cell" })
     @Query(value = "select opening "
             + "from InternalVacancyOpeningEntity opening "
-            + "join opening.projectMst project "
+            + "left join opening.projectMst project left join opening.cell cell "
             + "where (:searchPattern is null "
             + "or upper(opening.requestId) like :searchPattern "
-            + "or upper(project.projectName) like :searchPattern) "
+            + "or upper(project.projectName) like :searchPattern or upper(cell.cellName) like :searchPattern) "
             + "and (:actorEmail is null or opening.createdByEmail = :actorEmail) "
             + "and (coalesce(:excludedStatuses) is null or opening.status not in :excludedStatuses)",
             countQuery = "select count(opening) "
                     + "from InternalVacancyOpeningEntity opening "
-                    + "join opening.projectMst project "
+                    + "left join opening.projectMst project left join opening.cell cell "
                     + "where (:searchPattern is null "
                     + "or upper(opening.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern) "
+                    + "or upper(project.projectName) like :searchPattern or upper(cell.cellName) like :searchPattern) "
                     + "and (:actorEmail is null or opening.createdByEmail = :actorEmail) "
                     + "and (coalesce(:excludedStatuses) is null or opening.status not in :excludedStatuses)")
     Page<InternalVacancyOpeningEntity> findPageBySearchWithFilters(
@@ -54,10 +54,10 @@ public interface InternalVacancyOpeningRepository extends JpaRepository<Internal
 
     @Query("select opening.status as status, count(opening) as totalCount "
             + "from InternalVacancyOpeningEntity opening "
-            + "join opening.projectMst project "
+            + "left join opening.projectMst project left join opening.cell cell "
             + "where (:searchPattern is null "
             + "or upper(opening.requestId) like :searchPattern "
-            + "or upper(project.projectName) like :searchPattern) "
+            + "or upper(project.projectName) like :searchPattern or upper(cell.cellName) like :searchPattern) "
             + "and (:actorEmail is null or opening.createdByEmail = :actorEmail) "
             + "and (coalesce(:excludedStatuses) is null or opening.status not in :excludedStatuses) "
             + "group by opening.status")

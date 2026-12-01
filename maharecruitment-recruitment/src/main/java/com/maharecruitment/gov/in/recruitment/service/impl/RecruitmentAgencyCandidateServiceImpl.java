@@ -644,10 +644,7 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
                 .requestId(candidate.getRecruitmentNotification() != null
                         ? candidate.getRecruitmentNotification().getRequestId()
                         : null)
-                .projectName(candidate.getRecruitmentNotification() != null
-                        && candidate.getRecruitmentNotification().getProjectMst() != null
-                                ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                                : "-")
+                .projectName(candidate.getRecruitmentNotification() != null ? java.util.Objects.toString(candidate.getRecruitmentNotification().getVacancyTargetName(), "-") : "-")
                 .recruitmentInterviewDetailId(candidate.getRecruitmentInterviewDetailId())
                 .candidateName(candidate.getCandidateName())
                 .candidateEmail(candidate.getCandidateEmail())
@@ -682,10 +679,7 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
                 .requestId(candidate.getRecruitmentNotification() != null
                         ? candidate.getRecruitmentNotification().getRequestId()
                         : null)
-                .projectName(candidate.getRecruitmentNotification() != null
-                        && candidate.getRecruitmentNotification().getProjectMst() != null
-                                ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                                : "-")
+                .projectName(candidate.getRecruitmentNotification() != null ? java.util.Objects.toString(candidate.getRecruitmentNotification().getVacancyTargetName(), "-") : "-")
                 .recruitmentInterviewDetailId(candidate.getRecruitmentInterviewDetailId())
                 .candidateName(candidate.getCandidateName())
                 .candidateEmail(candidate.getCandidateEmail())

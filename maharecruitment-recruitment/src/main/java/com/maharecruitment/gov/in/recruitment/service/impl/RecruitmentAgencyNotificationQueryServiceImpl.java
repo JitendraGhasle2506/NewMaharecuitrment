@@ -161,9 +161,7 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                         throw new RecruitmentNotificationException("Notification is no longer active for this agency.");
                 }
 
-                String projectName = notification.getProjectMst() != null
-                                ? notification.getProjectMst().getProjectName()
-                                : null;
+                String projectName = notification.getVacancyTargetName();
                 Long projectId = notification.getProjectMst() != null
                                 ? notification.getProjectMst().getProjectId()
                                 : null;
@@ -247,9 +245,7 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
         }
 
         private AgencyVisibleNotificationView toView(AgencyNotificationTrackingEntity tracking) {
-                String projectName = tracking.getRecruitmentNotification().getProjectMst() != null
-                                ? tracking.getRecruitmentNotification().getProjectMst().getProjectName()
-                                : null;
+                String projectName = tracking.getRecruitmentNotification().getVacancyTargetName();
                 Long projectId = tracking.getRecruitmentNotification().getProjectMst() != null
                                 ? tracking.getRecruitmentNotification().getProjectMst().getProjectId()
                                 : null;

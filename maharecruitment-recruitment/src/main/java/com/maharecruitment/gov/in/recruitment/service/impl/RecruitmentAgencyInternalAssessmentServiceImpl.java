@@ -233,9 +233,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
         return AgencyInternalAssessmentProjectView.builder()
                 .recruitmentNotificationId(firstCandidate.getRecruitmentNotification().getRecruitmentNotificationId())
                 .requestId(firstCandidate.getRecruitmentNotification().getRequestId())
-                .projectName(firstCandidate.getRecruitmentNotification().getProjectMst() != null
-                        ? firstCandidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                        : null)
+                .projectName(firstCandidate.getRecruitmentNotification().getVacancyTargetName())
                 .assessmentSubmittedCandidatesCount((long) groupedCandidates.size())
                 .recommendedCandidatesCount(recommendedCount)
                 .latestAssessmentSubmittedAt(latestAssessmentSubmittedAt)
@@ -256,9 +254,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
         return AgencyInternalAssessmentCandidateView.builder()
                 .recruitmentNotificationId(candidate.getRecruitmentNotification().getRecruitmentNotificationId())
                 .requestId(candidate.getRecruitmentNotification().getRequestId())
-                .projectName(candidate.getRecruitmentNotification().getProjectMst() != null
-                        ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                        : null)
+                .projectName(candidate.getRecruitmentNotification().getVacancyTargetName())
                 .recruitmentInterviewDetailId(candidate.getRecruitmentInterviewDetailId())
                 .candidateName(candidate.getCandidateName())
                 .candidateEmail(candidate.getCandidateEmail())
@@ -312,9 +308,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
         return AgencyInternalAssessmentDetailView.builder()
                 .recruitmentNotificationId(candidate.getRecruitmentNotification().getRecruitmentNotificationId())
                 .requestId(candidate.getRecruitmentNotification().getRequestId())
-                .projectName(candidate.getRecruitmentNotification().getProjectMst() != null
-                        ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                        : null)
+                .projectName(candidate.getRecruitmentNotification().getVacancyTargetName())
                 .recruitmentInterviewDetailId(candidate.getRecruitmentInterviewDetailId())
                 .candidateName(candidate.getCandidateName())
                 .candidateEmail(candidate.getCandidateEmail())

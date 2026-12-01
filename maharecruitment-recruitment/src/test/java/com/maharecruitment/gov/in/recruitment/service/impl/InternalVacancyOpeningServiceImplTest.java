@@ -22,6 +22,7 @@ import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
 import com.maharecruitment.gov.in.master.entity.ProjectMst;
 import com.maharecruitment.gov.in.master.entity.ProjectScopeType;
 import com.maharecruitment.gov.in.master.repository.ManpowerDesignationMasterRepository;
+import com.maharecruitment.gov.in.master.repository.CellMasterRepository;
 import com.maharecruitment.gov.in.master.repository.ProjectMstRepository;
 import com.maharecruitment.gov.in.master.service.ManpowerDesignationMasterService;
 import com.maharecruitment.gov.in.master.service.ManpowerDesignationRateService;
@@ -73,6 +74,7 @@ class InternalVacancyOpeningServiceImplTest {
         service = new InternalVacancyOpeningServiceImpl(
                 internalVacancyOpeningRepository,
                 projectRepository,
+                mock(CellMasterRepository.class),
                 mock(ManpowerDesignationMasterRepository.class),
                 mock(ManpowerDesignationMasterService.class),
                 mock(ManpowerDesignationRateService.class),

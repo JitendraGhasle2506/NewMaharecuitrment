@@ -47,6 +47,9 @@ import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyOpeni
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyOpeningSummaryView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyRequirementCommand;
 
+import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 @Controller
@@ -214,11 +217,35 @@ public class HODInternalVacancyOpeningController {
             @RequestParam(name = "action", defaultValue = "submit") String action,
             Model model,
             Principal principal,
+            HttpSession session,
             RedirectAttributes redirectAttributes) {
         boolean editMode = openingForm.getInternalVacancyOpeningId() != null;
         String actorReference = principal == null ? "anonymous" : principal.getName();
 
+        // A previous attempt may have failed validation: re-use the document kept in session
+        // when the browser did not send a new one (file inputs cannot be re-populated).
+        if (isEmptyUpload(openingForm.getEOfficeApprovalDocument())) {
+            MultipartFile restored = PendingUploadStore.restore(
+                    session, openingForm.getPendingEOfficeToken(), "eOfficeApprovalDocument");
+            if (restored != null) {
+                openingForm.setEOfficeApprovalDocument(restored);
+            }
+        }
+        if (isEmptyUpload(openingForm.getJobDescriptionDocument())) {
+            MultipartFile restored = PendingUploadStore.restore(
+                    session, openingForm.getPendingJobDescriptionToken(), "jobDescriptionDocument");
+            if (restored != null) {
+                openingForm.setJobDescriptionDocument(restored);
+            }
+        }
+
+        if (!bindingResult.hasFieldErrors("vacancyTarget")
+                && (openingForm.getProjectId() == null) == (openingForm.getCellId() == null)) {
+            bindingResult.rejectValue("vacancyTarget", "vacancyTarget.required", "Select one cell or project.");
+        }
+
         if (bindingResult.hasErrors()) {
+            retainUploads(session, openingForm);
             model.addAttribute("errorMessage", firstValidationMessage(bindingResult));
             populateFormModel(model, openingForm, editMode);
             return "hod/internal-vacancy-opening-form";
@@ -229,7 +256,9 @@ public class HODInternalVacancyOpeningController {
             InternalVacancyOpeningStatus targetStatus = resolveTargetStatus(action);
             InternalVacancyOpeningResult result = internalVacancyOpeningService.saveOpening(
                     toCommand(openingForm, actorEmail, targetStatus));
-            
+            PendingUploadStore.discard(session, openingForm.getPendingEOfficeToken());
+            PendingUploadStore.discard(session, openingForm.getPendingJobDescriptionToken());
+
             String message = targetStatus == InternalVacancyOpeningStatus.PENDING_HR_APPROVAL 
                 ? "Resource requirement request submitted to HR successfully. Request ID: " + result.getRequestId()
                 : "Internal vacancy draft saved successfully. Request ID: " + result.getRequestId();
@@ -238,18 +267,38 @@ public class HODInternalVacancyOpeningController {
             return "redirect:/hod1/internal-vacancies";
         } catch (RecruitmentNotificationException ex) {
             log.warn("Unable to process HOD resource request. actor={}, reason={}", actorReference, ex.getMessage());
+            retainUploads(session, openingForm);
             model.addAttribute("errorMessage", ex.getMessage());
             populateFormModel(model, openingForm, editMode);
             return "hod/internal-vacancy-opening-form";
         } catch (RuntimeException ex) {
             log.error("Unexpected error while processing HOD resource request. actor={}", actorReference, ex);
+            retainUploads(session, openingForm);
             model.addAttribute(
                     "errorMessage",
-                    "Unable to submit the resource request right now. Please retry."
-                            + " For a new candidate request, select the approval PDF again.");
+                    "Unable to submit the resource request right now. Please retry.");
             populateFormModel(model, openingForm, editMode);
             return "hod/internal-vacancy-opening-form";
         }
+    }
+
+    private boolean isEmptyUpload(MultipartFile file) {
+        return file == null || file.isEmpty();
+    }
+
+    /** Keeps the selected documents in session and exposes their names to the re-rendered page. */
+    private void retainUploads(HttpSession session, InternalVacancyOpeningForm form) {
+        String approvalToken = PendingUploadStore.retain(
+                session, form.getEOfficeApprovalDocument(), form.getPendingEOfficeToken());
+        form.setPendingEOfficeToken(approvalToken);
+        PendingUploadStore.PendingUpload approval = PendingUploadStore.get(session, approvalToken);
+        form.setPendingEOfficeFileName(approval == null ? null : approval.fileName);
+
+        String jdToken = PendingUploadStore.retain(
+                session, form.getJobDescriptionDocument(), form.getPendingJobDescriptionToken());
+        form.setPendingJobDescriptionToken(jdToken);
+        PendingUploadStore.PendingUpload jd = PendingUploadStore.get(session, jdToken);
+        form.setPendingJobDescriptionFileName(jd == null ? null : jd.fileName);
     }
 
     private String firstValidationMessage(BindingResult bindingResult) {
@@ -302,6 +351,7 @@ public class HODInternalVacancyOpeningController {
     private void populateFormModel(Model model, InternalVacancyOpeningForm openingForm, boolean isEdit) {
         model.addAttribute("openingForm", openingForm);
         model.addAttribute("isEdit", isEdit);
+        model.addAttribute("cellOptions", internalVacancyOpeningService.getAvailableCells(openingForm.getCellId()));
         model.addAttribute("projectOptions", internalVacancyOpeningService.getAvailableInternalProjects());
         model.addAttribute("designationOptions", internalVacancyOpeningService.getAvailableDesignations());
         model.addAttribute("replacementEmployeeOptions", internalVacancyOpeningService.getAvailableReplacementEmployees());
@@ -314,6 +364,7 @@ public class HODInternalVacancyOpeningController {
         return InternalVacancyOpeningCommand.builder()
                 .internalVacancyOpeningId(openingForm.getInternalVacancyOpeningId())
                 .projectId(openingForm.getProjectId())
+                .cellId(openingForm.getCellId())
                 .hiringRequestType(openingForm.getHiringRequestType())
                 .replacementEmployeeIds(openingForm.getReplacementEmployeeIds() == null
                         ? List.of()

@@ -118,8 +118,9 @@ class HODInternalVacancyOpeningControllerTest {
                 "Meets the role requirements");
     }
 
-    @Test
-    void implicitFormSubmissionDefaultsToSubmitAction() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"project:10", "cell:10"})
+    void implicitFormSubmissionDefaultsToSubmitAction(String vacancyTarget) throws Exception {
         InternalVacancyOpeningService service = mock(InternalVacancyOpeningService.class);
         InternalVacancyCandidateReviewService candidateReviewService = mock(InternalVacancyCandidateReviewService.class);
         when(service.saveOpening(any(InternalVacancyOpeningCommand.class)))
@@ -134,7 +135,7 @@ class HODInternalVacancyOpeningControllerTest {
 
         mockMvc.perform(post("/hod1/internal-vacancies")
                         .principal(principal)
-                        .param("projectId", "10")
+                        .param("vacancyTarget", vacancyTarget)
                         .param("hiringRequestType", "EMPLOYEE_REPLACEMENT")
                         .param("replacementEmployeeIds", "99"))
                 .andExpect(status().is3xxRedirection())
@@ -143,12 +144,14 @@ class HODInternalVacancyOpeningControllerTest {
         ArgumentCaptor<InternalVacancyOpeningCommand> commandCaptor =
                 ArgumentCaptor.forClass(InternalVacancyOpeningCommand.class);
         verify(service).saveOpening(commandCaptor.capture());
+        assertThat(commandCaptor.getValue().getCellId()).isEqualTo(vacancyTarget.startsWith("cell:") ? 10L : null);
+        assertThat(commandCaptor.getValue().getProjectId()).isEqualTo(vacancyTarget.startsWith("project:") ? 10L : null);
         assertThat(commandCaptor.getValue().getTargetStatus())
                 .isEqualTo(InternalVacancyOpeningStatus.PENDING_HR_APPROVAL);
     }
 
     @Test
-    void missingProjectReturnsClearValidationMessage() throws Exception {
+    void missingVacancyTargetReturnsClearValidationMessage() throws Exception {
         InternalVacancyOpeningService service = mock(InternalVacancyOpeningService.class);
         InternalVacancyCandidateReviewService candidateReviewService = mock(InternalVacancyCandidateReviewService.class);
         MockMvc mockMvc = MockMvcBuilders
@@ -162,10 +165,10 @@ class HODInternalVacancyOpeningControllerTest {
                         .param("replacementEmployeeIds", "99"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("hod/internal-vacancy-opening-form"))
-                .andExpect(model().attributeHasFieldErrors("openingForm", "projectId"))
+                .andExpect(model().attributeHasFieldErrors("openingForm", "vacancyTarget"))
                 .andExpect(model().attribute(
                         "errorMessage",
-                        "Project is required."));
+                        "Select one cell or project."));
 
         verify(service, never()).saveOpening(any(InternalVacancyOpeningCommand.class));
     }
@@ -183,15 +186,14 @@ class HODInternalVacancyOpeningControllerTest {
         mockMvc.perform(post("/hod1/internal-vacancies")
                         .principal(() -> "hod@example.com")
                         .param("action", "submit")
-                        .param("projectId", "10")
+                        .param("vacancyTarget", "project:10")
                         .param("hiringRequestType", "EMPLOYEE_REPLACEMENT")
                         .param("replacementEmployeeIds", "99"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("hod/internal-vacancy-opening-form"))
                 .andExpect(model().attribute(
                         "errorMessage",
-                        "Unable to submit the resource request right now. Please retry."
-                                + " For a new candidate request, select the approval PDF again."));
+                        "Unable to submit the resource request right now. Please retry."));
     }
 
     private HODInternalVacancyOpeningController createController(

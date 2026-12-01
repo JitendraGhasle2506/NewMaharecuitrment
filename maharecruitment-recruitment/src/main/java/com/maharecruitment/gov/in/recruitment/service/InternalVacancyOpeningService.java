@@ -2,6 +2,8 @@ package com.maharecruitment.gov.in.recruitment.service;
 
 import java.util.List;
 
+import com.maharecruitment.gov.in.master.entity.CellMaster;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -60,6 +62,8 @@ public interface InternalVacancyOpeningService {
             String actorEmail);
 
     List<InternalProjectOptionView> getAvailableInternalProjects();
+
+    List<CellMaster> getAvailableCells(Long selectedCellId);
 
     List<ManpowerDesignationMasterResponse> getAvailableDesignations();
 

@@ -25,9 +25,9 @@ public interface RecruitmentNotificationRepository extends JpaRepository<Recruit
             + "notification.departmentProjectApplicationId as departmentProjectApplicationId, "
             + "notification.status as status, "
             + "notification.createdDateTime as createdDateTime, "
-            + "project.projectName as projectName "
+            + "coalesce(cell.cellName, project.projectName) as projectName "
             + "from RecruitmentNotificationEntity notification "
-            + "left join notification.projectMst project "
+            + "left join notification.projectMst project left join notification.cell cell "
             + "order by notification.recruitmentNotificationId desc")
     java.util.List<RecruitmentNotificationRankReleaseProjection> findAllForRankReleaseOverview();
 
@@ -42,7 +42,7 @@ public interface RecruitmentNotificationRepository extends JpaRepository<Recruit
 
     @Query("select notification "
             + "from RecruitmentNotificationEntity notification "
-            + "join fetch notification.projectMst project "
+            + "left join fetch notification.projectMst project left join fetch notification.cell cell "
             + "join fetch notification.internalVacancyOpening opening "
             + "where upper(notification.requestId) = upper(:requestId) "
             + "and upper(opening.createdByEmail) = upper(:actorEmail)")
@@ -72,7 +72,7 @@ public interface RecruitmentNotificationRepository extends JpaRepository<Recruit
 
     @Query("select notification "
             + "from RecruitmentNotificationEntity notification "
-            + "join fetch notification.projectMst project "
+            + "left join fetch notification.projectMst project left join fetch notification.cell cell "
             + "where notification.recruitmentNotificationId = :recruitmentNotificationId "
             + "and notification.departmentRegistrationId = :departmentRegistrationId")
     Optional<RecruitmentNotificationEntity> findForDepartmentReview(
@@ -81,7 +81,7 @@ public interface RecruitmentNotificationRepository extends JpaRepository<Recruit
 
     @Query("select notification "
             + "from RecruitmentNotificationEntity notification "
-            + "join fetch notification.projectMst project "
+            + "left join fetch notification.projectMst project left join fetch notification.cell cell "
             + "join fetch notification.internalVacancyOpening opening "
             + "where upper(notification.requestId) = upper(:requestId) "
             + "and notification.status <> com.maharecruitment.gov.in.recruitment.entity.RecruitmentNotificationStatus.CLOSED "

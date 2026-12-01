@@ -226,6 +226,11 @@ public class HRInternalVacancyOpeningController {
 
         validateFormForAction(openingForm, targetStatus, bindingResult);
 
+        if (!bindingResult.hasFieldErrors("vacancyTarget")
+                && (openingForm.getProjectId() == null) == (openingForm.getCellId() == null)) {
+            bindingResult.rejectValue("vacancyTarget", "vacancyTarget.required", "Select one cell or project.");
+        }
+
         if (bindingResult.hasErrors()) {
             populateFormModel(model, openingForm, editMode);
             return "hr/internal-vacancy-opening-form";
@@ -344,6 +349,7 @@ public class HRInternalVacancyOpeningController {
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("isSubmittedEdit", isEdit && (openingForm.getCurrentStatus() == InternalVacancyOpeningStatus.OPEN));
         model.addAttribute("isPendingApproval", isEdit && (openingForm.getCurrentStatus() == InternalVacancyOpeningStatus.PENDING_HR_APPROVAL));
+        model.addAttribute("cellOptions", internalVacancyOpeningService.getAvailableCells(openingForm.getCellId()));
         model.addAttribute("projectOptions", internalVacancyOpeningService.getAvailableInternalProjects());
         model.addAttribute("designationOptions", internalVacancyOpeningService.getAvailableDesignations());
         model.addAttribute("interviewAuthorityRoleOptions", internalVacancyOpeningService.getAvailableInterviewAuthorityRoles());
@@ -371,6 +377,7 @@ public class HRInternalVacancyOpeningController {
         return InternalVacancyOpeningCommand.builder()
                 .internalVacancyOpeningId(openingForm.getInternalVacancyOpeningId())
                 .projectId(openingForm.getProjectId())
+                .cellId(openingForm.getCellId())
                 .hiringRequestType(openingForm.getHiringRequestType())
                 .replacementEmployeeIds(openingForm.getReplacementEmployeeIds() == null
                         ? List.of()

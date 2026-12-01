@@ -154,6 +154,7 @@ public class RecruitmentNotificationServiceImpl implements RecruitmentNotificati
         notification.setDepartmentRegistrationId(null);
         notification.setDepartmentProjectApplicationId(null);
         notification.setProjectMst(opening.getProjectMst());
+        notification.setCell(opening.getCell());
         notification.setStatus(RecruitmentNotificationStatus.PENDING_ALLOCATION);
         notification.replaceDesignationVacancies(toInternalVacancyEntities(opening.getRequirements()));
 
@@ -250,8 +251,8 @@ public class RecruitmentNotificationServiceImpl implements RecruitmentNotificati
         if (!StringUtils.hasText(opening.getRequestId())) {
             throw new RecruitmentNotificationException("Request id is required for internal vacancy notification.");
         }
-        if (opening.getProjectMst() == null || opening.getProjectMst().getProjectId() == null) {
-            throw new RecruitmentNotificationException("Project is required for internal vacancy notification.");
+        if (opening.getProjectMst() == null && opening.getCell() == null) {
+            throw new RecruitmentNotificationException("A cell or project is required for internal vacancy notification.");
         }
         if (opening.getRequirements() == null || opening.getRequirements().isEmpty()) {
             throw new RecruitmentNotificationException(
@@ -298,6 +299,7 @@ public class RecruitmentNotificationServiceImpl implements RecruitmentNotificati
 
         notification.setInternalVacancyOpening(opening);
         notification.setProjectMst(opening.getProjectMst());
+        notification.setCell(opening.getCell());
         syncInternalVacancyDesignationVacancies(notification, opening);
         if (notification.getStatus() == null || notification.getStatus() == RecruitmentNotificationStatus.CLOSED) {
             notification.setStatus(RecruitmentNotificationStatus.PENDING_ALLOCATION);

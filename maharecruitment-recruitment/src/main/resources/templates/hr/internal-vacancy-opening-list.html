@@ -454,7 +454,7 @@
                         <div class="iv-field iv-search">
                             <label for="ivSearch">Search</label>
                             <input type="text" id="ivSearch" class="form-control" name="search"
-                                th:value="${searchTerm}" placeholder="Request ID or project name">
+                                th:value="${searchTerm}" placeholder="Request ID or cell or project name">
                         </div>
                         <div class="iv-field">
                             <label for="ivPageSize">Page Size</label>
@@ -489,7 +489,7 @@
                                     <tr>
                                         <th>#</th>
                                         <th>Request ID</th>
-                                        <th>Project</th>
+                                        <th>Cell or Project</th>
                                         <th>Raised By</th>
                                         <th>Status</th>
                                         <th>Created At</th>
@@ -512,9 +512,9 @@
                                             <span th:if="${opening.status.name() != 'OPEN'}" class="fw-semibold"
                                                 th:text="${opening.requestId}">REQ-0000</span>
                                         </td>
-                                        <td data-label="Project">
+                                        <td data-label="Cell or Project">
                                             <div>
-                                                <div class="iv-project" th:text="${opening.projectName}">Project Name</div>
+                                                <div class="iv-project" th:text="${opening.projectName}">Cell or Project</div>
                                                 <div class="iv-sub" th:if="${opening.status.name() != 'OPEN'}"
                                                     th:text="${opening.status.name() == 'CLOSED' ? 'Hidden from all external users' : (opening.status.name() == 'PENDING_HR_APPROVAL' ? 'Awaiting HR review' : 'Not released yet')}">
                                                     Not released yet

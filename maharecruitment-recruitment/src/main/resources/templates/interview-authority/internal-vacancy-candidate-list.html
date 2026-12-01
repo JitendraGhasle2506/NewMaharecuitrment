@@ -234,7 +234,7 @@
                         </h2>
                         <small class="text-muted"
                             th:text="${candidateListView != null ? (candidateListView.projectName != null ? candidateListView.projectName : '-') : '-'}">
-                            Project Name
+                            Cell or Project
                         </small>
                     </div>
                     <a class="btn btn-outline-secondary btn-sm" th:href="@{/interview-authority/internal-vacancies}">
@@ -259,7 +259,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <th>Project Name</th>
+                            <th>Cell or Project</th>
                             <td th:text="${candidateListView != null and candidateListView.projectName != null ? candidateListView.projectName : '-'}">
                                 Project
                             </td>

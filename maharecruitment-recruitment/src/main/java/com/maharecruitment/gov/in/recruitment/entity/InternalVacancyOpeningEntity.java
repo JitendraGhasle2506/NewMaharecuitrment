@@ -3,6 +3,7 @@ package com.maharecruitment.gov.in.recruitment.entity;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.maharecruitment.gov.in.master.entity.CellMaster;
 import com.maharecruitment.gov.in.master.entity.ProjectMst;
 
 import jakarta.persistence.CascadeType;
@@ -55,9 +56,20 @@ public class InternalVacancyOpeningEntity extends RecruitmentAuditable {
     @Column(name = "request_id", nullable = false, length = 32)
     private String requestId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "project_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
     private ProjectMst projectMst;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cell_id")
+    private CellMaster cell;
+
+    public String getVacancyTargetName() {
+        if (cell != null) {
+            return cell.getCellName();
+        }
+        return projectMst == null ? null : projectMst.getProjectName();
+    }
 
     @Enumerated(EnumType.STRING)
     @Column(name = "hiring_request_type", length = 30)

@@ -30,10 +30,12 @@ import com.maharecruitment.gov.in.master.dto.ManpowerDesignationMasterResponse;
 import com.maharecruitment.gov.in.master.dto.ManpowerDesignationRateResponse;
 import com.maharecruitment.gov.in.master.dto.ResourceLevelRefResponse;
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
+import com.maharecruitment.gov.in.master.entity.CellMaster;
 import com.maharecruitment.gov.in.master.entity.ProjectMst;
 import com.maharecruitment.gov.in.master.entity.ProjectScopeType;
 import com.maharecruitment.gov.in.master.entity.ResourceLevelExperience;
 import com.maharecruitment.gov.in.master.repository.ManpowerDesignationMasterRepository;
+import com.maharecruitment.gov.in.master.repository.CellMasterRepository;
 import com.maharecruitment.gov.in.master.repository.ProjectMstRepository;
 import com.maharecruitment.gov.in.master.service.ManpowerDesignationMasterService;
 import com.maharecruitment.gov.in.master.service.ManpowerDesignationRateService;
@@ -93,6 +95,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
 
     private final InternalVacancyOpeningRepository internalVacancyOpeningRepository;
     private final ProjectMstRepository projectRepository;
+    private final CellMasterRepository cellRepository;
     private final ManpowerDesignationMasterRepository designationRepository;
     private final ManpowerDesignationMasterService designationService;
     private final ManpowerDesignationRateService designationRateService;
@@ -111,6 +114,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
     public InternalVacancyOpeningServiceImpl(
             InternalVacancyOpeningRepository internalVacancyOpeningRepository,
             ProjectMstRepository projectRepository,
+            CellMasterRepository cellRepository,
             ManpowerDesignationMasterRepository designationRepository,
             ManpowerDesignationMasterService designationService,
             ManpowerDesignationRateService designationRateService,
@@ -127,6 +131,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
             RecruitmentInternalLevelTwoScheduleRepository levelTwoScheduleRepository) {
         this.internalVacancyOpeningRepository = internalVacancyOpeningRepository;
         this.projectRepository = projectRepository;
+        this.cellRepository = cellRepository;
         this.designationRepository = designationRepository;
         this.designationService = designationService;
         this.designationRateService = designationRateService;
@@ -149,13 +154,14 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         validateCommand(command);
 
         String actorEmail = normalizeActorEmail(command.getActorEmail());
-        ProjectMst project = findInternalProject(command.getProjectId());
+        ProjectMst project = command.getProjectId() == null ? null : findInternalProject(command.getProjectId());
         InternalVacancyOpeningStatus targetStatus = resolveTargetStatus(command.getTargetStatus());
         boolean isEdit = command.getInternalVacancyOpeningId() != null;
         InternalVacancyOpeningEntity entity = isEdit
                 ? findOpeningForUpdate(command.getInternalVacancyOpeningId())
                 : new InternalVacancyOpeningEntity();
         validateSaveTransition(entity, targetStatus);
+        CellMaster cell = resolveCell(command.getCellId(), entity.getCell());
         boolean levelOneAuthorityLocked = isEdit && hasLevelOneInterviewFeedback(entity.getInternalVacancyOpeningId());
         boolean levelTwoAuthorityLocked = isEdit && hasLevelTwoInterviewFeedback(entity.getInternalVacancyOpeningId());
         validateLockedAuthoritySelections(
@@ -233,6 +239,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         }
 
         entity.setProjectMst(project);
+        entity.setCell(cell);
         entity.setHiringRequestType(hiringRequestType);
         applyHiringRequestDetails(entity, hiringRequestType, uploadedApproval);
         if (uploadedJobDescription != null) {
@@ -289,13 +296,14 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
                 .sum();
 
         log.info(
-                "Internal vacancy opening saved. operation={}, requestId={}, openingId={}, status={}, projectId={}, projectName={}, designationCount={}, totalVacancies={}, interviewRoleCount={}, levelOneAuthorityCount={}, levelTwoAuthorityCount={}, actor={}",
+                "Internal vacancy opening saved. operation={}, requestId={}, openingId={}, status={}, projectId={}, cellId={}, vacancyTarget={}, designationCount={}, totalVacancies={}, interviewRoleCount={}, levelOneAuthorityCount={}, levelTwoAuthorityCount={}, actor={}",
                 isEdit ? "UPDATE" : "CREATE",
                 saved.getRequestId(),
                 saved.getInternalVacancyOpeningId(),
                 saved.getStatus(),
-                project.getProjectId(),
-                project.getProjectName(),
+                command.getProjectId(),
+                command.getCellId(),
+                entity.getVacancyTargetName(),
                 saved.getRequirements().size(),
                 totalVacancies,
                 saved.getInterviewRoles().size(),
@@ -395,7 +403,8 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         InternalVacancyOpeningForm form = new InternalVacancyOpeningForm();
         form.setInternalVacancyOpeningId(entity.getInternalVacancyOpeningId());
         form.setCurrentStatus(entity.getStatus());
-        form.setProjectId(entity.getProjectMst().getProjectId());
+        form.setProjectId(entity.getProjectMst() == null ? null : entity.getProjectMst().getProjectId());
+        form.setCellId(entity.getCell() == null ? null : entity.getCell().getCellId());
         form.setHiringRequestType(entity.getHiringRequestType());
         form.setReplacementEmployeeIds(entity.getReplacementEmployees().stream()
                 .map(EmployeeEntity::getEmployeeId)
@@ -457,7 +466,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         return InternalVacancyOpeningDetailsView.builder()
                 .internalVacancyOpeningId(entity.getInternalVacancyOpeningId())
                 .requestId(entity.getRequestId())
-                .projectName(entity.getProjectMst().getProjectName())
+                .projectName(entity.getVacancyTargetName())
                 .hiringRequestType(entity.getHiringRequestType())
                 .replacementEmployeeLabels(entity.getReplacementEmployees().stream()
                         .map(this::buildReplacementEmployeeLabel)
@@ -778,8 +787,8 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         if (command.getTargetStatus() == null) {
             throw new RecruitmentNotificationException("Vacancy opening action is required.");
         }
-        if (command.getProjectId() == null) {
-            throw new RecruitmentNotificationException("Project is required.");
+        if ((command.getProjectId() == null) == (command.getCellId() == null)) {
+            throw new RecruitmentNotificationException("Select one cell or project.");
         }
         if (!StringUtils.hasText(command.getActorEmail())) {
             throw new RecruitmentNotificationException("Authenticated user is required.");
@@ -939,6 +948,28 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
                 .fileSize(entity.getJobDescriptionFileSize())
                 .resource(jobDescriptionStorageService.loadAsResource(entity.getJobDescriptionFilePath()))
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CellMaster> getAvailableCells(Long selectedCellId) {
+        List<CellMaster> cells = new ArrayList<>(cellRepository.findByActiveFlagIgnoreCaseOrderByCellNameAsc("Y"));
+        if (selectedCellId != null && cells.stream().noneMatch(cell -> selectedCellId.equals(cell.getCellId()))) {
+            cellRepository.findById(selectedCellId).ifPresent(cells::add);
+        }
+        return cells;
+    }
+
+    private CellMaster resolveCell(Long cellId, CellMaster currentCell) {
+        if (cellId == null) {
+            return null;
+        }
+        if (currentCell != null && cellId.equals(currentCell.getCellId())) {
+            return currentCell;
+        }
+        return cellRepository.findById(cellId)
+                .filter(cell -> "Y".equalsIgnoreCase(cell.getActiveFlag()))
+                .orElseThrow(() -> new RecruitmentNotificationException("Select an active cell."));
     }
 
     private ProjectMst findInternalProject(Long projectId) {
@@ -1485,8 +1516,8 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         return InternalVacancyOpeningSummaryView.builder()
                 .internalVacancyOpeningId(entity.getInternalVacancyOpeningId())
                 .requestId(entity.getRequestId())
-                .projectId(entity.getProjectMst().getProjectId())
-                .projectName(entity.getProjectMst().getProjectName())
+                .projectId(entity.getProjectMst() == null ? null : entity.getProjectMst().getProjectId())
+                .projectName(entity.getVacancyTargetName())
                 .designationCount(entity.getRequirements().size())
                 .totalVacancies(totalVacancies)
                 .status(entity.getStatus())

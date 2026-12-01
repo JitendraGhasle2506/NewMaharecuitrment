@@ -23,8 +23,8 @@
 
                 <div class="card-body internal-vacancy-form-body">
                     <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
-                    <div class="alert alert-warning" th:if="${#lists.isEmpty(projectOptions)}">
-                        No internal projects are available in Project Master. Create an internal project first.
+                    <div class="alert alert-warning" th:if="${#lists.isEmpty(projectOptions) and #lists.isEmpty(cellOptions)}">
+                        No cells or internal projects are available.
                     </div>
 
                     <form id="internalVacancyOpeningForm"
@@ -56,25 +56,32 @@
                                 <span class="vacancy-section-icon"><i class="fas fa-briefcase"></i></span>
                                 <div>
                                     <h3 id="vacancyDetailsHeading">Vacancy details</h3>
-                                    <p>Choose the project and provide the supporting request information.</p>
+                                    <p>Choose a cell or project and provide the supporting request information.</p>
                                 </div>
                             </div>
 
                         <div class="row g-3">
                             <div class="col-md-12">
-                                <label class="form-label">Project Name <span class="text-danger">*</span></label>
-                                <select class="form-select" th:field="*{projectId}" required
-                                    aria-describedby="projectIdHelp projectIdError"
-                                    th:classappend="${#fields.hasErrors('projectId') ? ' is-invalid' : ''}">
-                                    <option value="">Select Internal Project</option>
-                                    <option th:each="project : ${projectOptions}"
-                                            th:value="${project.projectId}"
-                                            th:text="${project.projectName}"></option>
+                                <label class="form-label" for="vacancyTarget">Cell or Project <span class="text-danger">*</span></label>
+                                <select class="form-select" th:field="*{vacancyTarget}" required
+                                    aria-describedby="vacancyTargetHelp vacancyTargetError"
+                                    th:classappend="${#fields.hasErrors('vacancyTarget') ? ' is-invalid' : ''}">
+                                    <option value="">Select a cell or project</option>
+                                    <optgroup label="Cells" th:unless="${#lists.isEmpty(cellOptions)}">
+                                        <option th:each="cell : ${cellOptions}"
+                                                th:value="|cell:${cell.cellId}|"
+                                                th:text="${cell.cellName}"></option>
+                                    </optgroup>
+                                    <optgroup label="Internal Projects" th:unless="${#lists.isEmpty(projectOptions)}">
+                                        <option th:each="project : ${projectOptions}"
+                                                th:value="|project:${project.projectId}|"
+                                                th:text="${project.projectName}"></option>
+                                    </optgroup>
                                 </select>
-                                <div class="form-text" id="projectIdHelp">
-                                    Projects are loaded from Project Master entries that are not linked to department applications.
+                                <div class="form-text" id="vacancyTargetHelp">
+                                    Choose one option from Cells or Internal Projects.
                                 </div>
-                                <div class="invalid-feedback d-block" id="projectIdError" th:errors="*{projectId}"></div>
+                                <div class="invalid-feedback d-block" id="vacancyTargetError" th:errors="*{vacancyTarget}"></div>
                             </div>
                         </div>
 

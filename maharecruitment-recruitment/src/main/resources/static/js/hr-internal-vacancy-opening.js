@@ -9,7 +9,7 @@
     const contextPath = document.body?.dataset?.contextPath || "";
     const designationSelectElement = document.getElementById("designationSelect");
     const levelSelectElement = document.getElementById("levelSelect");
-    const projectSelectElement = document.getElementById("projectId");
+    const vacancyTargetSelectElement = document.getElementById("vacancyTarget");
     const approvalDocumentElement = document.getElementById("eOfficeApprovalDocument");
     const approvalDocumentClientError = document.getElementById("eOfficeApprovalClientError");
     const remarksElement = document.getElementById("remarks");
@@ -67,7 +67,7 @@
     initializeExistingSelections();
 
     designationSelectElement?.addEventListener("change", onDesignationChange);
-    projectSelectElement?.addEventListener("change", () => clearControlValidation(projectSelectElement));
+    vacancyTargetSelectElement?.addEventListener("change", () => clearControlValidation(vacancyTargetSelectElement));
     approvalDocumentElement?.addEventListener("change", clearApprovalDocumentValidation);
     remarksElement?.addEventListener("input", updateRemarksCharacterCount);
     document.querySelectorAll(".hiring-request-type").forEach(input => input.addEventListener("change", () => {
@@ -600,9 +600,9 @@
 
         clearClientValidation();
 
-        if (!projectSelectElement?.value) {
-            projectSelectElement?.classList.add("is-invalid");
-            addError("Select an internal project.", projectSelectElement);
+        if (!vacancyTargetSelectElement?.value) {
+            vacancyTargetSelectElement?.classList.add("is-invalid");
+            addError("Select a cell or project.", vacancyTargetSelectElement);
         }
 
         const requestType = document.querySelector('.hiring-request-type:checked')?.value;

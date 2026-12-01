@@ -51,7 +51,7 @@ public interface AgencyNotificationTrackingRepository extends JpaRepository<Agen
     @Query("select tracking "
             + "from AgencyNotificationTrackingEntity tracking "
             + "join fetch tracking.recruitmentNotification notification "
-            + "left join fetch notification.projectMst project "
+            + "left join fetch notification.projectMst project left join fetch notification.cell cell "
             + "where tracking.agency.agencyId = :agencyId "
             + "and tracking.status in :trackingStatuses "
             + "and notification.status in :notificationStatuses "
@@ -67,31 +67,31 @@ public interface AgencyNotificationTrackingRepository extends JpaRepository<Agen
                     + "notification.departmentRegistrationId as departmentRegistrationId, "
                     + "notification.departmentProjectApplicationId as departmentProjectApplicationId, "
                     + "project.projectId as projectId, "
-                    + "project.projectName as projectName, "
+                    + "coalesce(cell.cellName, project.projectName) as projectName, "
                     + "tracking.releasedRank as releasedRank, "
                     + "tracking.notifiedAt as notifiedAt, "
                     + "tracking.status as trackingStatus, "
                     + "notification.status as notificationStatus "
                     + "from AgencyNotificationTrackingEntity tracking "
                     + "join tracking.recruitmentNotification notification "
-                    + "left join notification.projectMst project "
+                    + "left join notification.projectMst project left join notification.cell cell "
                     + "where tracking.agency.agencyId = :agencyId "
                     + "and tracking.status in :trackingStatuses "
                     + "and notification.status in :notificationStatuses "
                     + "and (:searchPattern is null "
                     + "or upper(notification.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern) "
+                    + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern) "
                     + "order by tracking.notifiedAt desc",
             countQuery = "select count(tracking) "
                     + "from AgencyNotificationTrackingEntity tracking "
                     + "join tracking.recruitmentNotification notification "
-                    + "left join notification.projectMst project "
+                    + "left join notification.projectMst project left join notification.cell cell "
                     + "where tracking.agency.agencyId = :agencyId "
                     + "and tracking.status in :trackingStatuses "
                     + "and notification.status in :notificationStatuses "
                     + "and (:searchPattern is null "
                     + "or upper(notification.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern)")
+                    + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern)")
     Page<AgencyVisibleNotificationProjection> findVisibleNotificationPageByAgency(
             @Param("agencyId") Long agencyId,
             @Param("trackingStatuses") Collection<AgencyNotificationTrackingStatus> trackingStatuses,
@@ -104,14 +104,14 @@ public interface AgencyNotificationTrackingRepository extends JpaRepository<Agen
             + "notification.departmentRegistrationId as departmentRegistrationId, "
             + "notification.departmentProjectApplicationId as departmentProjectApplicationId, "
             + "project.projectId as projectId, "
-            + "project.projectName as projectName, "
+            + "coalesce(cell.cellName, project.projectName) as projectName, "
             + "tracking.releasedRank as releasedRank, "
             + "tracking.notifiedAt as notifiedAt, "
             + "tracking.status as trackingStatus, "
             + "notification.status as notificationStatus "
             + "from AgencyNotificationTrackingEntity tracking "
             + "join tracking.recruitmentNotification notification "
-            + "left join notification.projectMst project "
+            + "left join notification.projectMst project left join notification.cell cell "
             + "where tracking.agency.agencyId = :agencyId "
             + "and tracking.status in :trackingStatuses "
             + "and notification.status in :notificationStatuses "
@@ -134,13 +134,13 @@ public interface AgencyNotificationTrackingRepository extends JpaRepository<Agen
             + "then 1 else 0 end), 0) as respondedNotifications "
             + "from AgencyNotificationTrackingEntity tracking "
             + "join tracking.recruitmentNotification notification "
-            + "left join notification.projectMst project "
+            + "left join notification.projectMst project left join notification.cell cell "
             + "where tracking.agency.agencyId = :agencyId "
             + "and tracking.status in :trackingStatuses "
             + "and notification.status in :notificationStatuses "
             + "and (:searchPattern is null "
             + "or upper(notification.requestId) like :searchPattern "
-            + "or upper(project.projectName) like :searchPattern)")
+            + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern)")
     AgencyVisibleNotificationMetricsProjection summarizeVisibleNotificationMetricsByAgency(
             @Param("agencyId") Long agencyId,
             @Param("trackingStatuses") Collection<AgencyNotificationTrackingStatus> trackingStatuses,

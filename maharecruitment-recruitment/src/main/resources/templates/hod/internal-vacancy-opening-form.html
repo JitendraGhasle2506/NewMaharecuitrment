@@ -63,6 +63,71 @@
             margin-left: 0.25rem;
         }
 
+        /* Retained documents after server-side validation */
+        .retained-file {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px dashed var(--bs-success, #198754);
+            border-radius: 0.5rem;
+            background: rgba(25, 135, 84, 0.06);
+        }
+
+        .retained-file-name {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-weight: 600;
+        }
+
+        #internalVacancyOpeningForm .form-control,
+        #internalVacancyOpeningForm .form-select {
+            min-height: 2.5rem;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 767.98px) {
+            .form-actions .btn {
+                flex: 1 1 100%;
+            }
+
+            /* Requirement table becomes stacked cards on phones */
+            #internalRequirementTable thead {
+                display: none;
+            }
+
+            #internalRequirementTable,
+            #internalRequirementTable tbody,
+            #internalRequirementTable tr,
+            #internalRequirementTable td {
+                display: block;
+                width: 100%;
+            }
+
+            #internalRequirementTable tr {
+                margin-bottom: 0.75rem;
+                border: 1px solid var(--bs-border-color);
+                border-radius: 0.5rem;
+                padding: 0.25rem 0;
+            }
+
+            #internalRequirementTable td {
+                border: 0;
+                padding: 0.4rem 0.75rem;
+            }
+
+            #internalRequirementTable td:nth-child(1)::before { content: "Designation: "; font-weight: 600; }
+            #internalRequirementTable td:nth-child(2)::before { content: "Level: "; font-weight: 600; }
+            #internalRequirementTable td:nth-child(3)::before { content: "Vacancies required"; display: block; font-weight: 600; }
+        }
+
         @media (max-width: 575.98px) {
             .replacement-employee-meta {
                 align-items: flex-start !important;
@@ -83,8 +148,8 @@
 
                 <div class="card-body">
                     <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
-                    <div class="alert alert-warning" th:if="${#lists.isEmpty(projectOptions)}">
-                        No internal projects are available.
+                    <div class="alert alert-warning" th:if="${#lists.isEmpty(projectOptions) and #lists.isEmpty(cellOptions)}">
+                        No cells or internal projects are available.
                     </div>
 
                     <form id="internalVacancyOpeningForm"
@@ -102,21 +167,32 @@
                         <input type="hidden" th:field="*{currentStatus}">
                         <input type="hidden" th:field="*{existingEOfficeApprovalFileName}">
                         <input type="hidden" th:field="*{existingJobDescriptionFileName}">
+                        <input type="hidden" th:field="*{pendingEOfficeToken}">
+                        <input type="hidden" th:field="*{pendingEOfficeFileName}">
+                        <input type="hidden" th:field="*{pendingJobDescriptionToken}">
+                        <input type="hidden" th:field="*{pendingJobDescriptionFileName}">
 
                         <div class="row g-3">
                             <div class="col-md-12">
-                                <label class="form-label">Project Name <span class="text-danger">*</span></label>
-                                <select class="form-select" th:field="*{projectId}" required
-                                    aria-describedby="projectIdClientError">
-                                    <option value="" disabled>Select Project</option>
-                                    <option th:each="project : ${projectOptions}"
-                                            th:value="${project.projectId}"
-                                            th:text="${project.projectName}"></option>
+                                <label class="form-label" for="vacancyTarget">Cell or Project <span class="text-danger">*</span></label>
+                                <select class="form-select" th:field="*{vacancyTarget}" required
+                                    aria-describedby="vacancyTargetClientError">
+                                    <option value="">Select a cell or project</option>
+                                    <optgroup label="Cells" th:unless="${#lists.isEmpty(cellOptions)}">
+                                        <option th:each="cell : ${cellOptions}"
+                                                th:value="|cell:${cell.cellId}|"
+                                                th:text="${cell.cellName}"></option>
+                                    </optgroup>
+                                    <optgroup label="Internal Projects" th:unless="${#lists.isEmpty(projectOptions)}">
+                                        <option th:each="project : ${projectOptions}"
+                                                th:value="|project:${project.projectId}|"
+                                                th:text="${project.projectName}"></option>
+                                    </optgroup>
                                 </select>
-                                <div id="projectIdClientError" class="invalid-feedback">
-                                    Please select a project.
+                                <div id="vacancyTargetClientError" class="invalid-feedback">
+                                    Please select a cell or project.
                                 </div>
-                                <div class="text-danger small" th:errors="*{projectId}"></div>
+                                <div class="text-danger small" th:errors="*{vacancyTarget}"></div>
                             </div>
                         </div>
 
@@ -254,6 +330,11 @@
                                 <input type="file" class="form-control" th:field="*{eOfficeApprovalDocument}"
                                     accept="application/pdf,.pdf">
                                 <div class="form-text">Upload one PDF approval document (maximum 2 MB).</div>
+                                <div class="retained-file mt-2" th:if="${!#strings.isEmpty(openingForm.pendingEOfficeFileName)}">
+                                    <i class="fas fa-file-pdf text-danger" aria-hidden="true"></i>
+                                    <span class="retained-file-name" th:text="${openingForm.pendingEOfficeFileName}">approval.pdf</span>
+                                    <span class="badge text-bg-success">Selected earlier &ndash; will be used on submit</span>
+                                </div>
                                 <div class="mt-2"
                                     th:if="${openingForm.internalVacancyOpeningId != null and !#strings.isEmpty(openingForm.existingEOfficeApprovalFileName)}">
                                     <span class="text-muted small">Current document:</span>
@@ -271,6 +352,11 @@
                                 <input type="file" class="form-control" th:field="*{jobDescriptionDocument}"
                                     accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
                                 <div class="form-text">PDF (maximum 2 MB) or Word .doc / .docx (maximum 5 MB). Visible to HR and agencies.</div>
+                                <div class="retained-file mt-2" th:if="${!#strings.isEmpty(openingForm.pendingJobDescriptionFileName)}">
+                                    <i class="fas fa-file-alt text-primary" aria-hidden="true"></i>
+                                    <span class="retained-file-name" th:text="${openingForm.pendingJobDescriptionFileName}">jd.pdf</span>
+                                    <span class="badge text-bg-success">Selected earlier &ndash; will be used on submit</span>
+                                </div>
                                 <div class="mt-2"
                                     th:if="${openingForm.internalVacancyOpeningId != null and !#strings.isEmpty(openingForm.existingJobDescriptionFileName)}">
                                     <span class="text-muted small">Current document:</span>
@@ -295,7 +381,7 @@
                         <h5>Designation Requirements</h5>
 
                         <div class="row g-3 align-items-end" id="manualRequirementControls">
-                            <div class="col-md-5">
+                            <div class="col-12 col-md-5">
                                 <label class="form-label">Designation <span class="text-danger">*</span></label>
                                 <select id="designationSelect" class="form-select">
                                     <option value="">Select Designation</option>
@@ -304,13 +390,13 @@
                                             th:text="${designation.designationName}"></option>
                                 </select>
                             </div>
-                            <div class="col-md-5">
+                            <div class="col-12 col-md-5">
                                 <label class="form-label">Level <span class="text-danger">*</span></label>
                                 <select id="levelSelect" class="form-select">
                                     <option value="">Select Level</option>
                                 </select>
                             </div>
-                            <div class="col-md-2 d-grid">
+                            <div class="col-12 col-md-2 d-grid">
                                 <button type="button" class="btn btn-primary" id="addRequirementButton">Add Row</button>
                             </div>
                         </div>
@@ -362,7 +448,7 @@
                             </table>
                         </div>
 
-                        <div class="mt-4 d-flex justify-content-center gap-2">
+                        <div class="mt-4 form-actions">
                             <button type="submit" name="action" value="draft" class="btn btn-outline-primary" formnovalidate>Save Draft</button>
                             <button type="submit" name="action" value="submit" class="btn btn-primary">Submit to HR</button>
                             <a class="btn btn-secondary" th:href="@{/hod1/internal-vacancies}">Back to List</a>
@@ -379,7 +465,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             const contextPath = document.body.getAttribute('data-context-path') || '';
             const form = document.getElementById('internalVacancyOpeningForm');
-            const projectSelect = document.getElementById('projectId');
+            const vacancyTargetSelect = document.getElementById('vacancyTarget');
             const validationSummary = document.getElementById('internalVacancyClientValidationSummary');
             const designationSelect = document.getElementById('designationSelect');
             const levelSelect = document.getElementById('levelSelect');
@@ -388,7 +474,7 @@
             const hiringRequestTypeInputs = document.querySelectorAll('.hiring-request-type');
             const approvalContainer = document.getElementById('eOfficeApprovalContainer');
             const approvalDocument = document.getElementById('eOfficeApprovalDocument');
-            const hasExistingApproval = /*[[${!#strings.isEmpty(openingForm.existingEOfficeApprovalFileName)}]]*/ false;
+            const hasExistingApproval = /*[[${!#strings.isEmpty(openingForm.existingEOfficeApprovalFileName) or !#strings.isEmpty(openingForm.pendingEOfficeFileName)}]]*/ false;
 
             form.addEventListener('invalid', function(event) {
                 event.target.classList.add('is-invalid');
@@ -399,7 +485,7 @@
                 validationSummary.classList.add('d-none');
             });
 
-            projectSelect.addEventListener('change', function() {
+            vacancyTargetSelect.addEventListener('change', function() {
                 this.classList.toggle('is-invalid', !this.value);
                 if (this.value) {
                     validationSummary.classList.add('d-none');

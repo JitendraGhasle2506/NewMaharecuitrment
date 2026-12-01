@@ -100,7 +100,7 @@
                     <div>
                         <h2>Round L2 Scheduled Candidates</h2>
                         <p class="mb-0 mt-2">
-                            Search by request ID or project name, then open a candidate to assign the interview panel
+                            Search by request ID or cell or project name, then open a candidate to assign the interview panel
                             or request the agency to reschedule the Round L2 interview.
                         </p>
                     </div>
@@ -118,7 +118,7 @@
                     <div class="col-lg-6">
                         <label class="form-label">Search</label>
                         <input type="text" class="form-control" name="search"
-                            placeholder="Request ID, project name, or candidate name"
+                            placeholder="Request ID, cell or project name, or candidate name"
                             th:value="${searchTerm}">
                     </div>
                     <div class="col-sm-3 col-lg-2">
@@ -170,7 +170,7 @@
                                 <td th:text="${candidatePage.number * candidatePage.size + stat.count}">1</td>
                                 <td>
                                     <div class="fw-semibold" th:text="${candidate.requestId != null ? candidate.requestId : '-'}">REQ-0001</div>
-                                    <small class="text-muted" th:text="${candidate.projectName != null ? candidate.projectName : '-'}">Project</small>
+                                    <small class="text-muted" th:text="${candidate.projectName != null ? candidate.projectName : '-'}">Cell or Project</small>
                                 </td>
                                 <td>
                                     <div class="fw-semibold" th:text="${candidate.candidateName != null ? candidate.candidateName : '-'}">Candidate</div>

@@ -97,7 +97,7 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Request ID</th>
-                                    <th>Project</th>
+                                    <th>Cell or Project</th>
                                     <th>Status</th>
                                     <th>Created At</th>
                                     <th class="text-center">Actions</th>
@@ -110,7 +110,7 @@
                                 <tr th:each="opening, stat : ${openings}">
                                     <td th:text="${stat.count}">1</td>
                                     <td data-label="Request ID" th:text="${opening.requestId}">REQ-0000</td>
-                                    <td data-label="Project" th:text="${opening.projectName}">Project Name</td>
+                                    <td data-label="Cell or Project" th:text="${opening.projectName}">Cell or Project</td>
                                     <td data-label="Status">
                                         <span class="status-badge"
                                             th:classappend="${' status-' + #strings.toLowerCase(opening.status.name().replace('PENDING_HR_APPROVAL', 'pending').replace('REJECTED_BY_HR', 'rejected'))}"

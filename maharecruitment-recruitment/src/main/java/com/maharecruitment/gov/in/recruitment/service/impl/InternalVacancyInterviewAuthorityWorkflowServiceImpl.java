@@ -116,9 +116,7 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
                 .recruitmentInterviewDetailId(candidate.getRecruitmentInterviewDetailId())
                 .designationVacancyId(vacancy != null ? vacancy.getRecruitmentDesignationVacancyId() : null)
                 .requestId(candidate.getRecruitmentNotification().getRequestId())
-                .projectName(candidate.getRecruitmentNotification().getProjectMst() != null
-                        ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
-                        : null)
+                .projectName(candidate.getRecruitmentNotification().getVacancyTargetName())
                 .agencyName(candidate.getAgency() != null ? candidate.getAgency().getAgencyName() : null)
                 .candidateName(candidate.getCandidateName())
                 .candidateEmail(candidate.getCandidateEmail())

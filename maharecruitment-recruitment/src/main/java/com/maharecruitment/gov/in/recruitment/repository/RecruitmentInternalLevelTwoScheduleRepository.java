@@ -34,7 +34,7 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
             value = "select schedule from RecruitmentInternalLevelTwoScheduleEntity schedule "
                     + "join fetch schedule.recruitmentInterviewDetail candidate "
                     + "join fetch candidate.recruitmentNotification notification "
-                    + "join fetch notification.projectMst project "
+                    + "left join fetch notification.projectMst project left join fetch notification.cell cell "
                     + "left join fetch candidate.designationVacancy vacancy "
                     + "left join fetch vacancy.designationMst designation "
                     + "where notification.internalVacancyOpening is not null "
@@ -44,12 +44,12 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
                     + "where preOnboarding.interviewDetail = candidate and preOnboarding.onboardedAt is not null) "
                     + "and (:searchPattern is null "
                     + "or upper(notification.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern "
+                    + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern "
                     + "or upper(coalesce(candidate.candidateName, '')) like :searchPattern)",
             countQuery = "select count(schedule) from RecruitmentInternalLevelTwoScheduleEntity schedule "
                     + "join schedule.recruitmentInterviewDetail candidate "
                     + "join candidate.recruitmentNotification notification "
-                    + "join notification.projectMst project "
+                    + "left join notification.projectMst project left join notification.cell cell "
                     + "where notification.internalVacancyOpening is not null "
                     + "and candidate.active = true "
                     + "and schedule.interviewDateTime is not null "
@@ -57,7 +57,7 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
                     + "where preOnboarding.interviewDetail = candidate and preOnboarding.onboardedAt is not null) "
                     + "and (:searchPattern is null "
                     + "or upper(notification.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern "
+                    + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern "
                     + "or upper(coalesce(candidate.candidateName, '')) like :searchPattern)")
     Page<RecruitmentInternalLevelTwoScheduleEntity> findHrScheduledCandidatePage(
             @Param("searchPattern") String searchPattern,
@@ -67,7 +67,7 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
             value = "select distinct schedule from RecruitmentInternalLevelTwoScheduleEntity schedule "
                     + "join fetch schedule.recruitmentInterviewDetail candidate "
                     + "join fetch candidate.recruitmentNotification notification "
-                    + "join fetch notification.projectMst project "
+                    + "left join fetch notification.projectMst project left join fetch notification.cell cell "
                     + "left join fetch candidate.designationVacancy vacancy "
                     + "left join fetch vacancy.designationMst designation "
                     + "join schedule.panelMembers panelMember "
@@ -77,12 +77,12 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
                     + "and candidate.finalDecisionStatus is null "
                     + "and (:searchPattern is null "
                     + "or upper(notification.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern "
+                    + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern "
                     + "or upper(coalesce(candidate.candidateName, '')) like :searchPattern)",
             countQuery = "select count(distinct schedule) from RecruitmentInternalLevelTwoScheduleEntity schedule "
                     + "join schedule.recruitmentInterviewDetail candidate "
                     + "join candidate.recruitmentNotification notification "
-                    + "join notification.projectMst project "
+                    + "left join notification.projectMst project left join notification.cell cell "
                     + "join schedule.panelMembers panelMember "
                     + "where notification.internalVacancyOpening is not null "
                     + "and candidate.active = true "
@@ -90,7 +90,7 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
                     + "and candidate.finalDecisionStatus is null "
                     + "and (:searchPattern is null "
                     + "or upper(notification.requestId) like :searchPattern "
-                    + "or upper(project.projectName) like :searchPattern "
+                    + "or upper(coalesce(cell.cellName, project.projectName)) like :searchPattern "
                     + "or upper(coalesce(candidate.candidateName, '')) like :searchPattern)")
     Page<RecruitmentInternalLevelTwoScheduleEntity> findAssignedCandidatePageForPanelUser(
             @Param("panelUserId") Long panelUserId,
@@ -100,7 +100,7 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
     @Query("select distinct schedule from RecruitmentInternalLevelTwoScheduleEntity schedule "
             + "join fetch schedule.recruitmentInterviewDetail candidate "
             + "join fetch candidate.recruitmentNotification notification "
-            + "join fetch notification.projectMst project "
+            + "left join fetch notification.projectMst project left join fetch notification.cell cell "
             + "left join fetch candidate.designationVacancy vacancy "
             + "left join fetch vacancy.designationMst designation "
             + "left join fetch schedule.panelMembers panelMember "
@@ -113,7 +113,7 @@ public interface RecruitmentInternalLevelTwoScheduleRepository
     @Query("select distinct schedule from RecruitmentInternalLevelTwoScheduleEntity schedule "
             + "join fetch schedule.recruitmentInterviewDetail candidate "
             + "join fetch candidate.recruitmentNotification notification "
-            + "join fetch notification.projectMst project "
+            + "left join fetch notification.projectMst project left join fetch notification.cell cell "
             + "left join fetch candidate.designationVacancy vacancy "
             + "left join fetch vacancy.designationMst designation "
             + "left join fetch schedule.panelMembers panelMember "

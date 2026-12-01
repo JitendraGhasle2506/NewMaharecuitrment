@@ -123,9 +123,7 @@ public class AgencyOnboardingPageServiceImpl implements AgencyOnboardingPageServ
         form.setRequestId(candidate.getRecruitmentNotification() != null
                 ? candidate.getRecruitmentNotification().getRequestId()
                 : null);
-        form.setProjectName(candidate.getRecruitmentNotification() != null
-                && candidate.getRecruitmentNotification().getProjectMst() != null
-                        ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
+        form.setProjectName(candidate.getRecruitmentNotification() != null ? candidate.getRecruitmentNotification().getVacancyTargetName()
                         : DEFAULT_VALUE);
         form.setDepartment(departmentInfo.departmentName());
         form.setSubDeptName(departmentInfo.subDepartmentName());
@@ -872,9 +870,7 @@ public class AgencyOnboardingPageServiceImpl implements AgencyOnboardingPageServ
                 candidate.getRecruitmentNotification() != null
                         ? candidate.getRecruitmentNotification().getRequestId()
                         : null,
-                candidate.getRecruitmentNotification() != null
-                        && candidate.getRecruitmentNotification().getProjectMst() != null
-                                ? candidate.getRecruitmentNotification().getProjectMst().getProjectName()
+                candidate.getRecruitmentNotification() != null ? candidate.getRecruitmentNotification().getVacancyTargetName()
                                 : DEFAULT_VALUE,
                 departmentInfo.departmentName(),
                 departmentInfo.subDepartmentName(),
@@ -895,11 +891,9 @@ public class AgencyOnboardingPageServiceImpl implements AgencyOnboardingPageServ
         String projectName = DEFAULT_VALUE;
         if (employee.getPreOnboarding() != null
                 && employee.getPreOnboarding().getInterviewDetail() != null
-                && employee.getPreOnboarding().getInterviewDetail().getRecruitmentNotification() != null
-                && employee.getPreOnboarding().getInterviewDetail().getRecruitmentNotification()
-                        .getProjectMst() != null) {
-            projectName = employee.getPreOnboarding().getInterviewDetail().getRecruitmentNotification()
-                    .getProjectMst().getProjectName();
+                && employee.getPreOnboarding().getInterviewDetail().getRecruitmentNotification() != null) {
+            projectName = java.util.Objects.toString(
+                    employee.getPreOnboarding().getInterviewDetail().getRecruitmentNotification().getVacancyTargetName(), DEFAULT_VALUE);
         }
 
         String departmentName = employee.getDepartmentRegistration() != null

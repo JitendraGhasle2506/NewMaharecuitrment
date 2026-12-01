@@ -306,6 +306,7 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V160__internal_approver_roles(),
                 new db.postmigration.V161__hr_internal_approver_roles_menu(),
                 new db.postmigration.V162__internal_vacancy_job_description_document(),
+                new db.postmigration.V163__internal_vacancy_cell_selection(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 
