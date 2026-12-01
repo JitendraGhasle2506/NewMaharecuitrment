@@ -317,6 +317,267 @@
             background: #fbfdff;
         }
 
+        /* ---- Compact, responsive overrides ---- */
+        .report-shell {
+            font-size: 0.875rem;
+        }
+
+        .report-shell .card-body {
+            padding: 1rem 1.25rem !important;
+        }
+
+        .report-header {
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+
+        .report-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .report-subtitle,
+        .report-meta {
+            font-size: 0.8rem;
+        }
+
+        .filter-panel {
+            padding: 12px;
+            margin-bottom: 14px;
+            --bs-gutter-y: 0.6rem;
+            --bs-gutter-x: 0.75rem;
+        }
+
+        .filter-panel .form-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #475467;
+            margin-bottom: 4px;
+        }
+
+        .filter-panel .form-select,
+        .filter-panel .form-control,
+        .filter-panel .btn {
+            font-size: 0.85rem;
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+            min-height: 36px;
+        }
+
+        .summary-grid {
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .summary-card {
+            padding: 10px 14px;
+        }
+
+        .summary-label {
+            font-size: 0.68rem;
+            line-height: 1.25;
+        }
+
+        .summary-value {
+            font-size: 1.3rem;
+            margin-top: 4px;
+        }
+
+        .legend-list {
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .legend-pill {
+            padding: 3px 10px 3px 4px;
+            gap: 6px;
+            font-size: 0.78rem;
+        }
+
+        .legend-code {
+            width: 22px;
+            height: 22px;
+            font-size: 0.68rem;
+        }
+
+        .report-toolbar {
+            margin-bottom: 10px;
+        }
+
+        .report-meta {
+            font-size: 0.8rem;
+        }
+
+        .report-actions .btn {
+            font-size: 0.78rem;
+            padding: 0.3rem 0.65rem;
+        }
+
+        .attendance-table-wrap {
+            max-height: 70vh;
+        }
+
+        .attendance-report-table {
+            font-size: 0.78rem;
+        }
+
+        .attendance-report-table thead th {
+            font-size: 0.68rem;
+        }
+
+        .attendance-report-table th,
+        .attendance-report-table td {
+            padding: 6px 8px;
+        }
+
+        .employee-cell {
+            min-width: 170px;
+            max-width: 200px;
+        }
+
+        .project-cell {
+            min-width: 130px;
+            max-width: 170px;
+        }
+
+        .agency-cell {
+            min-width: 100px;
+            max-width: 130px;
+        }
+
+        .employee-meta {
+            font-size: 0.7rem;
+            margin-top: 1px;
+        }
+
+        .day-column {
+            min-width: 34px;
+            padding: 5px 3px !important;
+        }
+
+        .day-column small {
+            font-size: 0.62rem;
+            font-weight: 400;
+            color: #667085;
+        }
+
+        .status-badge {
+            width: 24px;
+            height: 24px;
+            font-size: 0.7rem;
+        }
+
+        .status-CO {
+            width: 28px;
+        }
+
+        .totals-heading,
+        .totals-cell {
+            min-width: 44px;
+        }
+
+        /* ---- Summary cards ---- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .summary-card {
+            --sc: #2563eb;
+            --sc-bg: #eff6ff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid #e8eef5;
+            border-left: 4px solid var(--sc);
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+            min-width: 0;
+        }
+
+        .sc-blue   { --sc: #2563eb; --sc-bg: #eff6ff; }
+        .sc-indigo { --sc: #6366f1; --sc-bg: #eef2ff; }
+        .sc-green  { --sc: #16a34a; --sc-bg: #ecfdf3; }
+        .sc-slate  { --sc: #475467; --sc-bg: #f2f4f7; }
+        .sc-amber  { --sc: #d97706; --sc-bg: #fffaeb; }
+
+        .summary-icon {
+            flex: 0 0 auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--sc-bg);
+            color: var(--sc);
+            font-size: 1rem;
+        }
+
+        .summary-body {
+            min-width: 0;
+        }
+
+        .summary-card .summary-value {
+            font-size: 1.5rem;
+            line-height: 1;
+            margin: 0;
+            color: #12344d;
+        }
+
+        .summary-card .summary-label {
+            margin-top: 4px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: 0;
+            color: #475467;
+            line-height: 1.2;
+        }
+
+        .summary-card .summary-label small {
+            font-weight: 400;
+            color: #98a2b3;
+            font-size: 0.7rem;
+        }
+
+        @media (max-width: 1199.98px) {
+            .summary-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .summary-card {
+                padding: 10px;
+                gap: 8px;
+            }
+
+            .summary-icon {
+                width: 34px;
+                height: 34px;
+            }
+
+            .summary-card .summary-value {
+                font-size: 1.25rem;
+            }
+        }
+
+        @media (max-width: 399.98px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         @media (max-width: 991.98px) {
             .report-header {
                 margin-bottom: 18px;
@@ -404,15 +665,7 @@
                                     th:text="${entry.value}">2026</option>
                             </select>
                         </div>
-                        <div class="col-lg-2 col-md-4">
-                            <label class="form-label">Project</label>
-                            <select autocomplete="off" class="form-select" th:field="*{projectId}">
-                                <option value="">All Projects</option>
-                                <option th:each="entry : ${projectOptions}" th:value="${entry.key}"
-                                    th:text="${entry.value}">Project</option>
-                            </select>
-                        </div>
-                        <div class="col-lg-2 col-md-4">
+                        <div class="col-lg-3 col-md-4">
                             <label class="form-label">Agency</label>
                             <select autocomplete="off" class="form-select" th:field="*{agencyId}">
                                 <option value="">All Agencies</option>
@@ -420,37 +673,52 @@
                                     th:text="${entry.value}">Agency</option>
                             </select>
                         </div>
-                        <div class="col-lg-2 col-md-4">
+                        <div class="col-lg-3 col-md-4">
                             <label class="form-label">Search</label>
                             <input autocomplete="off" type="text" class="form-control" th:field="*{searchText}"
                                 placeholder="Search employee...">
                         </div>
-                        <div class="col-lg-2 col-md-4 d-flex gap-2">
+                        <div class="col-lg-2 col-md-4 col-12 d-flex gap-2">
                             <button type="submit" class="btn btn-primary flex-grow-1">Apply</button>
                             <a class="btn btn-outline-secondary" th:href="@{/hr/internal-attendance-report}">Clear</a>
                         </div>
                     </form>
 
                     <div class="summary-grid">
-                        <div class="summary-card">
-                            <div class="summary-label">Total Employees</div>
-                            <div class="summary-value" th:text="${report.summary.employeeCount}">0</div>
+                        <div class="summary-card sc-blue">
+                            <span class="summary-icon"><i class="fas fa-users"></i></span>
+                            <div class="summary-body">
+                                <div class="summary-value" th:text="${report.summary.employeeCount}">0</div>
+                                <div class="summary-label">Employees</div>
+                            </div>
                         </div>
-                        <div class="summary-card">
-                            <div class="summary-label">Total Days In Month</div>
-                            <div class="summary-value" th:text="${report.summary.totalDaysInMonth}">0</div>
+                        <div class="summary-card sc-indigo">
+                            <span class="summary-icon"><i class="fas fa-calendar-alt"></i></span>
+                            <div class="summary-body">
+                                <div class="summary-value" th:text="${report.summary.totalDaysInMonth}">0</div>
+                                <div class="summary-label">Days in Month</div>
+                            </div>
                         </div>
-                        <div class="summary-card">
-                            <div class="summary-label">Total Office Days Till Date</div>
-                            <div class="summary-value" th:text="${report.summary.officeDayCount}">0</div>
+                        <div class="summary-card sc-green">
+                            <span class="summary-icon"><i class="fas fa-briefcase"></i></span>
+                            <div class="summary-body">
+                                <div class="summary-value" th:text="${report.summary.officeDayCount}">0</div>
+                                <div class="summary-label">Office Days <small>till date</small></div>
+                            </div>
                         </div>
-                        <div class="summary-card">
-                            <div class="summary-label">Total Week Off Till Date</div>
-                            <div class="summary-value" th:text="${report.summary.totalWeekOffCount}">0</div>
+                        <div class="summary-card sc-slate">
+                            <span class="summary-icon"><i class="fas fa-couch"></i></span>
+                            <div class="summary-body">
+                                <div class="summary-value" th:text="${report.summary.totalWeekOffCount}">0</div>
+                                <div class="summary-label">Week Offs <small>till date</small></div>
+                            </div>
                         </div>
-                        <div class="summary-card">
-                            <div class="summary-label">Total Holidays Till Date</div>
-                            <div class="summary-value" th:text="${report.summary.totalHolidayCount}">0</div>
+                        <div class="summary-card sc-amber">
+                            <span class="summary-icon"><i class="fas fa-umbrella-beach"></i></span>
+                            <div class="summary-body">
+                                <div class="summary-value" th:text="${report.summary.totalHolidayCount}">0</div>
+                                <div class="summary-label">Holidays <small>till date</small></div>
+                            </div>
                         </div>
                         <!-- <div class="summary-card">
                             <div class="summary-label">Total Payable Days</div>
@@ -487,10 +755,6 @@
                                     th:href="@{/hr/internal-attendance-report/download/pdf(month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
                                     <i class="fas fa-file-pdf me-1"></i> Download PDF
                                 </a>
-                                <a class="btn btn-outline-primary btn-sm"
-                                    th:href="@{/hr/internal-attendance-report/download/time-csv(month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
-                                    <i class="fas fa-clock me-1"></i> Download In/Out Time CSV
-                                </a>
                             <button type="button" class="btn btn-outline-success btn-sm"
                                 onclick="exportInternalAttendanceReport()">
                                 <i class="fas fa-file-excel me-1"></i> Export Screen CSV
@@ -509,7 +773,6 @@
                             <thead>
                                 <tr>
                                     <th class="employee-cell">Employee</th>
-                                    <th class="project-cell">Project</th>
                                     <th class="agency-cell">Agency</th>
                                     <th:block th:each="day : ${report.calendarDays}">
                                         <th th:if="${day.dayOfWeek.name() == 'SATURDAY' or day.dayOfWeek.name() == 'SUNDAY'}"
@@ -540,13 +803,7 @@
                                         <span class="employee-meta" th:text="${row.designation}">
                                             Designation
                                         </span>
-                                        <span class="employee-meta"
-                                            th:if="${row.levelCode != null and !#strings.isEmpty(row.levelCode)}"
-                                            th:text="${'Level: ' + row.levelCode}">
-                                            Level
-                                        </span>
                                     </td>
-                                    <td class="project-cell" th:text="${row.projectName}">Project Name</td>
                                     <td class="agency-cell" th:text="${row.agencyName}">Agency Name</td>
                                     <td th:each="day : ${report.calendarDays}" class="day-column"
                                         th:classappend="${day.dayOfWeek.name() == 'SATURDAY' or day.dayOfWeek.name() == 'SUNDAY'} ? ' weekend'">
