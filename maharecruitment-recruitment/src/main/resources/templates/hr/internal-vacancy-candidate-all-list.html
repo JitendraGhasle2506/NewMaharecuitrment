@@ -319,6 +319,189 @@
                 padding: 12px;
             }
         }
+
+        /* ---- Compact, responsive, polished overrides ---- */
+        .candidate-summary-page {
+            font-size: 0.875rem;
+        }
+
+        .candidate-summary-page .header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .candidate-summary-page .header small {
+            font-size: 0.8rem;
+        }
+
+        .candidate-summary-page .card-body {
+            gap: 14px;
+            padding: 16px 20px;
+        }
+
+        .candidate-summary-page .header {
+            flex-wrap: wrap;
+            padding: 14px 20px;
+        }
+
+        /* order: summary cards first, then filters, then table */
+        .overview-grid { order: 1; }
+        .filter-bar { order: 2; }
+        .candidate-table-shell, .empty-state { order: 3; }
+        .app-pagination-shell { order: 4; }
+
+        .overview-grid {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .overview-card {
+            --oc: #2563eb;
+            --oc-bg: #eff6ff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border-left: 4px solid var(--oc);
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(16, 24, 40, .05);
+            min-width: 0;
+        }
+
+        .oc-blue   { --oc: #2563eb; --oc-bg: #eff6ff; }
+        .oc-indigo { --oc: #6366f1; --oc-bg: #eef2ff; }
+        .oc-amber  { --oc: #d97706; --oc-bg: #fffaeb; }
+        .oc-sky    { --oc: #0284c7; --oc-bg: #f0f9ff; }
+        .oc-green  { --oc: #16a34a; --oc-bg: #ecfdf3; }
+
+        .overview-icon {
+            flex: 0 0 auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--oc-bg);
+            color: var(--oc);
+        }
+
+        .overview-value {
+            margin: 0;
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        .overview-label {
+            margin-top: 4px;
+            font-size: 0.74rem;
+            text-transform: none;
+            letter-spacing: 0;
+            color: #475467;
+            line-height: 1.2;
+        }
+
+        .filter-bar {
+            padding: 12px 14px;
+            gap: 10px;
+            border-radius: 10px;
+        }
+
+        .filter-form {
+            gap: 10px;
+            flex: 1 1 480px;
+        }
+
+        .filter-field {
+            min-width: 150px;
+        }
+
+        .filter-bar .form-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #475467;
+        }
+
+        .filter-bar .form-control,
+        .filter-bar .form-select,
+        .filter-bar .btn {
+            font-size: 0.85rem;
+            min-height: 36px;
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+        }
+
+        .filter-meta {
+            font-size: 0.78rem;
+        }
+
+        .candidate-table-shell {
+            border-radius: 10px;
+        }
+
+        .candidate-table-header {
+            padding: 12px 16px;
+        }
+
+        .candidate-table-title {
+            font-size: 0.95rem;
+        }
+
+        .candidate-table-subtitle {
+            font-size: 0.78rem;
+        }
+
+        .candidate-table-shell .table {
+            font-size: 0.85rem;
+        }
+
+        .candidate-table-shell .table thead th {
+            padding: 10px 12px;
+            font-size: 0.7rem;
+        }
+
+        .candidate-table-shell .table tbody td {
+            padding: 10px 12px;
+            vertical-align: middle;
+        }
+
+        .metric-pill {
+            padding: 4px 9px;
+            font-size: 0.72rem;
+        }
+
+        .metric-pill strong {
+            font-size: 0.75rem;
+        }
+
+        .action-panel {
+            padding: 0;
+            border: 0;
+            background: none;
+        }
+
+        .overview-grid { gap: 10px; }
+        .overview-card { padding: 8px 10px; gap: 10px; border-left-width: 3px; border-radius: 8px; }
+        .overview-icon { width: 32px; height: 32px; border-radius: 8px; font-size: 0.85rem; }
+        .overview-value { font-size: 1.25rem; }
+        .overview-label { margin-top: 2px; font-size: 0.7rem; font-weight: 600; }
+
+        @media (max-width: 991.98px) {
+            .overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 767.98px) {
+            .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .overview-card { padding: 10px; gap: 8px; }
+            .overview-icon { width: 30px; height: 30px; }
+            .overview-value { font-size: 1.1rem; }
+            .candidate-summary-page .card-body { padding: 12px; }
+            .candidate-summary-page .header { padding: 12px; }
+            .filter-field, .filter-field.filter-search { min-width: 100%; }
+            .filter-form .d-flex { width: 100%; }
+            .filter-form .d-flex .btn { flex: 1; }
+        }
     </style>
 </head>
 
@@ -370,30 +553,40 @@
                     </div>
 
                     <div class="overview-grid">
-                        <div class="overview-card">
-                            <div class="overview-label">Requests</div>
-                            <div class="overview-value" th:text="${candidateSummaryMetrics.requestCount}">0</div>
-                            <div class="overview-note">Internal requests with at least one candidate submission</div>
+                        <div class="overview-card oc-blue" title="Internal requests with at least one candidate submission">
+                            <span class="overview-icon"><i class="fas fa-folder-open"></i></span>
+                            <div>
+                                <div class="overview-value" th:text="${candidateSummaryMetrics.requestCount}">0</div>
+                                <div class="overview-label">Requests</div>
+                            </div>
                         </div>
-                        <div class="overview-card">
-                            <div class="overview-label">Submitted</div>
-                            <div class="overview-value" th:text="${candidateSummaryMetrics.totalCandidates}">0</div>
-                            <div class="overview-note">All candidates received across internal vacancy requests</div>
+                        <div class="overview-card oc-indigo" title="All candidates received across internal vacancy requests">
+                            <span class="overview-icon"><i class="fas fa-users"></i></span>
+                            <div>
+                                <div class="overview-value" th:text="${candidateSummaryMetrics.totalCandidates}">0</div>
+                                <div class="overview-label">Submitted</div>
+                            </div>
                         </div>
-                        <div class="overview-card">
-                            <div class="overview-label">Pending Review</div>
-                            <div class="overview-value" th:text="${candidateSummaryMetrics.pendingReviewCandidates}">0</div>
-                            <div class="overview-note">Candidates still waiting for review or next action</div>
+                        <div class="overview-card oc-amber" title="Candidates still waiting for review or next action">
+                            <span class="overview-icon"><i class="fas fa-hourglass-half"></i></span>
+                            <div>
+                                <div class="overview-value" th:text="${candidateSummaryMetrics.pendingReviewCandidates}">0</div>
+                                <div class="overview-label">Pending Review</div>
+                            </div>
                         </div>
-                        <div class="overview-card">
-                            <div class="overview-label">Interview Scheduled</div>
-                            <div class="overview-value" th:text="${candidateSummaryMetrics.interviewScheduledCandidates}">0</div>
-                            <div class="overview-note">Candidates currently moved into the interview stage</div>
+                        <div class="overview-card oc-sky" title="Candidates currently moved into the interview stage">
+                            <span class="overview-icon"><i class="fas fa-calendar-check"></i></span>
+                            <div>
+                                <div class="overview-value" th:text="${candidateSummaryMetrics.interviewScheduledCandidates}">0</div>
+                                <div class="overview-label">Interview Scheduled</div>
+                            </div>
                         </div>
-                        <div class="overview-card">
-                            <div class="overview-label">Feedback Submitted</div>
-                            <div class="overview-value" th:text="${candidateSummaryMetrics.feedbackSubmittedCandidates}">0</div>
-                            <div class="overview-note">Candidates with interview feedback already recorded</div>
+                        <div class="overview-card oc-green" title="Candidates with interview feedback already recorded">
+                            <span class="overview-icon"><i class="fas fa-clipboard-check"></i></span>
+                            <div>
+                                <div class="overview-value" th:text="${candidateSummaryMetrics.feedbackSubmittedCandidates}">0</div>
+                                <div class="overview-label">Feedback Submitted</div>
+                            </div>
                         </div>
                     </div>
 
@@ -409,10 +602,6 @@
                                 <div class="candidate-table-subtitle">
                                     Click the request ID or project name to open the candidate list for that request.
                                 </div>
-                            </div>
-                            <div class="candidate-table-subtitle"
-                                th:text="${'Total requests: ' + candidateSummaryMetrics.requestCount + ' | Total candidates: ' + candidateSummaryMetrics.totalCandidates}">
-                                Total requests: 0 | Total candidates: 0
                             </div>
                         </div>
 
@@ -451,7 +640,6 @@
                                             th:text="${summary.projectName != null ? summary.projectName : '-'}">
                                             Project
                                         </span>
-                                        <div class="project-note">Internal vacancy candidate request summary</div>
                                     </td>
                                     <td>
                                         <div class="metric-grid">

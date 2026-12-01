@@ -756,7 +756,7 @@
                                     <i class="fas fa-file-pdf me-1"></i> Download PDF
                                 </a>
                             <button type="button" class="btn btn-outline-success btn-sm"
-                                onclick="exportInternalAttendanceReport()">
+                                id="exportScreenCsvBtn">
                                 <i class="fas fa-file-excel me-1"></i> Export Screen CSV
                             </button>
                         </div>
@@ -889,6 +889,13 @@
             </div>
 
             <script th:inline="javascript">
+                document.addEventListener('DOMContentLoaded', function () {
+                    const exportBtn = document.getElementById('exportScreenCsvBtn');
+                    if (exportBtn) {
+                        exportBtn.addEventListener('click', exportInternalAttendanceReport);
+                    }
+                });
+
                 function exportInternalAttendanceReport() {
                     const table = document.getElementById('internalAttendanceReportTable');
                     if (!table) {

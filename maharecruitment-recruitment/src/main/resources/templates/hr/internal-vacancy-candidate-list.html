@@ -94,6 +94,184 @@
         .copy-link-status.is-error {
             color: #b42335;
         }
+
+        /* ---- Compact, responsive, polished overrides ---- */
+        .card.add-emp-card {
+            font-size: 0.875rem;
+        }
+
+        .card.add-emp-card .header {
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 14px 20px;
+        }
+
+        .card.add-emp-card .header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .card.add-emp-card .header small {
+            font-size: 0.8rem;
+        }
+
+        .card.add-emp-card .card-body {
+            padding: 16px 20px;
+        }
+
+        .cand-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .cand-stat {
+            --cs: #475467;
+            --cs-bg: #f2f4f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            min-width: 0;
+            background: #fff;
+            border: 1px solid #e8eef5;
+            border-left: 3px solid var(--cs);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(16, 24, 40, .05);
+        }
+
+        .cs-slate  { --cs: #475467; --cs-bg: #f2f4f7; }
+        .cs-indigo { --cs: #6366f1; --cs-bg: #eef2ff; }
+        .cs-sky    { --cs: #0284c7; --cs-bg: #f0f9ff; }
+
+        .cand-stat-icon {
+            flex: 0 0 auto;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--cs-bg);
+            color: var(--cs);
+            font-size: 0.85rem;
+        }
+
+        .cand-stat-body {
+            min-width: 0;
+        }
+
+        .cand-stat-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            line-height: 1;
+            color: #12344d;
+        }
+
+        .cand-stat-value.cand-stat-text {
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .cand-stat-label {
+            margin-top: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #475467;
+        }
+
+        .cand-table-wrap {
+            border: 1px solid #e1e9f4;
+            border-radius: 10px;
+        }
+
+        .cand-table {
+            margin-bottom: 0;
+            font-size: 0.8rem;
+        }
+
+        .cand-table thead th {
+            padding: 9px 10px;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: .25px;
+            color: #23436f;
+            background: #eef4ff;
+            white-space: nowrap;
+        }
+
+        .cand-table tbody td {
+            padding: 8px 10px;
+            vertical-align: middle;
+        }
+
+        .cand-table tbody tr:hover {
+            background: #fbfdff;
+        }
+
+        .cand-table small {
+            font-size: 0.72rem;
+        }
+
+        .cand-table .badge {
+            font-size: 0.68rem;
+            font-weight: 600;
+            white-space: normal;
+        }
+
+        .interview-join-link,
+        .copy-link-btn {
+            padding: 4px 10px;
+            font-size: 0.72rem;
+        }
+
+        .cand-table .fw-bold { font-size: 0.9rem; }
+
+        .cand-table td:nth-child(3) > div:first-child {
+            font-weight: 600;
+            color: #12344d;
+        }
+
+        .cand-table td:nth-child(9),
+        .cand-table td:nth-child(6),
+        .cand-table td:nth-child(7) {
+            white-space: nowrap;
+        }
+
+        /* Assessment modal content (loaded dynamically; CSP forbids inline styles) */
+        .assess-note { font-size: 0.75rem; }
+        .assess-table { font-size: 0.8rem; }
+        .assess-remarks { max-width: 200px; }
+        .copy-fallback-textarea { position: absolute; left: -9999px; }
+
+        .resume-eye-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 767.98px) {
+            .cand-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .cand-stat:first-child {
+                grid-column: 1 / -1;
+            }
+
+            .card.add-emp-card .card-body,
+            .card.add-emp-card .header {
+                padding: 12px;
+            }
+        }
     </style>
 </head>
 
@@ -122,33 +300,34 @@
                     <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
                     <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
-                    <table class="table table-bordered table-sm mb-4">
-                        <tr>
-                            <th width="20%">Request ID</th>
-                            <td th:text="${candidateListView != null ? candidateListView.requestId : '-'}">REQ-0000</td>
-                            <th width="20%">Notification Status</th>
-                            <td>
-                                <span class="badge text-bg-secondary"
+                    <div class="cand-stats">
+                        <div class="cand-stat cs-slate">
+                            <span class="cand-stat-icon"><i class="fas fa-flag"></i></span>
+                            <div class="cand-stat-body">
+                                <div class="cand-stat-value cand-stat-text"
                                     th:text="${candidateListView != null and candidateListView.notificationStatus != null ? #strings.replace(candidateListView.notificationStatus.name(), '_', ' ') : '-'}">
-                                    IN PROGRESS
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th>Project Name</th>
-                            <td th:text="${candidateListView != null and candidateListView.projectName != null ? candidateListView.projectName : '-'}">
-                                Project
-                            </td>
-                            <th>Candidate Summary</th>
-                            <td
-                                th:text="${'Submitted: ' + submittedCount + ' | Interview Scheduled: ' + scheduledCount}">
-                                Submitted: 0 | Interview Scheduled: 0
-                            </td>
-                        </tr>
-                    </table>
+                                    IN PROGRESS</div>
+                                <div class="cand-stat-label">Notification Status</div>
+                            </div>
+                        </div>
+                        <div class="cand-stat cs-indigo">
+                            <span class="cand-stat-icon"><i class="fas fa-users"></i></span>
+                            <div class="cand-stat-body">
+                                <div class="cand-stat-value" th:text="${submittedCount}">0</div>
+                                <div class="cand-stat-label">Submitted</div>
+                            </div>
+                        </div>
+                        <div class="cand-stat cs-sky">
+                            <span class="cand-stat-icon"><i class="fas fa-calendar-check"></i></span>
+                            <div class="cand-stat-body">
+                                <div class="cand-stat-value" th:text="${scheduledCount}">0</div>
+                                <div class="cand-stat-label">Interview Scheduled</div>
+                            </div>
+                        </div>
+                    </div>
 
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-sm align-middle">
+                    <div class="table-responsive cand-table-wrap">
+                        <table class="table table-bordered table-sm align-middle cand-table">
                             <thead class="table-light">
                                 <tr>
                                     <th>#</th>
@@ -177,10 +356,6 @@
                                     <td th:text="${stat.count}">1</td>
                                     <td>
                                         <div th:text="${candidate.agencyName != null ? candidate.agencyName : '-'}">Agency</div>
-                                        <small class="text-muted"
-                                            th:text="${candidate.agencyId != null ? 'Agency ID: ' + candidate.agencyId : '-'}">
-                                            Agency ID: 1
-                                        </small>
                                     </td>
                                     <td>
                                         <div th:text="${candidate.candidateName != null ? candidate.candidateName : '-'}">Candidate</div>
@@ -189,14 +364,15 @@
                                             email | mobile
                                         </small>
                                     </td>
-                                    <td
-                                        th:text="${(candidate.designationName != null ? candidate.designationName : '-') + ' | ' + (candidate.levelCode != null ? candidate.levelCode : '-')}">
-                                        Designation | Level
-                                    </td>
                                     <td>
+                                        <div class="fw-semibold" th:text="${candidate.designationName != null ? candidate.designationName : '-'}">Designation</div>
+                                        <small class="text-muted" th:if="${candidate.levelCode != null}" th:text="${candidate.levelCode}">L1</small>
+                                    </td>
+                                    <td class="text-nowrap">
                                         <span th:text="${candidate.totalExperience != null ? candidate.totalExperience : 0}">0</span>
                                         /
                                         <span th:text="${candidate.relevantExperience != null ? candidate.relevantExperience : 0}">0</span>
+                                        <small class="text-muted d-block">Total / Relevant yrs</small>
                                     </td>
                                     <td th:text="${candidate.joiningTime != null ? candidate.joiningTime : '-'}">-</td>
                                     <td th:text="${candidate.tentativeJoiningDate != null ? #temporals.format(candidate.tentativeJoiningDate, 'dd-MM-yyyy') : '-'}">-</td>
@@ -231,7 +407,7 @@
                                             <button type="button" class="btn btn-link btn-sm p-0 ms-2" 
                                                     th:if="${candidate.submittedAssessmentCount > 0}"
                                                     th:attr="data-interview-id=${candidate.recruitmentInterviewDetailId}"
-                                                    onclick="viewAssessmentDetails(this)"
+                                                    data-action="view-assessment"
                                                     title="View Detailed Panel Feedback">
                                                 <i class="fas fa-eye"></i>
                                             </button>
@@ -260,7 +436,7 @@
                                                         class="copy-link-btn"
                                                         data-default-label="Copy Link"
                                                         th:attr="data-copy-text=${candidate.interviewLink}"
-                                                        onclick="copyInterviewLink(this)">
+                                                        data-action="copy-link">
                                                         Copy Link
                                                     </button>
                                                 </div>
@@ -290,11 +466,12 @@
                                         <span th:if="${candidate.finalDecisionStatus == null}" class="text-muted">-</span>
                                     </td>
                                     <td class="text-center">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                        <button type="button" class="btn btn-outline-primary btn-sm resume-eye-btn"
                                             th:if="${candidate.resumeFilePath != null}"
                                             th:attr="data-path=${candidate.resumeFilePath}"
-                                            data-managed-document>
-                                            View
+                                            data-managed-document
+                                            title="View Resume" aria-label="View Resume">
+                                            <i class="fas fa-eye"></i>
                                         </button>
                                         <span th:if="${candidate.resumeFilePath == null}" class="text-muted">-</span>
                                     </td>
@@ -365,8 +542,7 @@
             const textArea = document.createElement('textarea');
             textArea.value = interviewLink;
             textArea.setAttribute('readonly', 'readonly');
-            textArea.style.position = 'absolute';
-            textArea.style.left = '-9999px';
+            textArea.className = 'copy-fallback-textarea';
             document.body.appendChild(textArea);
             textArea.select();
 
@@ -426,6 +602,20 @@
             }
             status.classList.remove('is-visible', 'is-success', 'is-error');
         }
+
+        // CSP-safe event delegation (no inline onclick handlers)
+        document.addEventListener('click', function (event) {
+            const target = event.target.closest('[data-action]');
+            if (!target) {
+                return;
+            }
+            const action = target.getAttribute('data-action');
+            if (action === 'view-assessment') {
+                viewAssessmentDetails(target);
+            } else if (action === 'copy-link') {
+                copyInterviewLink(target);
+            }
+        });
 
         let assessmentModal = null;
         function viewAssessmentDetails(button) {
