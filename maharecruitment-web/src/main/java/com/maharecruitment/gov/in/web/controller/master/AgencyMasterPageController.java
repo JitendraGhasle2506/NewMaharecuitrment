@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.maharecruitment.gov.in.auth.dto.AgencyUserProvisioningRequest;
 import com.maharecruitment.gov.in.master.dto.AgencyEscalationMatrixResponse;
 import com.maharecruitment.gov.in.master.dto.AgencyMasterResponse;
 import com.maharecruitment.gov.in.master.entity.AgencyBankAccountType;
@@ -30,6 +32,7 @@ import com.maharecruitment.gov.in.master.service.AgencyTypeCatalog;
 import com.maharecruitment.gov.in.web.dto.master.AgencyEscalationMatrixForm;
 import com.maharecruitment.gov.in.web.dto.master.AgencyMasterForm;
 import com.maharecruitment.gov.in.web.service.master.AgencyMasterPageService;
+import com.maharecruitment.gov.in.web.service.master.AgencyUserManagementService;
 
 import jakarta.validation.Valid;
 
@@ -41,12 +44,14 @@ public class AgencyMasterPageController {
 
     private final AgencyMasterPageService agencyMasterPageService;
     private final AgencyTypeCatalog agencyTypeCatalog;
+    private final AgencyUserManagementService agencyUsers;
 
     public AgencyMasterPageController(
             AgencyMasterPageService agencyMasterPageService,
-            AgencyTypeCatalog agencyTypeCatalog) {
+            AgencyTypeCatalog agencyTypeCatalog, AgencyUserManagementService agencyUsers) {
         this.agencyMasterPageService = agencyMasterPageService;
         this.agencyTypeCatalog = agencyTypeCatalog;
+        this.agencyUsers = agencyUsers;
     }
 
     @GetMapping
@@ -160,7 +165,53 @@ public class AgencyMasterPageController {
         return "redirect:/master/agencies";
     }
 
+    @PostMapping("/{agencyId}/users")
+    public String addUser(
+            @PathVariable Long agencyId,
+            @RequestParam String name,
+            @RequestParam String email,
+            @RequestParam String mobileNo,
+            RedirectAttributes redirectAttributes) {
+        AgencyUserProvisioningRequest request = new AgencyUserProvisioningRequest();
+        request.setName(name.trim());
+        request.setEmail(email.trim());
+        request.setMobileNo(mobileNo.trim());
+        try {
+            agencyUsers.add(agencyId, request);
+            redirectAttributes.addFlashAttribute("agencyUserSuccess", "Agency user added.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("agencyUserError", ex.getMessage());
+        } catch (RuntimeException ex) {
+            log.error("Failed to add user for agency {}", agencyId, ex);
+            redirectAttributes.addFlashAttribute("agencyUserError", "Unable to add agency user.");
+        }
+        return "redirect:/master/agencies/" + agencyId + "/edit#agency-users";
+    }
+
+    @PostMapping("/{agencyId}/users/{userId}/deactivate")
+    public String deactivateUser(
+            @PathVariable Long agencyId,
+            @PathVariable Long userId,
+            java.security.Principal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            agencyUsers.deactivate(agencyId, userId, principal.getName());
+            redirectAttributes.addFlashAttribute("agencyUserSuccess", "Agency user deactivated.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("agencyUserError", ex.getMessage());
+        }
+        return "redirect:/master/agencies/" + agencyId + "/edit#agency-users";
+    }
+
     private void populateForm(Model model, AgencyMasterForm form, Long agencyId) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean manageUsers = agencyId != null && authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
+                        || "ROLE_HR".equals(authority.getAuthority()));
+        model.addAttribute("manageAgencyUsers", manageUsers);
+        if (manageUsers) {
+            model.addAttribute("agencyUsers", agencyUsers.list(agencyId));
+        }
         model.addAttribute("agencyForm", form);
         model.addAttribute("agencyId", agencyId);
         model.addAttribute("isEdit", agencyId != null);

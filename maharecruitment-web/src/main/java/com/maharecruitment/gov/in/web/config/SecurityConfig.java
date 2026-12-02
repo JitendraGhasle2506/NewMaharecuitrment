@@ -305,6 +305,8 @@ public class SecurityConfig {
                                  "/hrms/**", "/payroll/**")
                     .hasAuthority("ROLE_ADMIN")
 
+                .requestMatchers("/master/agencies/*/users", "/master/agencies/*/users/**")
+                    .hasAnyAuthority("ROLE_ADMIN", "ROLE_HR")
                 .anyRequest().authenticated()
             )
 

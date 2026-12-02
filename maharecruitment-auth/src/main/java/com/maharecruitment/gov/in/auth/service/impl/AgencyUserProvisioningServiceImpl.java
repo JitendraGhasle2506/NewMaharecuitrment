@@ -75,7 +75,14 @@ public class AgencyUserProvisioningServiceImpl implements AgencyUserProvisioning
 
         User savedUser = userRepository.save(existingUser);
         userAffiliationService.synchronizeUserProfile(savedUser);
-        userAffiliationService.synchronizePrimaryAgency(savedUser, request.getAgencyId());
+        boolean deactivatedForAgency = request.getAgencyId() != null
+                && userAgencyMappingRepository.findByUser_IdAndAgencyId(savedUser.getId(), request.getAgencyId())
+                        .filter(mapping -> Boolean.TRUE.equals(mapping.getPrimaryMapping())
+                                && !Boolean.TRUE.equals(mapping.getActive()))
+                        .isPresent();
+        if (!deactivatedForAgency) {
+            userAffiliationService.synchronizePrimaryAgency(savedUser, request.getAgencyId());
+        }
         return AgencyUserProvisioningResult.builder()
                 .userId(savedUser.getId())
                 .email(savedUser.getEmail())

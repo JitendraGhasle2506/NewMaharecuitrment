@@ -78,6 +78,64 @@
             margin-top: 0.25rem;
         }
 
+        /* The global theme enlarges inputs and buttons, so sizes are forced here */
+        #agencyMasterForm .form-control,
+        #agencyMasterForm .form-select {
+            font-size: 0.8125rem !important;
+            padding: 0.3rem 0.6rem !important;
+            height: 2.1rem !important;
+            min-height: 0 !important;
+            line-height: 1.4 !important;
+        }
+
+        #agencyMasterForm textarea.form-control {
+            height: auto !important;
+        }
+
+        #agencyMasterForm input[type="file"].form-control {
+            padding: 0.25rem 0.5rem !important;
+            font-size: 0.75rem !important;
+        }
+
+        #agencyMasterForm .form-label {
+            font-size: 0.78rem !important;
+        }
+
+        #agencyMasterForm .form-control::placeholder {
+            font-size: 0.78rem;
+            color: #98a2b3;
+        }
+
+        #escalationTable .form-control,
+        #escalationTable .form-select {
+            height: 1.95rem !important;
+            padding: 0.2rem 0.5rem !important;
+        }
+
+        .card-body .btn.btn-sm,
+        .form-actions .btn,
+        .header .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.8rem !important;
+            font-size: 0.78rem !important;
+            font-weight: 500;
+            line-height: 1.4 !important;
+            height: auto !important;
+            min-height: 0 !important;
+            width: auto !important;
+            border-radius: 4px;
+            box-shadow: none;
+        }
+
+        .header .btn { padding: 0.25rem 0.7rem !important; }
+
+        #agencyMasterForm .section-header {
+            font-size: 0.9rem !important;
+        }
+
         /* Document group: number field + upload on separate lines */
         .doc-field {
             height: 100%;
@@ -464,6 +522,64 @@
                             </div>
                         </div>
 
+                        <section th:if="${manageAgencyUsers}" id="agency-users" aria-labelledby="agency-users-heading">
+                            <h3 class="section-header" id="agency-users-heading">Agency Users</h3>
+                            <div class="alert alert-success" role="status" th:if="${agencyUserSuccess}" th:text="${agencyUserSuccess}"></div>
+                            <div class="alert alert-danger" role="alert" th:if="${agencyUserError}" th:text="${agencyUserError}"></div>
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Name</th>
+                                            <th scope="col">Email</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="user : ${agencyUsers}">
+                                            <td th:text="${user.name}"></td>
+                                            <td th:text="${user.email}"></td>
+                                            <td th:text="${user.active} ? 'Active' : 'Inactive'"></td>
+                                            <td>
+                                                <button th:if="${user.canDeactivate}" type="submit"
+                                                    form="agencyUserDeactivateForm" class="btn btn-sm btn-outline-danger"
+                                                    th:formaction="@{/master/agencies/{id}/users/{userId}/deactivate(id=${agencyId},userId=${user.id})}">
+                                                    Deactivate
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(agencyUsers)}">
+                                            <td colspan="4" class="text-muted">No users linked to this agency.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <details th:attr="open=${agencyUserError != null} ? 'open' : null">
+                                <summary class="mb-2">Add User</summary>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="agencyUserName" class="form-label">Name</label>
+                                        <input id="agencyUserName" name="name" type="text" form="agencyUserAddForm"
+                                            class="form-control" maxlength="255" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="agencyUserEmail" class="form-label">Email</label>
+                                        <input id="agencyUserEmail" name="email" type="email" form="agencyUserAddForm"
+                                            class="form-control" maxlength="255" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="agencyUserMobile" class="form-label">Mobile Number</label>
+                                        <input id="agencyUserMobile" name="mobileNo" type="tel" form="agencyUserAddForm"
+                                            class="form-control" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" form="agencyUserAddForm" class="btn btn-primary">Add User</button>
+                                    </div>
+                                </div>
+                            </details>
+                        </section>
+
                         <!-- ============== SECTION 2: ESCALATION MATRIX ============== -->
                         <div class="section-header">2. Escalation Matrix <span class="required-asterisk">*</span></div>
 
@@ -608,13 +724,17 @@
 
                         <div class="form-actions">
                             <a th:href="@{/master/agencies}" class="btn btn-secondary">Cancel</a>
-                            <button type="submit" class="btn btn-primary px-4">
+                            <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-save"></i>
                                 <span th:text="${isEdit} ? 'Update Agency' : 'Save Agency'">Save Agency</span>
                             </button>
                         </div>
 
                     </form>
+                    <form th:if="${manageAgencyUsers}" id="agencyUserAddForm" method="post"
+                        th:action="@{/master/agencies/{id}/users(id=${agencyId})}"></form>
+                    <form th:if="${manageAgencyUsers}" id="agencyUserDeactivateForm" method="post"
+                        th:action="@{/master/agencies/{id}/users(id=${agencyId})}"></form>
                 </div>
             </div>
         </section>

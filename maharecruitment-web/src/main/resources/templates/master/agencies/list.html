@@ -4,46 +4,189 @@
 <head>
     <meta charset="UTF-8">
     <title>Agency Master</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/bootstrap-icons/font/bootstrap-icons.css}">
+    <style>
+        .agency-page { font-size: 0.875rem; }
+
+        /* Global theme CSS enlarges .btn / .form-control, so size is forced here */
+        .agency-page .btn.btn-xs {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.6rem !important;
+            font-size: 0.75rem !important;
+            font-weight: 500;
+            line-height: 1.4 !important;
+            min-height: 0 !important;
+            height: auto !important;
+            width: auto !important;
+            border-radius: 4px;
+            white-space: nowrap;
+            box-shadow: none;
+        }
+
+        .agency-page .btn.btn-xs i { font-size: 0.75rem; }
+
+        .agency-page .btn.btn-outline-primary.btn-xs:hover { color: #fff; }
+
+        .agency-page .btn.btn-outline-danger.btn-xs,
+        .agency-page .btn.btn-outline-success.btn-xs { background: transparent; }
+
+        .agency-page .btn.btn-outline-danger.btn-xs:hover { background: #dc3545; color: #fff; }
+        .agency-page .btn.btn-outline-success.btn-xs:hover { background: #198754; color: #fff; }
+
+        .agency-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .agency-toolbar .search-box {
+            position: relative;
+            flex: 1 1 260px;
+            max-width: 420px;
+        }
+
+        .agency-toolbar .search-box i {
+            position: absolute;
+            left: 0.65rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8a94a6;
+            font-size: 0.8rem;
+        }
+
+        .agency-toolbar .search-box .form-control {
+            padding: 0.3rem 0.65rem 0.3rem 2.1rem !important;
+            font-size: 0.8125rem !important;
+            height: 2.1rem !important;
+            min-height: 0 !important;
+        }
+
+        .agency-toolbar .search-box i { z-index: 2; pointer-events: none; }
+
+        .agency-toolbar .record-count {
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+
+        #agencyTable,
+        #agencyTable td { font-size: 0.8125rem !important; }
+
+        #agencyTable th {
+            font-size: 0.72rem !important;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            color: #475467;
+        }
+
+        #agencyTable td { padding: 0.45rem 0.6rem !important; }
+
+        .agency-page .btn.btn-primary.btn-xs { padding: 0.3rem 0.75rem !important; }
+
+        #agencyTable .badge { font-size: 0.68rem !important; padding: 0.3em 0.55em; }
+
+        #agencyTable .email-cell { overflow-wrap: anywhere; }
+
+        #agencyTable .badge { font-size: 0.7rem; font-weight: 600; }
+
+        .row-actions {
+            display: inline-flex;
+            flex-wrap: nowrap;
+            gap: 0.3rem;
+            justify-content: center;
+        }
+
+        .row-actions form { margin: 0; }
+
+        @media (max-width: 767.98px) {
+            #agencyTable thead { display: none; }
+
+            #agencyTable,
+            #agencyTable tbody,
+            #agencyTable tr,
+            #agencyTable td { display: block; width: 100%; }
+
+            #agencyTable { border: 0; }
+
+            #agencyTable tr {
+                margin-bottom: 0.75rem;
+                padding: 0.35rem 0;
+                border: 1px solid #dfe4ec;
+                border-radius: 8px;
+                background: #fff;
+            }
+
+            #agencyTable td {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                gap: 0.75rem;
+                border: 0;
+                padding: 0.25rem 0.75rem;
+                text-align: right;
+            }
+
+            #agencyTable td[data-label]::before {
+                content: attr(data-label);
+                flex: 0 0 auto;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #6c757d;
+                text-align: left;
+            }
+
+            #agencyTable td.actions-cell {
+                justify-content: flex-end;
+                margin-top: 0.25rem;
+                padding-top: 0.5rem;
+                border-top: 1px solid #eef1f6;
+            }
+
+            #agencyTable td.empty-cell { justify-content: center; }
+        }
+    </style>
 </head>
 
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Master', 'Agency Master', ~{::section})}">
         <section>
-            <div class="card add-emp-card">
-                <div class="header d-flex justify-content-between align-items-center">
-                    <h2>Agency Master Entry</h2>
-                    <a class="btn btn-primary btn-sm" th:href="@{/master/agencies/new}">Add Agency</a>
+            <div class="card add-emp-card agency-page">
+                <div class="header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h2 class="mb-0 fs-5">Agency Master Entry</h2>
+                    <a class="btn btn-primary btn-xs" th:href="@{/master/agencies/new}">
+                        <i class="bi bi-plus-lg"></i> Add Agency
+                    </a>
                 </div>
 
-                <div class="card-body">
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <!-- <a class="btn btn-outline-secondary btn-sm" th:href="@{/master/resource-levels}">Resource
-                            Levels</a>
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/master/designations}">Designations</a>
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/master/designation-rates}">Designation
-                            Rates</a> -->
-                        <a class="btn btn-outline-primary btn-sm" th:href="@{/master/agencies}">Agencies</a>
-                    </div>
+                <div class="card-body p-3 p-md-4">
+                    <div th:if="${successMessage}" class="alert alert-success py-2" th:text="${successMessage}"></div>
+                    <div th:if="${errorMessage}" class="alert alert-danger py-2" th:text="${errorMessage}"></div>
 
-                    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
-                    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-4">
-                            <input autocomplete="off" type="text" class="form-control" id="searchInput"
-                                placeholder="Search by name, email, type or status">
+                    <div class="agency-toolbar">
+                        <div class="search-box">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input autocomplete="off" type="search" class="form-control" id="searchInput"
+                                aria-label="Search agencies" placeholder="Search by name, type or status">
                         </div>
+                        <span class="record-count" th:if="${!agencies.isEmpty()}"
+                            th:text="${agencies.totalElements + ' agencies'}">0 agencies</span>
                     </div>
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover align-middle" id="agencyTable">
                             <thead class="table-light">
                                 <tr>
-                                    <th>ID</th>
+                                    <th style="width:64px;">Sr No</th>
                                     <th>Agency Name</th>
-                                    <th>Official Email</th>
-                                    <th>Telephone</th>
                                     <th>Agency Type</th>
                                     <th>Entity Type</th>
                                     <th>Status</th>
@@ -52,30 +195,28 @@
                             </thead>
                             <tbody>
                                 <tr th:if="${agencies.isEmpty()}">
-                                    <td colspan="8" class="text-center text-muted">No agency records found</td>
+                                    <td colspan="6" class="text-center text-muted empty-cell">No agency records found</td>
                                 </tr>
-                                <tr th:each="item : ${agencies.content}">
-                                    <td th:text="${item.agencyId}"></td>
-                                    <td th:text="${item.agencyName}"></td>
-                                    <td th:text="${item.officialEmail}"></td>
-                                    <td th:text="${item.telephoneNumber}"></td>
-                                    <td th:text="${item.agencyType}"></td>
-                                    <td th:text="${item.entityType != null ? item.entityType.displayName : ''}"></td>
-                                    <td>
+                                <tr th:each="item, stat : ${agencies.content}">
+                                    <td data-label="Sr No" th:text="${agencies.number * agencies.size + stat.count}"></td>
+                                    <td data-label="Agency" class="fw-semibold" th:text="${item.agencyName}"></td>
+                                    <td data-label="Agency Type" th:text="${item.agencyType}"></td>
+                                    <td data-label="Entity Type" th:text="${item.entityType != null ? item.entityType.displayName : ''}"></td>
+                                    <td data-label="Status">
                                         <span class="badge"
                                             th:classappend="${item.status.name() == 'ACTIVE'} ? ' text-bg-success' : ' text-bg-secondary'"
                                             th:text="${item.status}"></span>
                                     </td>
-                                    <td class="text-center">
-                                        <a class="btn btn-outline-primary btn-sm"
-                                            th:href="@{/master/agencies/{id}/edit(id=${item.agencyId})}">Edit</a>
+                                    <td class="text-center actions-cell"><div class="row-actions">
+                                        <a class="btn btn-outline-primary btn-xs"
+                                            th:href="@{/master/agencies/{id}/edit(id=${item.agencyId})}"><i class="bi bi-pencil"></i> Edit</a>
                                         <form autocomplete="off" class="d-inline" th:if="${item.status.name() == 'ACTIVE'}"
                                             th:action="@{/master/agencies/{id}/status(id=${item.agencyId})}"
                                             method="post">
                                             <input autocomplete="off" type="hidden" th:name="${_csrf.parameterName}"
                                                 th:value="${_csrf.token}">
                                             <input autocomplete="off" type="hidden" name="status" value="INACTIVE">
-                                            <button class="btn btn-outline-danger btn-sm"
+                                            <button class="btn btn-outline-danger btn-xs"
                                                 type="submit">Deactivate</button>
                                         </form>
                                         <form autocomplete="off" class="d-inline" th:if="${item.status.name() != 'ACTIVE'}"
@@ -84,10 +225,10 @@
                                             <input autocomplete="off" type="hidden" th:name="${_csrf.parameterName}"
                                                 th:value="${_csrf.token}">
                                             <input autocomplete="off" type="hidden" name="status" value="ACTIVE">
-                                            <button class="btn btn-outline-success btn-sm"
+                                            <button class="btn btn-outline-success btn-xs"
                                                 type="submit">Activate</button>
                                         </form>
-                                    </td>
+                                    </div></td>
                                 </tr>
                             </tbody>
                         </table>
