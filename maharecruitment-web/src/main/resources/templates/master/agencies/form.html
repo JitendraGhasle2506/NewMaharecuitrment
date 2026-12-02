@@ -731,9 +731,9 @@
                         </div>
 
                     </form>
-                    <form th:if="${manageAgencyUsers}" id="agencyUserAddForm" method="post"
+                    <form autocomplete="off" th:if="${manageAgencyUsers}" id="agencyUserAddForm" method="post"
                         th:action="@{/master/agencies/{id}/users(id=${agencyId})}"></form>
-                    <form th:if="${manageAgencyUsers}" id="agencyUserDeactivateForm" method="post"
+                    <form autocomplete="off" th:if="${manageAgencyUsers}" id="agencyUserDeactivateForm" method="post"
                         th:action="@{/master/agencies/{id}/users(id=${agencyId})}"></form>
                 </div>
             </div>

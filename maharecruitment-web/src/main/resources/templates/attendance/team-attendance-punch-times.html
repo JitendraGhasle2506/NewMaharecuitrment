@@ -18,7 +18,7 @@
                     <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back to Team Attendance
                 </a>
             </div>
-            <form class="period-filter" method="get" autocomplete="off" th:action="@{/reporting-manager/attendance/punch-times}">
+            <form autocomplete="off" class="period-filter" method="get" autocomplete="off" th:action="@{/reporting-manager/attendance/punch-times}">
                 <label for="attendanceDate">Attendance date</label>
                 <div class="d-flex gap-2">
                     <input class="form-control" id="attendanceDate" type="date" name="date"
