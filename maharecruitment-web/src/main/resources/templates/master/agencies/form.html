@@ -8,22 +8,151 @@
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/assets/vendor/bootstrap-icons/font/bootstrap-icons.css}">
     <style>
-        .section-header {
-            background-color: #f8f9fa;
-            padding: 10px 15px;
-            border-left: 5px solid #0d6efd;
-            margin-top: 25px;
-            margin-bottom: 20px;
-            font-weight: bold;
-            border-radius: 0 4px 4px 0;
+        /* ---- Agency form: compact, consistent spacing and type scale ---- */
+        #agencyMasterForm {
+            font-size: 0.875rem;
+        }
+
+        #agencyMasterForm .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: #f1f5fb;
+            padding: 0.6rem 0.9rem;
+            border-left: 4px solid #0d6efd;
+            margin: 1.75rem 0 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            border-radius: 0 6px 6px 0;
+        }
+
+        #agencyMasterForm .section-header:first-of-type {
+            margin-top: 0.5rem;
+        }
+
+        #agencyMasterForm .sub-heading {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6c757d;
+            margin: 0.25rem 0 0;
         }
 
         .required-asterisk {
-            color: red;
+            color: #dc3545;
         }
 
-        .form-label {
-            font-weight: 500;
+        #agencyMasterForm .form-label {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #344054;
+            margin-bottom: 0.25rem;
+        }
+
+        #agencyMasterForm .form-control,
+        #agencyMasterForm .form-select {
+            font-size: 0.875rem;
+            padding: 0.4rem 0.65rem;
+            min-height: 2.25rem;
+        }
+
+        #agencyMasterForm textarea.form-control {
+            min-height: 0;
+        }
+
+        #agencyMasterForm input[type="file"].form-control {
+            padding: 0.3rem 0.5rem;
+        }
+
+        #agencyMasterForm .form-text,
+        #agencyMasterForm small.text-muted,
+        #agencyMasterForm .text-danger.small {
+            font-size: 0.75rem;
+        }
+
+        #agencyMasterForm .form-text,
+        #agencyMasterForm small.text-muted {
+            display: block;
+            margin-top: 0.25rem;
+        }
+
+        /* Document group: number field + upload on separate lines */
+        .doc-field {
+            height: 100%;
+            padding: 0.85rem;
+            border: 1px solid #e3e8ef;
+            border-radius: 8px;
+            background: #fcfdff;
+        }
+
+        .doc-field .upload-label {
+            display: block;
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin: 0.6rem 0 0.2rem;
+        }
+
+        .doc-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.4rem;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            background: #e8f3ee;
+            color: #146c43;
+            font-size: 0.75rem;
+        }
+
+        .doc-status .btn-link {
+            font-size: 0.75rem;
+            padding: 0;
+        }
+
+        #escalationTable {
+            font-size: 0.8125rem;
+            min-width: 760px;
+        }
+
+        #escalationTable th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        #escalationTable td {
+            padding: 0.35rem 0.4rem;
+            vertical-align: top;
+        }
+
+        #escalationTable .form-control,
+        #escalationTable .form-select {
+            font-size: 0.8125rem;
+            padding: 0.3rem 0.5rem;
+            min-height: 2rem;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e3e8ef;
+        }
+
+        @media (max-width: 575.98px) {
+            #agencyMasterForm .section-header {
+                font-size: 0.9rem;
+            }
+
+            .form-actions .btn {
+                flex: 1 1 100%;
+            }
         }
     </style>
 </head>
@@ -32,19 +161,14 @@
     <th:block th:replace="~{header/header :: var-sidebar-header('Master', 'Agency Master', ~{::section})}">
         <section>
             <div class="card add-emp-card">
-                <div class="header d-flex justify-content-between align-items-center">
-                    <h2 th:text="${isEdit} ? 'Edit Agency' : 'Agency Master Entry'">Agency Master Entry</h2>
+                <div class="header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h2 class="mb-0 fs-5" th:text="${isEdit} ? 'Edit Agency' : 'Agency Master Entry'">Agency Master Entry</h2>
                     <a th:href="@{/master/agencies}" class="btn btn-secondary btn-sm">
                         <i class="bi bi-arrow-left"></i> Back to List
                     </a>
                 </div>
 
-                <div class="card-body p-4">
-
-                    <!-- Navigation Tabs -->
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <a class="btn btn-outline-primary btn-sm" th:href="@{/master/agencies}">Agencies</a>
-                    </div>
+                <div class="card-body p-3 p-md-4">
 
                     <!-- Error Message -->
                     <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
@@ -62,14 +186,14 @@
                         <div class="section-header">1. Agency Basic Details</div>
 
                         <div class="row g-3">
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Agency Name <span class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control" th:field="*{agencyName}" maxlength="200">
                                 <div class="text-danger small" th:if="${#fields.hasErrors('agencyName')}"
                                     th:errors="*{agencyName}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Official Email ID <span
                                         class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="email" class="form-control" th:field="*{officialEmail}" maxlength="255">
@@ -77,7 +201,7 @@
                                     th:errors="*{officialEmail}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Telephone Number <span
                                         class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control" th:field="*{telephoneNumber}" maxlength="15">
@@ -85,7 +209,7 @@
                                     th:errors="*{telephoneNumber}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Agency Type <span class="required-asterisk">*</span></label>
                                 <select autocomplete="off" class="form-select" th:field="*{agencyType}">
                                     <option value="">-- Select --</option>
@@ -96,7 +220,7 @@
                                     th:errors="*{agencyType}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Entity Type <span class="required-asterisk">*</span></label>
                                 <select autocomplete="off" class="form-select" th:field="*{entityType}">
                                     <option value="">-- Select --</option>
@@ -107,7 +231,7 @@
                                     th:errors="*{entityType}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">MSME Registered <span
                                         class="required-asterisk">*</span></label>
                                 <select autocomplete="off" class="form-select" th:field="*{msmeRegistered}">
@@ -119,7 +243,7 @@
                                     th:errors="*{msmeRegistered}"></div>
                             </div>
 
-                            <div class="col-md-6">
+                            <div class="col-12 col-md-6">
                                 <label class="form-label">Official Address <span
                                         class="required-asterisk">*</span></label>
                                 <textarea autocomplete="off" class="form-control" rows="3" th:field="*{officialAddress}"
@@ -128,14 +252,16 @@
                                     th:errors="*{officialAddress}"></div>
                             </div>
 
-                            <div class="col-md-6">
-                                <label class="form-label">Permanent Address <span
-                                        class="required-asterisk">*</span></label>
-                                <div class="form-check mb-1">
-                                    <input autocomplete="off" class="form-check-input" type="checkbox" id="sameAsOfficialCheck"
-                                        th:field="*{sameAsOfficialAddress}">
-                                    <label class="form-check-label text-muted small" for="sameAsOfficialCheck">Same as
-                                        Official Address</label>
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                                    <label class="form-label mb-0" for="permanentAddress">Permanent Address <span
+                                            class="required-asterisk">*</span></label>
+                                    <div class="form-check mb-0">
+                                        <input autocomplete="off" class="form-check-input" type="checkbox" id="sameAsOfficialCheck"
+                                            th:field="*{sameAsOfficialAddress}">
+                                        <label class="form-check-label text-muted" style="font-size:0.75rem;" for="sameAsOfficialCheck">Same as
+                                            Official Address</label>
+                                    </div>
                                 </div>
                                 <textarea autocomplete="off" class="form-control" rows="3" th:field="*{permanentAddress}"
                                     id="permanentAddress" maxlength="500"></textarea>
@@ -144,10 +270,10 @@
                             </div>
 
                             <div class="col-12">
-                                <hr>
+                                <p class="sub-heading border-top pt-3">Contact Person</p>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Contact Person Name <span
                                         class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control" th:field="*{contactPersonName}" maxlength="150">
@@ -155,7 +281,7 @@
                                     th:errors="*{contactPersonName}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Contact Person Mobile <span
                                         class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control" th:field="*{contactPersonMobileNo}"
@@ -164,99 +290,103 @@
                                     th:errors="*{contactPersonMobileNo}"></div>
                             </div>
 
-                            <div class="col-md-4"></div>
+                            <div class="col-12">
+                                <p class="sub-heading">Registration Documents</p>
+                            </div>
 
                             <!-- Documents -->
-                            <div class="col-md-6">
-                                <label class="form-label">PAN Number <span class="required-asterisk">*</span></label>
-                                <div class="input-group">
+                            <div class="col-12 col-lg-4">
+                                <div class="doc-field">
+                                    <label class="form-label" for="panNumber">PAN Number <span class="required-asterisk">*</span></label>
                                     <input autocomplete="off" type="text" class="form-control text-uppercase"
                                         id="panNumber" maxlength="10"
                                         data-sensitive-encrypted-name="panNumberEncrypted" data-sensitive-field="panNumber"
                                         th:required="${!isEdit}"
                                         th:placeholder="${isEdit} ? 'Leave blank to keep existing PAN' : 'ABCDE1234F'">
+                                    <small class="text-muted">Format: ABCDE1234F</small>
+                                    <div class="text-danger small" th:if="${#fields.hasErrors('panNumber')}"
+                                        th:errors="*{panNumber}"></div>
+
+                                    <label class="upload-label" for="panCopyFile">PAN copy (PDF/Image, max 5MB)</label>
                                     <input autocomplete="off" type="file" class="form-control" th:field="*{panCopyFile}" id="panCopyFile"
                                         accept=".pdf,.jpg,.jpeg,.png">
-                                        <div class="text-danger small" th:if="${#fields.hasErrors('panCopyFile')}"
-                                    th:errors="*{panCopyFile}"></div>
+                                    <div class="text-danger small" th:if="${#fields.hasErrors('panCopyFile')}"
+                                        th:errors="*{panCopyFile}"></div>
+                                    <div class="doc-status" th:if="${!#strings.isEmpty(agencyForm.existingPanCopyPath)}">
+                                        <i class="bi bi-file-earmark-check"></i>
+                                        <span>Document uploaded</span>
+                                        <button type="button" class="btn btn-link text-decoration-none"
+                                            th:onclick="viewDocument([[${agencyForm.existingPanCopyPath}]])">
+                                            <i class="bi bi-eye"></i> View
+                                        </button>
+                                    </div>
+                                    <input autocomplete="off" type="hidden" th:field="*{existingPanCopyPath}">
                                 </div>
-                                <small class="text-muted">Format: ABCDE1234F. Upload PDF/Image (Max 5MB).</small>
-                                <div class="text-danger small" th:if="${#fields.hasErrors('panNumber')}"
-                                    th:errors="*{panNumber}"></div>
-                                <div class="text-primary mt-1 d-flex align-items-center gap-2"
-                                    th:if="${!#strings.isEmpty(agencyForm.existingPanCopyPath)}">
-                                    <i class="bi bi-file-earmark-check"></i>
-                                    <small>Document uploaded</small>
-                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
-                                        th:onclick="viewDocument([[${agencyForm.existingPanCopyPath}]])">
-                                        <i class="bi bi-eye"></i> View
-                                    </button>
-                                </div>
-                                <input autocomplete="off" type="hidden" th:field="*{existingPanCopyPath}">
                             </div>
 
-                            <div class="col-md-6">
-                                <label class="form-label">GST Number <span class="required-asterisk">*</span></label>
-                                <div class="input-group">
+                            <div class="col-12 col-lg-4">
+                                <div class="doc-field">
+                                    <label class="form-label" for="gstNumber">GST Number <span class="required-asterisk">*</span></label>
                                     <input autocomplete="off" type="text" class="form-control text-uppercase"
                                         id="gstNumber" maxlength="15"
                                         data-sensitive-encrypted-name="gstNumberEncrypted" data-sensitive-field="gstNumber"
                                         th:required="${!isEdit}"
                                         th:placeholder="${isEdit} ? 'Leave blank to keep existing GST' : '22AAAAA0000A1Z5'">
+                                    <small class="text-muted">15-character GSTIN</small>
+                                    <div class="text-danger small" th:if="${#fields.hasErrors('gstNumber')}"
+                                        th:errors="*{gstNumber}"></div>
+
+                                    <label class="upload-label" for="gstDocumentFile">GST certificate (PDF/Image, max 5MB)</label>
                                     <input autocomplete="off" type="file" class="form-control" th:field="*{gstDocumentFile}"
                                         id="gstDocumentFile" accept=".pdf,.jpg,.jpeg,.png">
-                                        <div class="text-danger small" th:if="${#fields.hasErrors('gstDocumentFile')}"
-                                    th:errors="*{gstDocumentFile}"></div>
+                                    <div class="text-danger small" th:if="${#fields.hasErrors('gstDocumentFile')}"
+                                        th:errors="*{gstDocumentFile}"></div>
+                                    <div class="doc-status" th:if="${!#strings.isEmpty(agencyForm.existingGstDocumentPath)}">
+                                        <i class="bi bi-file-earmark-check"></i>
+                                        <span>Document uploaded</span>
+                                        <button type="button" class="btn btn-link text-decoration-none"
+                                            th:onclick="viewDocument([[${agencyForm.existingGstDocumentPath}]])">
+                                            <i class="bi bi-eye"></i> View
+                                        </button>
+                                    </div>
+                                    <input autocomplete="off" type="hidden" th:field="*{existingGstDocumentPath}">
                                 </div>
-                                <small class="text-muted">15-digit GST number. Upload PDF/Image (Max 5MB).</small>
-                                <div class="text-danger small" th:if="${#fields.hasErrors('gstNumber')}"
-                                    th:errors="*{gstNumber}"></div>
-                                <div class="text-primary mt-1 d-flex align-items-center gap-2"
-                                    th:if="${!#strings.isEmpty(agencyForm.existingGstDocumentPath)}">
-                                    <i class="bi bi-file-earmark-check"></i>
-                                    <small>Document uploaded</small>
-                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
-                                        th:onclick="viewDocument([[${agencyForm.existingGstDocumentPath}]])">
-                                        <i class="bi bi-eye"></i> View
-                                    </button>
-                                </div>
-                                <input autocomplete="off" type="hidden" th:field="*{existingGstDocumentPath}">
                             </div>
 
-                            <div class="col-md-12">
-                                <label class="form-label">Certificate of Incorporation Number <span
-                                        class="required-asterisk" th:if="${!isEdit}">*</span></label>
-                                <div class="input-group">
+                            <div class="col-12 col-lg-4">
+                                <div class="doc-field">
+                                    <label class="form-label" for="certificateNumber">Certificate of Incorporation No. <span
+                                            class="required-asterisk" th:if="${!isEdit}">*</span></label>
                                     <input autocomplete="off" type="password" class="form-control" id="certificateNumber"
                                         data-sensitive-encrypted-name="certificateNumberEncrypted"
                                         data-sensitive-field="certificateNumber" maxlength="100"
                                         th:required="${!isEdit}"
                                         th:placeholder="${isEdit} ? 'Leave blank to keep existing certificate number' : 'Enter certificate number'">
+                                    <div class="text-danger small" th:if="${#fields.hasErrors('certificateNumberEncrypted')}"
+                                        th:errors="*{certificateNumberEncrypted}"></div>
+
+                                    <label class="upload-label" for="certificateDocumentFile">Certificate (PDF/Image, max 5MB)</label>
                                     <input autocomplete="off" type="file" class="form-control" th:field="*{certificateDocumentFile}"
                                         id="certificateDocumentFile" accept=".pdf,.jpg,.jpeg,.png">
+                                    <div class="text-danger small" th:if="${#fields.hasErrors('certificateDocumentFile')}"
+                                        th:errors="*{certificateDocumentFile}"></div>
+                                    <div class="doc-status" th:if="${!#strings.isEmpty(agencyForm.existingCertificateDocumentPath)}">
+                                        <i class="bi bi-file-earmark-check"></i>
+                                        <span>Document uploaded</span>
+                                        <button type="button" class="btn btn-link text-decoration-none"
+                                            th:onclick="viewDocument([[${agencyForm.existingCertificateDocumentPath}]])">
+                                            <i class="bi bi-eye"></i> View
+                                        </button>
+                                    </div>
+                                    <input autocomplete="off" type="hidden" th:field="*{existingCertificateDocumentPath}">
                                 </div>
-                                <div class="text-danger small" th:if="${#fields.hasErrors('certificateNumberEncrypted')}"
-                                    th:errors="*{certificateNumberEncrypted}"></div>
-                                <small class="text-muted">Upload PDF/Image (Max 5MB).</small>
-                                <div class="text-danger small" th:if="${#fields.hasErrors('certificateDocumentFile')}"
-                                    th:errors="*{certificateDocumentFile}"></div>
-                                <div class="text-primary mt-1 d-flex align-items-center gap-2"
-                                    th:if="${!#strings.isEmpty(agencyForm.existingCertificateDocumentPath)}">
-                                    <i class="bi bi-file-earmark-check"></i>
-                                    <small>Document uploaded</small>
-                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
-                                        th:onclick="viewDocument([[${agencyForm.existingCertificateDocumentPath}]])">
-                                        <i class="bi bi-eye"></i> View
-                                    </button>
-                                </div>
-                                <input autocomplete="off" type="hidden" th:field="*{existingCertificateDocumentPath}">
                             </div>
                         </div>
 
                         <!-- ============== SECTION 2: ESCALATION MATRIX ============== -->
                         <div class="section-header">2. Escalation Matrix <span class="required-asterisk">*</span></div>
 
-                        <div class="border rounded p-3 mb-4">
+                        <div class="border rounded p-2 p-md-3 mb-3">
                             <div class="table-responsive">
                                 <table class="table table-bordered table-hover align-middle mb-2" id="escalationTable">
                                     <thead class="table-light">
@@ -328,21 +458,21 @@
                         <div class="section-header">3. Bank Account Details</div>
 
                         <div class="row g-3">
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Bank Name <span class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control" th:field="*{bankName}" maxlength="150">
                                 <div class="text-danger small" th:if="${#fields.hasErrors('bankName')}"
                                     th:errors="*{bankName}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Branch <span class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control" th:field="*{bankBranch}" maxlength="150">
                                 <div class="text-danger small" th:if="${#fields.hasErrors('bankBranch')}"
                                     th:errors="*{bankBranch}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Account Type <span class="required-asterisk">*</span></label>
                                 <select autocomplete="off" class="form-select" th:field="*{bankAccountType}">
                                     <option value="">-- Select --</option>
@@ -353,7 +483,7 @@
                                     th:errors="*{bankAccountType}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Account Number <span
                                         class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control"
@@ -365,7 +495,7 @@
                                     th:errors="*{bankAccountNumber}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">IFSC Code <span class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="text" class="form-control text-uppercase"
                                     id="ifscCode" maxlength="11" data-sensitive-encrypted-name="ifscCodeEncrypted"
@@ -376,7 +506,7 @@
                                     th:errors="*{ifscCodeEncrypted}"></div>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12 col-md-6 col-xl-4">
                                 <label class="form-label">Cancelled Cheque <span class="required-asterisk">*</span></label>
                                 <input autocomplete="off" type="file" class="form-control" th:field="*{cancelledChequeFile}"
                                     id="cancelledChequeFile" accept=".pdf,.jpg,.jpeg">
@@ -395,8 +525,7 @@
                             </div>
                         </div>
 
-                        <hr class="mt-4">
-                        <div class="d-flex justify-content-end gap-2 mb-2">
+                        <div class="form-actions">
                             <a th:href="@{/master/agencies}" class="btn btn-secondary">Cancel</a>
                             <button type="submit" class="btn btn-primary px-4">
                                 <i class="bi bi-save"></i>
