@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Internal Employee Attendance Report</title>
+    <title th:text="${reportTitle}">Internal Employee Attendance Report</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <style>
         .report-shell .card {
@@ -625,32 +625,80 @@
                 flex: 1 1 100%;
             }
         }
+
+        /* ---- Visual refresh ---- */
+        .report-shell .card { border: 0; border-radius: 16px; box-shadow: 0 4px 20px rgba(16, 24, 40, .08); }
+        .arx-hero {
+            position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center;
+            justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 20px 24px; color: #fff;
+            border-radius: 14px; background: linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 55%, #6741d9 100%);
+        }
+        .arx-hero::after {
+            content: ""; position: absolute; right: -50px; top: -60px; width: 200px; height: 200px;
+            border-radius: 50%; background: rgba(255, 255, 255, .1);
+        }
+        .arx-hero > * { position: relative; z-index: 1; }
+        .arx-hero h2 { font-size: clamp(1.15rem, 2.2vw, 1.55rem); font-weight: 700; margin: 8px 0 2px; line-height: 1.25; }
+        .arx-hero p { margin: 0; font-size: .85rem; opacity: .85; }
+        .arx-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px;
+            background: rgba(255, 255, 255, .18); font-size: .8rem; font-weight: 600;
+        }
+        .arx-back { border-radius: 999px; font-weight: 600; color: #3b5bdb; padding: .45rem 1.1rem; font-size: .85rem; }
+        .filter-panel { background: #f8f9fd; border: 1px solid #e6eaf5; border-radius: 12px; }
+        .filter-panel .form-control:focus, .filter-panel .form-select:focus {
+            border-color: #3b5bdb; box-shadow: 0 0 0 .2rem rgba(59, 91, 219, .15);
+        }
+        .summary-card { border-radius: 12px; transition: transform .18s ease, box-shadow .18s ease; }
+        .summary-card:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(16, 24, 40, .1); }
+        .summary-card .summary-value { font-variant-numeric: tabular-nums; }
+        .legend-pill { background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+        .attendance-table-wrap { border-radius: 12px; border-color: #e3e8f4; }
+        .attendance-report-table thead th {
+            background: linear-gradient(180deg, #eef2ff, #e4e9fb); color: #1e3a8a; border-bottom: 2px solid #c9d3f3;
+        }
+        .attendance-report-table thead th:first-child { background: #e4e9fb; }
+        .attendance-report-table tbody tr:nth-child(even) td { background: #fafbff; }
+        .attendance-report-table tbody tr:hover td { background: #eef3ff !important; }
+        .attendance-report-table td.weekend { background: #f3f4f8; }
+        .attendance-report-table .totals-cell { background: #f5f7ff; color: #1e3a8a; font-variant-numeric: tabular-nums; }
+        .attendance-report-table .totals-cell:last-child { background: #e7f6ee; color: #137333; }
+        .attendance-report-table .totals-heading:last-child { background: #d3efe0; color: #137333; }
+        .employee-name { color: #1e3a8a; }
+        .report-actions .btn { border-radius: 999px; }
+        .empty-state { background: #f8f9fd; }
+        @media (max-width: 575.98px) {
+            .arx-hero { padding: 16px; text-align: center; justify-content: center; }
+            .arx-back { width: 100%; }
+            .arx-gen { display: block; }
+            .filter-panel .col-12 .btn { flex: 1 1 0; }
+        }
     </style>
 </head>
 
 <body class="hr-shell">
     <th:block
-        th:replace="~{header/header :: var-sidebar-header('Attendance', 'Internal Attendance Report', ~{::section})}">
+        th:replace="~{header/header :: var-sidebar-header('Attendance', ${reportTitle}, ~{::section})}">
         <section class="report-shell">
             <div class="card">
                 <div class="card-body p-4">
-                    <div class="report-header">
-                        <div>
-                            <h2 class="mb-1">Internal Employee Attendance Report</h2>
-                            <p class="report-subtitle">
-                                Monthly attendance matrix for internal employees.
+                    <div class="arx-hero">
+                        <div class="arx-hero-text">
+                            <span class="arx-pill"><i class="fas fa-calendar-alt"></i>
+                                <span th:text="${report.monthName + ' ' + report.filter.year}">May 2026</span></span>
+                            <h2 th:text="${reportTitle}">Internal Employee Attendance Report</h2>
+                            <p>Monthly attendance matrix
+                                <span class="arx-gen"
+                                    th:text="${'· Generated on ' + #temporals.format(report.generatedAt, 'dd-MM-yyyy hh:mm a')}"></span>
                             </p>
                         </div>
-                        <div class="report-meta text-end">
-                            <div th:text="${report.monthName + ' ' + report.filter.year}">May 2026</div>
-                            <div
-                                th:text="${'Generated on ' + #temporals.format(report.generatedAt, 'dd-MM-yyyy hh:mm a')}">
-                                Generated on 05 May 2026</div>
-                        </div>
+                        <a th:if="${mahaitOnly}" th:href="@{/mahait-admin/dashboard}" class="btn btn-light arx-back">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                        </a>
                     </div>
 
                     <form autocomplete="off" class="filter-panel row g-3 align-items-end" method="get"
-                        th:action="@{/hr/internal-attendance-report}" th:object="${filter}">
+                        th:action="@{${reportPath}}" th:object="${filter}">
                         <div class="col-lg-2 col-md-4">
                             <label class="form-label">Month</label>
                             <select autocomplete="off" class="form-select" th:field="*{month}">
@@ -665,7 +713,7 @@
                                     th:text="${entry.value}">2026</option>
                             </select>
                         </div>
-                        <div class="col-lg-3 col-md-4">
+                        <div class="col-lg-3 col-md-4" th:unless="${mahaitOnly}">
                             <label class="form-label">Agency</label>
                             <select autocomplete="off" class="form-select" th:field="*{agencyId}">
                                 <option value="">All Agencies</option>
@@ -680,7 +728,7 @@
                         </div>
                         <div class="col-lg-2 col-md-4 col-12 d-flex gap-2">
                             <button type="submit" class="btn btn-primary flex-grow-1">Apply</button>
-                            <a class="btn btn-outline-secondary" th:href="@{/hr/internal-attendance-report}">Clear</a>
+                            <a class="btn btn-outline-secondary" th:href="@{${reportPath}}">Clear</a>
                         </div>
                     </form>
 
@@ -752,9 +800,13 @@
                         </div>
                         <div class="report-actions">
                                 <a class="btn btn-outline-danger btn-sm"
-                                    th:href="@{/hr/internal-attendance-report/download/pdf(month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
+                                    th:href="@{${reportPath + '/download/pdf'}(month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
                                     <i class="fas fa-file-pdf me-1"></i> Download PDF
                                 </a>
+                            <a th:if="${mahaitOnly}" class="btn btn-outline-success btn-sm"
+                                th:href="@{${reportPath + '/download/time-csv'}(month=${filter.month},year=${filter.year},projectId=${filter.projectId},searchText=${filter.searchText})}">
+                                Download Time CSV
+                            </a>
                             <button type="button" class="btn btn-outline-success btn-sm"
                                 id="exportScreenCsvBtn">
                                 <i class="fas fa-file-excel me-1"></i> Export Screen CSV
@@ -773,7 +825,7 @@
                             <thead>
                                 <tr>
                                     <th class="employee-cell">Employee</th>
-                                    <th class="agency-cell">Agency</th>
+                                    <th class="agency-cell" th:unless="${mahaitOnly}">Agency</th>
                                     <th:block th:each="day : ${report.calendarDays}">
                                         <th th:if="${day.dayOfWeek.name() == 'SATURDAY' or day.dayOfWeek.name() == 'SUNDAY'}"
                                             class="day-column weekend">
@@ -804,7 +856,7 @@
                                             Designation
                                         </span>
                                     </td>
-                                    <td class="agency-cell" th:text="${row.agencyName}">Agency Name</td>
+                                    <td class="agency-cell" th:unless="${mahaitOnly}" th:text="${row.agencyName}">Agency Name</td>
                                     <td th:each="day : ${report.calendarDays}" class="day-column"
                                         th:classappend="${day.dayOfWeek.name() == 'SATURDAY' or day.dayOfWeek.name() == 'SUNDAY'} ? ' weekend'">
                                         <th:block th:with="status=${row.dailyStatus.get(day.dayOfMonth)}">
@@ -848,13 +900,13 @@
                             <ul class="pagination app-pagination mb-0">
                                 <li class="page-item" th:classappend="${reportPage.first} ? ' disabled'">
                                     <a class="page-link"
-                                        th:href="@{/hr/internal-attendance-report(page=${reportPage.number - 1},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
+                                        th:href="@{${reportPath}(page=${reportPage.number - 1},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
                                         Previous
                                     </a>
                                 </li>
                                 <li class="page-item" th:classappend="${reportPage.number == 0} ? ' active'">
                                     <a class="page-link"
-                                        th:href="@{/hr/internal-attendance-report(page=0,month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">1</a>
+                                        th:href="@{${reportPath}(page=0,month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">1</a>
                                 </li>
                                 <li class="page-item disabled" th:if="${middleStart > 1}">
                                     <span class="page-link app-pagination-ellipsis">...</span>
@@ -863,7 +915,7 @@
                                     <li class="page-item" th:each="pageIndex : ${#numbers.sequence(middleStart, middleEnd)}"
                                         th:classappend="${pageIndex == reportPage.number} ? ' active'">
                                         <a class="page-link"
-                                            th:href="@{/hr/internal-attendance-report(page=${pageIndex},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}"
+                                            th:href="@{${reportPath}(page=${pageIndex},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}"
                                             th:text="${pageIndex + 1}">2</a>
                                     </li>
                                 </th:block>
@@ -873,12 +925,12 @@
                                 <li class="page-item" th:if="${reportPage.totalPages > 1}"
                                     th:classappend="${reportPage.number == reportPage.totalPages - 1} ? ' active'">
                                     <a class="page-link"
-                                        th:href="@{/hr/internal-attendance-report(page=${reportPage.totalPages - 1},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}"
+                                        th:href="@{${reportPath}(page=${reportPage.totalPages - 1},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}"
                                         th:text="${reportPage.totalPages}">2</a>
                                 </li>
                                 <li class="page-item" th:classappend="${reportPage.last} ? ' disabled'">
                                     <a class="page-link"
-                                        th:href="@{/hr/internal-attendance-report(page=${reportPage.number + 1},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
+                                        th:href="@{${reportPath}(page=${reportPage.number + 1},month=${filter.month},year=${filter.year},projectId=${filter.projectId},agencyId=${filter.agencyId},searchText=${filter.searchText})}">
                                         Next
                                     </a>
                                 </li>

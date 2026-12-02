@@ -21,6 +21,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.maharecruitment.gov.in.attendance.service.InternalAttendanceReportPdfGenerator;
@@ -34,10 +35,15 @@ import com.maharecruitment.gov.in.master.entity.AgencyStatus;
 import com.maharecruitment.gov.in.master.repository.AgencyMasterRepository;
 import com.maharecruitment.gov.in.master.repository.ProjectMstRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 @Controller
-@RequestMapping("/hr/internal-attendance-report")
-@PreAuthorize("hasAuthority('ROLE_HR')")
+@RequestMapping({InternalAttendanceReportController.HR_PATH, InternalAttendanceReportController.MAHAIT_PATH})
+@PreAuthorize("hasAnyAuthority('ROLE_HR', 'ROLE_MAHAIT_ADMIN')")
 public class InternalAttendanceReportController {
+
+    static final String HR_PATH = "/hr/internal-attendance-report";
+    static final String MAHAIT_PATH = "/mahait-admin/attendance-report";
 
     private static final int SCREEN_PAGE_SIZE = 20;
 
@@ -64,13 +70,19 @@ public class InternalAttendanceReportController {
     public String internalAttendanceReport(
             @ModelAttribute("filter") InternalAttendanceReportFilter filter,
             @RequestParam(name = "page", defaultValue = "0") int page,
+            HttpServletRequest request,
             Model model) {
-        InternalAttendanceReportView report = internalAttendanceReportService.buildReport(filter);
+        InternalAttendanceReportView report = buildReport(filter, request);
         Page<InternalAttendanceReportRow> reportPage = paginateRows(report, page);
         model.addAttribute("filter", report.getFilter());
         model.addAttribute("report", report);
         model.addAttribute("reportPage", reportPage);
-        model.addAttribute("agencyOptions", getAgencyOptions());
+        boolean mahaitOnly = report.getFilter().isMahaitOnly();
+        model.addAttribute("mahaitOnly", mahaitOnly);
+        model.addAttribute("reportPath", mahaitOnly ? MAHAIT_PATH : HR_PATH);
+        model.addAttribute("reportTitle", mahaitOnly
+                ? "MahaIT Employee Attendance Report" : "Internal Employee Attendance Report");
+        model.addAttribute("agencyOptions", mahaitOnly ? Map.of() : getAgencyOptions());
         model.addAttribute("projectOptions", getProjectOptions());
         model.addAttribute("monthNames", getMonthNames());
         model.addAttribute("yearOptions", buildYearOptions(report.getFilter().getYear()));
@@ -78,17 +90,32 @@ public class InternalAttendanceReportController {
     }
 
     @GetMapping("/download/pdf")
-    public ResponseEntity<byte[]> downloadPdfReport(@ModelAttribute InternalAttendanceReportFilter filter) {
-        InternalAttendanceReportView report = internalAttendanceReportService.buildReport(filter);
+    public ResponseEntity<byte[]> downloadPdfReport(
+            @ModelAttribute InternalAttendanceReportFilter filter,
+            HttpServletRequest request) {
+        InternalAttendanceReportView report = buildReport(filter, request);
         GeneratedAttendanceReportDocument document = internalAttendanceReportPdfGenerator.generate(report);
         return buildDownloadResponse(document);
     }
 
     @GetMapping("/download/time-csv")
-    public ResponseEntity<byte[]> downloadAttendanceTimeReport(@ModelAttribute InternalAttendanceReportFilter filter) {
-        InternalAttendanceReportView report = internalAttendanceReportService.buildReport(filter);
+    public ResponseEntity<byte[]> downloadAttendanceTimeReport(
+            @ModelAttribute InternalAttendanceReportFilter filter,
+            HttpServletRequest request) {
+        InternalAttendanceReportView report = buildReport(filter, request);
         GeneratedAttendanceReportDocument document = internalAttendanceReportTimeCsvGenerator.generate(report);
         return buildDownloadResponse(document);
+    }
+
+    private InternalAttendanceReportView buildReport(InternalAttendanceReportFilter filter, HttpServletRequest request) {
+        String route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE).toString();
+        boolean mahaitOnly = route.startsWith(MAHAIT_PATH);
+        filter.setMahaitOnly(mahaitOnly);
+        if (mahaitOnly) {
+            filter.setAgencyId(null);
+            filter.setEmployeeStatus("ALL");
+        }
+        return internalAttendanceReportService.buildReport(filter);
     }
 
     private ResponseEntity<byte[]> buildDownloadResponse(GeneratedAttendanceReportDocument document) {

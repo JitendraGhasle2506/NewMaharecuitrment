@@ -890,9 +890,11 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
             + "and (:departmentRegistrationId is null "
             + "or employee.departmentRegistration.departmentRegistrationId = :departmentRegistrationId) "
             + "and (:subDepartmentId is null or employee.subDepartment.subDeptId = :subDepartmentId) "
+            + "and (:mahaitOnly = false or upper(trim(employee.recruitmentType)) = 'MAHAIT') "
             + "and (:employeeStatus is null or upper(trim(coalesce(employee.status, ''))) = :employeeStatus) "
             + "order by lower(coalesce(employee.fullName, '')), employee.employeeId")
     List<EmployeeEntity> findDetailedInternalEmployeesForAttendanceReport(
+            @Param("mahaitOnly") boolean mahaitOnly,
             @Param("agencyId") Long agencyId,
             @Param("departmentRegistrationId") Long departmentRegistrationId,
             @Param("subDepartmentId") Long subDepartmentId,

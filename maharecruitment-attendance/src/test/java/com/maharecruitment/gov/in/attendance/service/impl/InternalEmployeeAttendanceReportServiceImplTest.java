@@ -99,7 +99,7 @@ class InternalEmployeeAttendanceReportServiceImplTest {
         LocalDate startDate = YearMonth.of(2026, 5).atDay(1);
         LocalDate endDate = YearMonth.of(2026, 5).atEndOfMonth();
 
-        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(null, null, null, "ACTIVE"))
+        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(false, null, null, null, "ACTIVE"))
                 .thenReturn(List.of(employee));
         when(employeeReportingMappingRepository.findByEmployeeIdIn(List.of(employee.getEmployeeId())))
                 .thenReturn(List.of(mapping));
@@ -169,7 +169,7 @@ class InternalEmployeeAttendanceReportServiceImplTest {
         LocalDate startDate = YearMonth.of(2026, 5).atDay(1);
         LocalDate endDate = YearMonth.of(2026, 5).atEndOfMonth();
 
-        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(77L, null, null, "ACTIVE"))
+        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(false, 77L, null, null, "ACTIVE"))
                 .thenReturn(List.of(alphaEmployee, betaEmployee));
         when(employeeReportingMappingRepository.findByEmployeeIdIn(List.of(alphaEmployee.getEmployeeId(), betaEmployee.getEmployeeId())))
                 .thenReturn(List.of(alphaMapping, betaMapping));
@@ -215,7 +215,7 @@ class InternalEmployeeAttendanceReportServiceImplTest {
         LocalDate startDate = YearMonth.of(2026, 5).atDay(1);
         LocalDate endDate = YearMonth.of(2026, 5).atEndOfMonth();
 
-        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(null, null, null, "ACTIVE"))
+        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(false, null, null, null, "ACTIVE"))
                 .thenReturn(List.of(employee));
         when(employeeReportingMappingRepository.findByEmployeeIdIn(List.of(employee.getEmployeeId())))
                 .thenReturn(List.of());
@@ -264,7 +264,7 @@ class InternalEmployeeAttendanceReportServiceImplTest {
                 LocalDate.of(2026, 5, 2),
                 "WEEK_OFF");
 
-        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(null, null, null, "ACTIVE"))
+        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(false, null, null, null, "ACTIVE"))
                 .thenReturn(List.of(employee));
         when(employeeReportingMappingRepository.findByEmployeeIdIn(List.of(employee.getEmployeeId())))
                 .thenReturn(List.of(mapping));
@@ -310,7 +310,7 @@ class InternalEmployeeAttendanceReportServiceImplTest {
         LocalDate startDate = YearMonth.of(2026, 5).atDay(1);
         LocalDate endDate = YearMonth.of(2026, 5).atEndOfMonth();
 
-        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(null, null, null, "ACTIVE"))
+        when(employeeRepository.findDetailedInternalEmployeesForAttendanceReport(false, null, null, null, "ACTIVE"))
                 .thenReturn(List.of(employee));
         when(employeeReportingMappingRepository.findByEmployeeIdIn(List.of(employee.getEmployeeId())))
                 .thenReturn(List.of(mapping));

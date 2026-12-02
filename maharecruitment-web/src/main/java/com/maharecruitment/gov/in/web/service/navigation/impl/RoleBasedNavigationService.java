@@ -25,6 +25,7 @@ public class RoleBasedNavigationService implements NavigationService {
         private static final List<String> ROLE_PRIORITY = List.of(
                         "ROLE_ADMIN",
                         "ROLE_HR",
+                        "ROLE_MAHAIT_ADMIN",
                         "ROLE_INFRA",
                         "ROLE_AUDITOR",
                         "ROLE_MD",
@@ -40,6 +41,7 @@ public class RoleBasedNavigationService implements NavigationService {
                         "ROLE_USER");
 
         private static final List<AccessRule> ACCESS_RULES = List.of(
+                        AccessRule.forRoles(Set.of("ROLE_MAHAIT_ADMIN"), "/mahait-admin/**"),
                         AccessRule.forRoles(Set.of("ROLE_ADMIN", "ROLE_HR"), "/common/mahait-profile",
                                         "/common/mahait-profile/**"),
                         AccessRule.forRoles(Set.of("ROLE_ADMIN", "ROLE_HR"), "/common/holidays",
