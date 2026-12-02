@@ -787,3 +787,275 @@
 @media (prefers-reduced-motion: reduce) {
     .team-table tbody tr { transition: none; }
 }
+
+/* ===== Employee register: visual refresh ===== */
+.attendance-detail-shell .daily-log,
+.attendance-detail-shell .monthly-register { scroll-margin-top: 1rem; }
+
+.attendance-detail-shell .back-to-team {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--ta-border);
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(23, 32, 51, 0.05);
+}
+
+.attendance-detail-shell .employee-register-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 1.6rem 1.8rem;
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 92% -10%, rgba(255, 255, 255, 0.16) 0 130px, transparent 131px),
+        radial-gradient(circle at 70% 120%, rgba(255, 255, 255, 0.09) 0 110px, transparent 111px),
+        linear-gradient(120deg, #17295f, #3157d5 60%, #6741d9);
+}
+
+.attendance-detail-shell .register-avatar {
+    flex-basis: 70px;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    letter-spacing: 0.03em;
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+}
+
+.attendance-detail-shell .register-person > div { min-width: 0; }
+.attendance-detail-shell .register-person h1 { overflow-wrap: anywhere; line-height: 1.2; }
+.attendance-detail-shell .register-person p { flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
+.attendance-detail-shell .register-period strong { font-size: 1.05rem; }
+
+.attendance-detail-shell .employee-facts,
+.attendance-detail-shell .monthly-register,
+.attendance-detail-shell .daily-log { border-radius: 16px; }
+
+.attendance-detail-shell .employee-facts dd { overflow-wrap: anywhere; font-size: 0.85rem; }
+.attendance-detail-shell .employee-facts dt { font-size: 0.68rem; letter-spacing: 0.04em; }
+
+.attendance-detail-shell .register-metrics article {
+    position: relative;
+    padding: 1rem;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(23, 32, 51, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.attendance-detail-shell .register-metrics article:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(23, 32, 51, 0.1);
+}
+
+.attendance-detail-shell .register-metrics small { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.attendance-detail-shell .register-metrics strong { font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.attendance-detail-shell .register-metric-icon { width: 44px; height: 44px; border-radius: 12px; font-size: 1rem; }
+
+.attendance-detail-shell .register-section-heading { padding: 1.1rem 1.25rem; }
+.attendance-detail-shell .register-section-heading h2 { font-size: 1.05rem; }
+.attendance-detail-shell .status-legend { gap: 0.5rem; font-size: 0.72rem; }
+.attendance-detail-shell .status-legend span {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--ta-border);
+    border-radius: 999px;
+    background: #fafbfc;
+}
+.attendance-detail-shell .status-legend i { width: 8px; height: 8px; }
+
+.attendance-detail-shell .day-strip { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 0.55rem; padding: 1.1rem 1.25rem; }
+.attendance-detail-shell .day-tile {
+    min-height: 88px;
+    border-radius: 12px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.attendance-detail-shell .day-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(23, 32, 51, 0.1); }
+.attendance-detail-shell .day-tile > span { font-size: 0.62rem; }
+.attendance-detail-shell .day-tile > strong { font-size: 1rem; }
+.attendance-detail-shell .day-tile > b { min-width: 28px; height: 24px; border-radius: 8px; font-size: 0.68rem; }
+
+.attendance-detail-shell .detail-period-filter {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--ta-border);
+    border-radius: 12px;
+    background: #f8f9fd;
+}
+.attendance-detail-shell .detail-period-filter .form-select { font-size: 0.82rem; }
+.attendance-detail-shell .detail-period-filter .btn { padding-inline: 1.1rem; border-radius: 8px; font-weight: 600; }
+
+.attendance-detail-shell .daily-log-table-wrap { max-height: 70vh; overflow: auto; }
+.attendance-detail-shell .daily-log-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.8rem 1.1rem;
+    color: #3b4a8a;
+    background: #eef2ff;
+    border-bottom: 2px solid #d5ddf7;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+.attendance-detail-shell .daily-log-table td { padding: 0.8rem 1.1rem; font-size: 0.82rem; vertical-align: middle; }
+.attendance-detail-shell .daily-log-table tbody tr:nth-child(even) { background: #fafbff; }
+.attendance-detail-shell .daily-log-table tbody tr:hover { background: #eef3ff; }
+.attendance-detail-shell .daily-log-table .time-cell { font-variant-numeric: tabular-nums; font-weight: 600; color: #344054; }
+.attendance-detail-shell .daily-log-table .status-pill { font-size: 0.7rem; }
+
+@media (max-width: 760px) {
+    .attendance-detail-shell .employee-register-hero { padding: 1.25rem; text-align: center; }
+    .attendance-detail-shell .register-person { flex-direction: column; text-align: center; }
+    .attendance-detail-shell .register-person p { justify-content: center; }
+    .attendance-detail-shell .register-period { text-align: center; }
+    .attendance-detail-shell .detail-period-filter { display: grid; grid-template-columns: 1fr 1fr; }
+    .attendance-detail-shell .detail-period-filter label { grid-column: 1 / -1; }
+    .attendance-detail-shell .detail-period-filter .btn { grid-column: 1 / -1; }
+    .attendance-detail-shell .detail-period-filter .form-select { width: 100%; }
+    .attendance-detail-shell .day-strip { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); padding: 0.85rem; }
+    .attendance-detail-shell .day-tile { min-height: 76px; }
+
+    /* Daily log becomes stacked cards on phones */
+    .attendance-detail-shell .daily-log-table { min-width: 0; }
+    .attendance-detail-shell .daily-log-table thead { display: none; }
+    .attendance-detail-shell .daily-log-table,
+    .attendance-detail-shell .daily-log-table tbody,
+    .attendance-detail-shell .daily-log-table tr,
+    .attendance-detail-shell .daily-log-table td { display: block; width: 100%; }
+    .attendance-detail-shell .daily-log-table tr { padding: 0.5rem 0; border-top: 8px solid #f1f3f8; }
+    .attendance-detail-shell .daily-log-table tr:first-child { border-top: 0; }
+    .attendance-detail-shell .daily-log-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.45rem 1rem;
+        border-top: 0;
+        text-align: right;
+    }
+    .attendance-detail-shell .daily-log-table td::before {
+        content: attr(data-label);
+        color: #7a8498;
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        text-align: left;
+    }
+}
+
+/* ===== Employee register: compact sizing + period bar ===== */
+.attendance-detail-shell .period-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--ta-border);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(23, 32, 51, 0.05);
+}
+.attendance-detail-shell .period-bar-title { margin-right: auto; color: var(--ta-ink); font-size: 0.78rem; font-weight: 700; }
+.attendance-detail-shell .period-bar-title i { margin-right: 0.3rem; color: var(--ta-blue); }
+.attendance-detail-shell .period-bar label { margin: 0; font-size: 0.7rem; }
+.attendance-detail-shell .period-bar .form-select { min-width: 100px; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 0.76rem; }
+.attendance-detail-shell .period-bar .btn { padding: 0.28rem 0.9rem; font-size: 0.76rem; }
+
+.attendance-detail-shell .employee-register-hero { padding: 1.1rem 1.3rem; }
+.attendance-detail-shell .register-avatar { flex-basis: 54px; width: 54px; height: 54px; font-size: 1rem; }
+.attendance-detail-shell .register-person h1 { font-size: clamp(1.1rem, 2vw, 1.4rem); }
+.attendance-detail-shell .register-person p { font-size: 0.76rem; }
+.attendance-detail-shell .register-period { padding: 0.5rem 0.75rem; min-width: 140px; }
+.attendance-detail-shell .register-period strong { font-size: 0.9rem; }
+
+.attendance-detail-shell .employee-facts dd { font-size: 0.76rem; }
+.attendance-detail-shell .employee-facts dt { font-size: 0.62rem; }
+.attendance-detail-shell .employee-facts dl > div { padding: 0.5rem 0; }
+
+.attendance-detail-shell .register-metrics { gap: 0.5rem; }
+.attendance-detail-shell .register-metrics article { padding: 0.6rem 0.75rem; gap: 0.55rem; border-radius: 12px; }
+.attendance-detail-shell .register-metrics small { font-size: 0.62rem; }
+.attendance-detail-shell .register-metrics strong { font-size: 1.15rem; }
+.attendance-detail-shell .register-metric-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 0.82rem; }
+
+.attendance-detail-shell .register-section-heading { padding: 0.7rem 1rem; }
+.attendance-detail-shell .register-section-heading h2 { font-size: 0.9rem; }
+.attendance-detail-shell .status-legend { font-size: 0.62rem; gap: 0.35rem; }
+.attendance-detail-shell .status-legend span { padding: 0.12rem 0.5rem; }
+
+.attendance-detail-shell .day-strip { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 0.4rem; padding: 0.8rem 1rem; }
+.attendance-detail-shell .day-tile { min-height: 66px; padding: 0.3rem 0.2rem; border-radius: 10px; }
+.attendance-detail-shell .day-tile > span { font-size: 0.55rem; }
+.attendance-detail-shell .day-tile > strong { font-size: 0.82rem; }
+.attendance-detail-shell .day-tile > b { min-width: 22px; height: 19px; font-size: 0.58rem; border-radius: 6px; }
+
+.attendance-detail-shell .daily-log-table th { padding: 0.55rem 0.9rem; font-size: 0.6rem; }
+.attendance-detail-shell .daily-log-table td { padding: 0.5rem 0.9rem; font-size: 0.74rem; }
+.attendance-detail-shell .daily-log-table .status-pill { padding: 0.25rem 0.5rem; font-size: 0.62rem; }
+
+@media (max-width: 760px) {
+    .attendance-detail-shell .period-bar { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+    .attendance-detail-shell .period-bar-title,
+    .attendance-detail-shell .period-bar .btn { grid-column: 1 / -1; }
+    .attendance-detail-shell .period-bar .form-select { width: 100%; }
+    .attendance-detail-shell .day-strip { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+    .attendance-detail-shell .day-tile { min-height: 62px; }
+}
+
+/* ===== Punch times screen ===== */
+.punch-times-shell .team-attendance-hero { padding: 1.2rem 1.5rem; align-items: center; border-radius: 16px; }
+.punch-times-shell .team-attendance-hero h1 { font-size: clamp(1.15rem, 2.2vw, 1.5rem); margin-bottom: 0.15rem; }
+.punch-times-shell .team-attendance-hero p { margin: 0; font-size: 0.8rem; opacity: 0.85; }
+.punch-times-shell .page-eyebrow { color: rgba(255, 255, 255, 0.72); }
+.punch-times-shell .btn,
+.punch-times-shell .period-submit {
+    padding: 0.28rem 0.75rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.4;
+    min-height: 0;
+    height: auto;
+    border-radius: 999px;
+}
+.punch-times-shell .period-filter .form-control { padding: 0.3rem 0.6rem; font-size: 0.78rem; min-height: 0; height: auto; }
+.punch-times-shell .period-filter label { font-size: 0.68rem; }
+.punch-times-shell .team-table-wrap { border-radius: 14px; overflow: hidden; }
+.punch-table-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.7rem 1rem; border-bottom: 1px solid var(--ta-border);
+    color: var(--ta-ink); font-size: 0.85rem; background: #fff;
+}
+.punch-count {
+    display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem;
+    border-radius: 999px; color: var(--ta-blue); background: var(--ta-blue-soft); font-size: 0.74rem; font-weight: 700;
+}
+.punch-scroll { overflow-x: auto; }
+.punch-table th { padding: 0.55rem 0.9rem; font-size: 0.64rem; }
+.punch-table td, .punch-table tbody th { padding: 0.5rem 0.9rem; font-size: 0.78rem; vertical-align: middle; }
+.punch-table tbody tr:nth-child(even) { background: #fafbff; }
+.punch-table tbody tr:hover { background: #eef3ff; }
+.punch-person { display: inline-flex; align-items: center; gap: 0.6rem; text-align: left; }
+.punch-avatar {
+    display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border-radius: 50%;
+    color: var(--ta-blue); background: var(--ta-blue-soft); font-size: 0.68rem; font-weight: 800;
+}
+.punch-name { color: var(--ta-ink); font-size: 0.8rem; font-weight: 700; }
+.punch-table small { font-size: 0.68rem; }
+.punch-clock { font-variant-numeric: tabular-nums; font-weight: 600; }
+.punch-table .status-pill { padding: 0.22rem 0.55rem; font-size: 0.62rem; }
+
+@media (max-width: 760px) {
+    .punch-times-shell .team-attendance-hero { flex-direction: column; align-items: stretch; text-align: center; padding: 1rem; }
+    .punch-times-shell .period-filter { min-width: 0; }
+    .punch-table { min-width: 0; }
+    .punch-table thead { display: none; }
+    .punch-table, .punch-table tbody, .punch-table tr, .punch-table td, .punch-table tbody th { display: block; width: 100%; }
+    .punch-table tr { padding: 0.4rem 0; border-top: 8px solid #f1f3f8; }
+    .punch-table tr:first-child { border-top: 0; }
+    .punch-table td, .punch-table tbody th {
+        display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+        padding: 0.35rem 1rem; border: 0; text-align: right;
+    }
+    .punch-table td::before, .punch-table tbody th::before {
+        content: attr(data-label); color: #7a8498; font-size: 0.62rem; font-weight: 800;
+        letter-spacing: 0.04em; text-transform: uppercase; text-align: left;
+    }
+}

@@ -114,6 +114,23 @@ class TeamAttendanceControllerTest {
         verify(attendanceService).getInternalAttendanceForEmployee(101L, 8, 2026);
     }
 
+    @Test
+    void punchTimesUsesTheSignedInManagerAndSelectedDate() throws Exception {
+        LocalDate date = LocalDate.of(2026, 8, 10);
+        List<TeamAttendanceMemberView> members = List.of(member(101L));
+        when(teamAttendanceService.getDailyAttendance(7L, date)).thenReturn(members);
+
+        mockMvc.perform(get("/reporting-manager/attendance/punch-times")
+                        .session(authenticatedSession())
+                        .param("date", date.toString())
+                        .param("authorityUserId", "999"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("attendance/team-attendance-punch-times"))
+                .andExpect(model().attribute("selectedDate", date))
+                .andExpect(model().attribute("teamMembers", members));
+    }
+
+
     private MockHttpSession authenticatedSession() {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("SESSION_USER", new SessionUserDTO(

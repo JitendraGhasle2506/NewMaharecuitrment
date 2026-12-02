@@ -91,10 +91,17 @@ public class TeamAttendanceServiceImpl implements TeamAttendanceService {
     public TeamAttendanceOverview getOverview(Long authorityUserId, YearMonth period) {
         Objects.requireNonNull(period, "Attendance period is required");
         List<Long> employeeIds = reportingManagerService.getEffectiveEmployeeIdsForAuthority(authorityUserId);
-        return buildOverview(employeeIds, period);
+        return buildOverview(employeeIds, period, null);
     }
 
-    private TeamAttendanceOverview buildOverview(List<Long> employeeIds, YearMonth period) {
+    @Override
+    public List<TeamAttendanceMemberView> getDailyAttendance(Long authorityUserId, LocalDate date) {
+        Objects.requireNonNull(date, "Attendance date is required");
+        List<Long> employeeIds = reportingManagerService.getEffectiveEmployeeIdsForAuthority(authorityUserId);
+        return buildOverview(employeeIds, YearMonth.from(date), date).members();
+    }
+
+    private TeamAttendanceOverview buildOverview(List<Long> employeeIds, YearMonth period, LocalDate selectedDate) {
         if (employeeIds.isEmpty()) {
             return emptyOverview(period);
         }
@@ -113,7 +120,9 @@ public class TeamAttendanceServiceImpl implements TeamAttendanceService {
         LocalDate startDate = period.atDay(1);
         LocalDate endDate = period.atEndOfMonth();
         LocalDate today = LocalDate.now();
-        LocalDate statusDate = startDate.isAfter(today) ? null : min(endDate, today);
+        LocalDate statusDate = selectedDate != null
+                ? selectedDate
+                : startDate.isAfter(today) ? null : min(endDate, today);
 
         Map<Long, Map<LocalDate, DailyAttendanceInternalEntity>> attendanceByEmployee =
                 groupAttendance(activeEmployeeIds, startDate, endDate);
@@ -270,7 +279,7 @@ public class TeamAttendanceServiceImpl implements TeamAttendanceService {
         if (!authorizedEmployeeIds.contains(employeeId)) {
             return Optional.empty();
         }
-        return buildOverview(List.of(employeeId), period).members().stream().findFirst();
+        return buildOverview(List.of(employeeId), period, null).members().stream().findFirst();
     }
 
     private TeamAttendanceMemberView toMemberView(

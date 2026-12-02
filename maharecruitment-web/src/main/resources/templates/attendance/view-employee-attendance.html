@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <title>Employee Attendance Register</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
-    <link rel="stylesheet" th:href="@{/css/team-attendance.css(v='20260902')}">
+    <link rel="stylesheet" th:href="@{/css/team-attendance.css(v='20261203')}">
 </head>
 
 <body class="team-attendance-page">
@@ -17,24 +17,6 @@
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                     Back to team
                 </a>
-                <form class="detail-period-filter" method="get"
-                    th:action="@{/reporting-manager/attendance/view}" autocomplete="off">
-                    <input type="hidden" name="empId" th:value="${member.employeeId}" autocomplete="off">
-                    <label for="detailMonth">Period</label>
-                    <select id="detailMonth" name="month" class="form-select" autocomplete="off">
-                        <option th:each="entry : ${monthNames}"
-                            th:value="${entry.key}"
-                            th:text="${entry.value}"
-                            th:selected="${entry.key == selectedMonth}">September</option>
-                    </select>
-                    <select name="year" class="form-select" autocomplete="off">
-                        <option th:each="year : ${yearsList}"
-                            th:value="${year}"
-                            th:text="${year}"
-                            th:selected="${year == selectedYear}">2026</option>
-                    </select>
-                    <button type="submit" class="btn btn-primary">View</button>
-                </form>
             </div>
 
             <section class="employee-register-hero">
@@ -84,6 +66,27 @@
                         <article><span class="register-metric-icon rate"><i class="fa-solid fa-percent"></i></span><div><small>Presence</small><strong><span th:text="${member.attendanceRate}">0</span>%</strong></div></article>
                     </div>
 
+                    <form class="detail-period-filter period-bar" method="get"
+                        th:action="@{/reporting-manager/attendance/view}" autocomplete="off">
+                        <input type="hidden" name="empId" th:value="${member.employeeId}" autocomplete="off">
+                        <span class="period-bar-title"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Select period</span>
+                        <label for="detailMonth">Month</label>
+                        <select id="detailMonth" name="month" class="form-select" autocomplete="off">
+                            <option th:each="entry : ${monthNames}"
+                                th:value="${entry.key}"
+                                th:text="${entry.value}"
+                                th:selected="${entry.key == selectedMonth}">September</option>
+                        </select>
+                        <label for="detailYear">Year</label>
+                        <select id="detailYear" name="year" class="form-select" autocomplete="off">
+                            <option th:each="year : ${yearsList}"
+                                th:value="${year}"
+                                th:text="${year}"
+                                th:selected="${year == selectedYear}">2026</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">View</button>
+                    </form>
+
                     <section class="monthly-register" aria-labelledby="monthlyRegisterTitle">
                         <div class="register-section-heading">
                             <div><span class="page-eyebrow" th:text="${periodLabel}">September 2026</span><h2 id="monthlyRegisterTitle">Monthly status</h2></div>
@@ -124,12 +127,12 @@
                                 <thead><tr><th>Date</th><th>Day</th><th>Check in</th><th>Check out</th><th>Total hours</th><th>Status</th></tr></thead>
                                 <tbody>
                                     <tr th:each="day : ${attendance.attendanceDays}">
-                                        <td><strong th:text="${#temporals.format(day.date, 'dd MMM yyyy')}">02 Sep 2026</strong></td>
-                                        <td th:text="${#temporals.format(day.date, 'EEEE')}">Tuesday</td>
-                                        <td th:text="${day.inTime ?: '-'}">09:45</td>
-                                        <td th:text="${day.outTime ?: '-'}">18:10</td>
-                                        <td th:text="${day.stayHours ?: '-'}">08:25</td>
-                                        <td>
+                                        <td data-label="Date"><strong th:text="${#temporals.format(day.date, 'dd MMM yyyy')}">02 Sep 2026</strong></td>
+                                        <td data-label="Day" th:text="${#temporals.format(day.date, 'EEEE')}">Tuesday</td>
+                                        <td data-label="Check in" class="time-cell" th:text="${day.inTime ?: '-'}">09:45</td>
+                                        <td data-label="Check out" class="time-cell" th:text="${day.outTime ?: '-'}">18:10</td>
+                                        <td data-label="Total hours" class="time-cell" th:text="${day.stayHours ?: '-'}">08:25</td>
+                                        <td data-label="Status">
                                             <span class="status-pill"
                                                 th:classappend="${#strings.isEmpty(day.status) ? ' status-future' : ' status-' + #strings.toLowerCase(day.status)}">
                                                 <span class="status-dot"></span>

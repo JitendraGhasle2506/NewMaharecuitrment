@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.IntStream;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -58,6 +59,24 @@ public class TeamAttendanceController {
         model.addAttribute("teamMembers", overview.members());
         populatePeriodModel(model, period);
         return "attendance/team-attendance-list";
+    }
+
+    @GetMapping("/punch-times")
+    public String listPunchTimes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            Model model,
+            HttpSession session) {
+        SessionUserDTO sessionUser = requireSessionUser(session);
+        LocalDate today = LocalDate.now();
+        LocalDate selectedDate = date == null ? today : date;
+        if (selectedDate.isAfter(today) || selectedDate.getYear() < EARLIEST_ATTENDANCE_YEAR) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid attendance date.");
+        }
+
+        model.addAttribute("selectedDate", selectedDate);
+        model.addAttribute("today", today);
+        model.addAttribute("teamMembers", teamAttendanceService.getDailyAttendance(sessionUser.id(), selectedDate));
+        return "attendance/team-attendance-punch-times";
     }
 
     @GetMapping("/view")
