@@ -145,6 +145,87 @@
             border-top: 1px solid #e3e8ef;
         }
 
+        @media (max-width: 767.98px) {
+            #escalationTable {
+                min-width: 0;
+            }
+
+            /* Escalation rows become stacked cards on phones / small tablets */
+            #escalationTable thead {
+                display: none;
+            }
+
+            #escalationTable,
+            #escalationTable tbody,
+            #escalationTable tr,
+            #escalationTable td {
+                display: block;
+                width: 100%;
+            }
+
+            #escalationTable tr {
+                position: relative;
+                margin-bottom: 0.75rem;
+                padding: 0.5rem 0.25rem;
+                border: 1px solid #dfe4ec;
+                border-radius: 8px;
+                background: #fff;
+            }
+
+            #escalationTable td {
+                border: 0;
+                padding: 0.3rem 0.6rem;
+            }
+
+            #escalationTable td::before {
+                display: block;
+                margin-bottom: 0.15rem;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #6c757d;
+            }
+
+            #escalationTable td:nth-child(2)::before { content: "Name *"; }
+            #escalationTable td:nth-child(3)::before { content: "Mobile *"; }
+            #escalationTable td:nth-child(4)::before { content: "Level *"; }
+            #escalationTable td:nth-child(5)::before { content: "Designation"; }
+            #escalationTable td:nth-child(6)::before { content: "Company Email"; }
+
+            #escalationTable td.row-index {
+                text-align: left !important;
+                font-weight: 600;
+                color: #0d6efd;
+            }
+
+            #escalationTable td.row-index::before {
+                content: "Contact #";
+                display: inline;
+                margin-right: 0.25rem;
+                color: #6c757d;
+                font-weight: 600;
+            }
+
+            #escalationTable td:last-child {
+                position: absolute;
+                top: 0.25rem;
+                right: 0.25rem;
+                width: auto;
+                padding: 0;
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .form-actions {
+                justify-content: stretch;
+            }
+
+            .form-actions .btn {
+                flex: 1 1 auto;
+            }
+        }
+
         @media (max-width: 575.98px) {
             #agencyMasterForm .section-header {
                 font-size: 0.9rem;
