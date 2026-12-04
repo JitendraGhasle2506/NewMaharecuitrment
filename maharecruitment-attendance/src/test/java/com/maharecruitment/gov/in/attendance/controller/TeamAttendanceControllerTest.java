@@ -115,6 +115,23 @@ class TeamAttendanceControllerTest {
     }
 
     @Test
+    void punchTimesWithoutParametersUsesCurrentAttendancePeriod() throws Exception {
+        LocalDate today = LocalDate.now();
+        YearMonth period = YearMonth.from(today);
+        List<TeamAttendanceMemberView> members = List.of(member(101L));
+        when(teamAttendanceService.getOverview(7L, period)).thenReturn(new TeamAttendanceOverview(
+                period, today, members, 1, 0, 0, 1, 0, 0, 0, 100));
+
+        mockMvc.perform(get("/reporting-manager/attendance/punch-times").session(authenticatedSession()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("attendance/team-attendance-punch-times"))
+                .andExpect(model().attribute("selectedDate", today))
+                .andExpect(model().attribute("selectedMonth", period.getMonthValue()))
+                .andExpect(model().attribute("selectedYear", period.getYear()))
+                .andExpect(model().attribute("teamMembers", members));
+    }
+
+    @Test
     void punchTimesUsesTheSignedInManagerAndSelectedDate() throws Exception {
         LocalDate date = LocalDate.of(2026, 8, 10);
         List<TeamAttendanceMemberView> members = List.of(member(101L));

@@ -18,14 +18,30 @@
                     <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back to Team Attendance
                 </a>
             </div>
-            <form autocomplete="off" class="period-filter" method="get" autocomplete="off" th:action="@{/reporting-manager/attendance/punch-times}">
-                <label for="attendanceDate">Attendance date</label>
-                <div class="d-flex gap-2">
-                    <input class="form-control" id="attendanceDate" type="date" name="date"
-                           th:value="${selectedDate}" th:max="${today}" min="2020-01-01" required>
-                    <button type="submit" class="period-submit">Apply</button>
-                </div>
-            </form>
+            <div class="d-flex flex-wrap gap-2">
+                <form autocomplete="off" class="period-filter" method="get" th:action="@{/reporting-manager/attendance/punch-times}">
+                    <label for="punchMonth">Attendance period</label>
+                    <div class="period-controls">
+                        <select id="punchMonth" name="month" class="form-select" aria-label="Month">
+                            <option th:each="entry : ${monthNames}" th:value="${entry.key}"
+                                    th:text="${entry.value}" th:selected="${entry.key == selectedMonth}"></option>
+                        </select>
+                        <select name="year" class="form-select" aria-label="Year">
+                            <option th:each="year : ${yearsList}" th:value="${year}"
+                                    th:text="${year}" th:selected="${year == selectedYear}"></option>
+                        </select>
+                        <button type="submit" class="period-submit">Apply</button>
+                    </div>
+                </form>
+                <form autocomplete="off" class="period-filter" method="get" th:action="@{/reporting-manager/attendance/punch-times}">
+                    <label for="attendanceDate">Attendance date</label>
+                    <div class="d-flex gap-2">
+                        <input class="form-control" id="attendanceDate" type="date" name="date"
+                               th:value="${selectedDate}" th:max="${today}" min="2020-01-01" required>
+                        <button type="submit" class="period-submit">Apply</button>
+                    </div>
+                </form>
+            </div>
         </header>
 
         <div class="empty-team" th:if="${#lists.isEmpty(teamMembers)}">
