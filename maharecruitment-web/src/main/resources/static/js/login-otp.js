@@ -51,8 +51,10 @@
         var lockCountdownElement = document.getElementById("otpLoginLockCountdown");
         var sendUrl = form.dataset.otpSendUrl;
         var csrfToken = form.dataset.csrfToken || "";
-        var otpExpirySeconds = parseInt(form.dataset.otpExpirySeconds || "600", 10);
-        var otpResendCooldownSeconds = parseInt(form.dataset.otpResendCooldownSeconds || "120", 10);
+        var initialOtpExpirySeconds = parseInt(form.dataset.otpExpirySeconds || "600", 10);
+        var initialOtpResendCooldownSeconds = parseInt(form.dataset.otpResendCooldownSeconds || "120", 10);
+        var otpExpirySeconds = initialOtpExpirySeconds;
+        var otpResendCooldownSeconds = initialOtpResendCooldownSeconds;
         var isEmailOtpEnabled = form.dataset.emailOtpEnabled === "true";
         var isSmsOtpEnabled = form.dataset.smsOtpEnabled === "true";
         var otpErrorCode = form.dataset.otpErrorCode || "";
@@ -559,7 +561,8 @@
                     throw new Error(data.message || "Unable to send OTP.");
                 }
 
-                if (!data.expirySeconds || data.expirySeconds <= 0) {
+                var requestAccepted = data.success && data.code === "OTP_REQUEST_ACCEPTED";
+                if (!requestAccepted && !(data.expirySeconds > 0)) {
                     setOtpSectionVisible(false);
                     setStatus(
                         data.message || "Unable to send OTP.",
@@ -571,17 +574,16 @@
 
                 otpExpirySeconds = data.expiresInSeconds && data.expiresInSeconds > 0
                     ? data.expiresInSeconds
-                    : data.expirySeconds;
+                    : (data.expirySeconds > 0 ? data.expirySeconds : initialOtpExpirySeconds);
                 otpResendCooldownSeconds = data.resendAvailableInSeconds && data.resendAvailableInSeconds > 0
                     ? data.resendAvailableInSeconds
-                    : otpResendCooldownSeconds;
-                var resend = hasSentOtpOnce;
+                    : initialOtpResendCooldownSeconds;
                 hasSentOtpOnce = true;
                 updateSendButtonLabel();
                 otpActive = true;
                 otpInput.value = "";
                 setStatus(
-                    resend ? "A new OTP has been sent successfully." : (data.message || "OTP sent successfully."),
+                    data.message || "OTP request accepted.",
                     "is-success"
                 );
                 setOtpSectionVisible(true);

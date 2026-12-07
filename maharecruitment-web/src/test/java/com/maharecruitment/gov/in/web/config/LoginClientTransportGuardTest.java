@@ -41,7 +41,7 @@ class LoginClientTransportGuardTest {
                 .contains("data-sms-otp-enabled=${otpSmsEnabled}")
                 .contains("data-credential-key-url=@{/security/credential-encryption/public-key}")
                 .contains("otpResendCooldownSecondsRemaining != null")
-                .contains("@{/js/login-otp.js(v='20260819-otp-policy')}")
+                .contains("@{/js/login-otp.js(v='20261207-otp-entry')}")
                 .doesNotContain("id=\"password\" name=\"password\"");
     }
 
