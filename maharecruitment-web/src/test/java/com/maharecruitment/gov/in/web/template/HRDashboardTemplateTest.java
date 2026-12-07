@@ -66,7 +66,8 @@ class HRDashboardTemplateTest {
                 .contains("hrAttendanceBreakdown")
                 .doesNotContain("<h4>Attendance Today</h4>")
                 .doesNotContain("attendance-panel-grid")
-                .contains("Internal Portal")
+                .doesNotContain("Total Projects", "Internal Projects", "External Projects")
+                .doesNotContain("Internal Portal", "External Portal")
                 .contains("Calendar Highlights")
                 .contains("Events &amp; Festivals")
                 .contains("Navratri Celebration")
@@ -82,7 +83,7 @@ class HRDashboardTemplateTest {
     }
 
     @Test
-    void emptySectionsShowNoDataAvailable() throws Exception {
+    void emptyCalendarShowsUpcomingEventAndHolidayMessages() throws Exception {
         String rendered = render(new HRDashboardView(
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 new HRAttendanceSummaryView(0, 0, 0, 0, 0),
@@ -90,15 +91,13 @@ class HRDashboardTemplateTest {
                 List.of(), List.of(), List.of(),
                 new HRCalendarHighlightsView(TODAY, TODAY.plusDays(10), List.of(), List.of())));
 
-        // Internal projects and external projects are the active empty-state sections.
-        assertThat(rendered.split("No data available", -1).length - 1).isEqualTo(2);
         assertThat(rendered)
                 .contains("No event or festival in the next 10 days")
                 .contains("No holiday in the next 10 days");
     }
 
     @Test
-    void dashboardKeepsEmployeeAndProjectBreakdowns() throws Exception {
+    void dashboardKeepsEmployeeAndAttendanceBreakdownsWithoutProjectControls() throws Exception {
         String template = Files.readString(DASHBOARD_TEMPLATE_PATH);
 
         assertThat(template)
@@ -106,9 +105,7 @@ class HRDashboardTemplateTest {
                 .contains("id=\"hrEmployeeBreakdownToggle\"")
                 .contains("aria-controls=\"hrEmployeeBreakdown\"")
                 .contains("id=\"hrEmployeeBreakdown\"")
-                .contains("id=\"hrProjectScopePanel\"")
-                .contains("data-project-scope=\"internal\"")
-                .contains("data-project-scope=\"external\"")
+                .doesNotContain("hrProjectScopePanel", "data-project-scope", "data-project-list")
                 .contains("id=\"hrAttendanceBreakdown\"")
                 .contains("category='PRESENT',recruitmentType='MAHAIT'")
                 .contains("category='ABSENT',recruitmentType='EXTERNAL'");
