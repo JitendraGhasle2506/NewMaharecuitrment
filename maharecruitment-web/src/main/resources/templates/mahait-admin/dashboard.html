@@ -79,10 +79,15 @@
                     <h1 id="mahait-dashboard-title" class="mb-1">MahaIT Attendance Dashboard</h1>
                     <p class="mb-0 opacity-75">Today's attendance snapshot across all employees</p>
                 </div>
-                <a th:href="@{/mahait-admin/attendance-report(month=${today.monthValue},year=${today.year})}"
-                   class="btn btn-light text-primary">
-                    <i class="fa-solid fa-chart-column me-2"></i>Monthly Attendance Report
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/mahait-admin/employees/new}" class="btn btn-light text-primary">
+                        <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Add Employee
+                    </a>
+                    <a th:href="@{/mahait-admin/attendance-report(month=${today.monthValue},year=${today.year})}"
+                       class="btn btn-light text-primary">
+                        <i class="fa-solid fa-chart-column me-2" aria-hidden="true"></i>Monthly Attendance Report
+                    </a>
+                </div>
             </div>
         </div>
 

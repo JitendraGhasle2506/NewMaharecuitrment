@@ -309,6 +309,7 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V163__internal_vacancy_cell_selection(),
                 new db.postmigration.V164__mahait_admin_attendance(),
                 new db.postmigration.V165__mahait_admin_dashboard_menu(),
+                new db.postmigration.V166__employee_previous_designation(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 

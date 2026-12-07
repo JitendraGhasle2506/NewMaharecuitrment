@@ -992,6 +992,28 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
 
     @Override
     @Transactional
+    public void assignProjectReporting(Long employeeId, Long projectId, Long authorityUserId,
+            String managerType, Long managerEmployeeId) {
+        String authorityType = requireReportingAuthority(authorityUserId);
+        String type = managerEmployeeId == null
+                ? (isDirectManagerAuthority(authorityType) ? authorityType : TYPE_OTHER)
+                : normalizeManagerType(managerType);
+        if (managerEmployeeId != null && getManagersForType(type).stream()
+                .noneMatch(manager -> managerEmployeeId.equals(manager.getEmployeeId()))) {
+            throw new IllegalArgumentException("Select an eligible reporting manager.");
+        }
+        MappingRequest request = validateRequest(authorityUserId, type, managerEmployeeId, projectId,
+                List.of(employeeId), authorityType, true);
+        if (mappingRepository.findByEmployeeId(employeeId) != null) {
+            throw new IllegalArgumentException("Employee already has an active reporting mapping.");
+        }
+        EmployeeReportingMappingEntity mapping = toEntity(new EmployeeReportingMappingEntity(), request, employeeId);
+        mapping.setProjectId(projectId);
+        mappingRepository.save(mapping);
+    }
+
+    @Override
+    @Transactional
     public void updateMapping(
             Long mappingId,
             Long hodUserId,

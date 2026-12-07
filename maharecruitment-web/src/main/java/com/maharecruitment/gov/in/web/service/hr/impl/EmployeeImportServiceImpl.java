@@ -43,6 +43,7 @@ import com.maharecruitment.gov.in.auth.util.UserValidationUtil;
 import com.maharecruitment.gov.in.master.entity.AgencyMaster;
 import com.maharecruitment.gov.in.master.entity.AgencyStatus;
 import com.maharecruitment.gov.in.master.entity.DepartmentMst;
+import com.maharecruitment.gov.in.master.entity.DesignationType;
 import com.maharecruitment.gov.in.master.entity.LocationMaster;
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
 import com.maharecruitment.gov.in.master.entity.SubDepartment;
@@ -58,6 +59,7 @@ import com.maharecruitment.gov.in.recruitment.repository.EmployeeLocationMapping
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 import com.maharecruitment.gov.in.web.dto.hr.EmployeeImportResult;
 import com.maharecruitment.gov.in.web.dto.hr.EmployeeImportRowResult;
+import com.maharecruitment.gov.in.web.dto.hr.MahaitEmployeeOnboardingForm;
 import com.maharecruitment.gov.in.web.service.hr.EmployeeImportService;
 
 @Service
@@ -196,7 +198,7 @@ public class EmployeeImportServiceImpl implements EmployeeImportService {
                 validateDuplicateInFile(importRow, importedCodes, importedEmails, importedMobiles);
                 EmployeeImportRow selectedRow = importRow;
                 EmployeeImportRowResult result = transactionTemplate.execute(
-                        status -> importEmployee(selectedRow));
+                        status -> saveEmployee(selectedRow, false));
                 results.add(Objects.requireNonNull(result));
             } catch (RuntimeException ex) {
                 results.add(toFailedResult(csvRow, importRow, rootMessage(ex)));
@@ -308,10 +310,29 @@ public class EmployeeImportServiceImpl implements EmployeeImportService {
         return "employee-import-template.csv";
     }
 
-    private EmployeeImportRowResult importEmployee(EmployeeImportRow row) {
+    @Override
+    public EmployeeImportRowResult onboardMahaitEmployee(MahaitEmployeeOnboardingForm form, String aadhaar, String pan) {
+        String mobile = normalizeRequiredMobile(form.mobile());
+        EmployeeImportRow row = new EmployeeImportRow(
+                1, normalizeEmployeeCode(form.employeeCode()), EmployeeRecruitmentType.MAHAIT.name(),
+                UserValidationUtil.normalizeName(form.fullName()), normalizeEmail(form.email()), mobile,
+                form.dateOfBirth(), form.gender(), form.bloodGroup(), form.address().trim(),
+                form.emergencyContactName().trim(), form.emergencyContactRelation().trim(),
+                normalizeRequiredMobile(form.emergencyContactMobile()),
+                normalizeOptionalMobile(form.emergencyContactAltMobile()),
+                form.joiningDate(), form.onboardingDate(), pan, aadhaar,
+                null, null, null, form.designationId(), null, null, null, ACTIVE_STATUS, Set.of(), null);
+
+        return Objects.requireNonNull(transactionTemplate.execute(status -> saveEmployee(row, true)));
+    }
+
+    private EmployeeImportRowResult saveEmployee(EmployeeImportRow row, boolean createOnly) {
         Role employeeRole = roleRepository.findByNameIgnoreCase(EMPLOYEE_ROLE_NAME)
                 .orElseThrow(() -> new IllegalArgumentException("Employee role is not configured."));
-        EmployeeEntity employee = resolveEmployee(row);
+        if (createOnly && userRepository.findByEmailIgnoreCase(row.email()).isPresent()) {
+            throw new IllegalArgumentException("Email already exists for a user.");
+        }
+        EmployeeEntity employee = createOnly ? new EmployeeEntity() : resolveEmployee(row);
         boolean newEmployee = employee.getEmployeeId() == null;
 
         validateEmployeeUniqueness(row, employee);
@@ -322,7 +343,10 @@ public class EmployeeImportServiceImpl implements EmployeeImportService {
                 departmentRegistration);
         DepartmentMst department = resolveDepartment(departmentRegistration, subDepartment);
         ManpowerDesignationMaster designation = resolveDesignation(row.designationId());
-        AgencyMaster agency = resolveAgency(row.agencyId());
+        if (createOnly && (designation == null || designation.getDesignationType() != DesignationType.M)) {
+            throw new IllegalArgumentException("Select an active MAHAIT On Roll designation.");
+        }
+        AgencyMaster agency = row.agencyId() == null ? null : resolveAgency(row.agencyId());
 
         applyEmployee(row, employee, departmentRegistration, department, subDepartment, designation, agency);
         applyGeneratedEmployeeCode(row, employee, newEmployee);
@@ -336,7 +360,7 @@ public class EmployeeImportServiceImpl implements EmployeeImportService {
             savedEmployee = employeeRepository.save(savedEmployee);
         }
 
-        UserAccountResult userResult = upsertUser(row, savedEmployee, departmentRegistration, employeeRole);
+        UserAccountResult userResult = upsertUser(row, savedEmployee, departmentRegistration, employeeRole, createOnly);
         if (savedEmployee.getUser() == null
                 || !Objects.equals(savedEmployee.getUser().getId(), userResult.user().getId())) {
             savedEmployee.setUser(userResult.user());
@@ -474,10 +498,14 @@ public class EmployeeImportServiceImpl implements EmployeeImportService {
             EmployeeImportRow row,
             EmployeeEntity employee,
             DepartmentRegistrationEntity departmentRegistration,
-            Role employeeRole) {
-        User existingUser = employee.getUser() != null && employee.getUser().getId() != null
-                ? employee.getUser()
-                : userRepository.findByEmailIgnoreCase(row.email()).orElse(null);
+            Role employeeRole,
+            boolean createOnly) {
+        User existingUser = null;
+        if (!createOnly) {
+            existingUser = employee.getUser() != null && employee.getUser().getId() != null
+                    ? employee.getUser()
+                    : userRepository.findByEmailIgnoreCase(row.email()).orElse(null);
+        }
         if (existingUser != null && !Boolean.TRUE.equals(existingUser.getActive())) {
             throw new IllegalArgumentException("Inactive user already exists for this email. Reactivate manually.");
         }

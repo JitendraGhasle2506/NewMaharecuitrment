@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
+import com.maharecruitment.gov.in.master.entity.DesignationType;
 
 @Repository
 public interface ManpowerDesignationMasterRepository extends JpaRepository<ManpowerDesignationMaster, Long> {
@@ -18,6 +19,9 @@ public interface ManpowerDesignationMasterRepository extends JpaRepository<Manpo
     Page<ManpowerDesignationMaster> findByActiveFlagIgnoreCase(String activeFlag, Pageable pageable);
 
     List<ManpowerDesignationMaster> findByActiveFlagIgnoreCaseOrderByDesignationNameAsc(String activeFlag);
+
+    List<ManpowerDesignationMaster> findByDesignationTypeAndActiveFlagIgnoreCaseOrderByDesignationNameAsc(
+            DesignationType designationType, String activeFlag);
 
     Optional<ManpowerDesignationMaster> findByDesignationIdAndActiveFlagIgnoreCase(Long designationId, String activeFlag);
 

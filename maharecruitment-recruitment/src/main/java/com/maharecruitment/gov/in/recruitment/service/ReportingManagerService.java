@@ -27,6 +27,9 @@ public interface ReportingManagerService {
     
     void saveMapping(Long hodUserId, String managerType, Long managerEmployeeId, Long projectId, List<Long> employeeIds);
 
+    void assignProjectReporting(Long employeeId, Long projectId, Long authorityUserId,
+            String managerType, Long managerEmployeeId);
+
     void updateMapping(Long mappingId, Long hodUserId, String managerType, Long managerEmployeeId,
             Long projectId, Long employeeId);
 
