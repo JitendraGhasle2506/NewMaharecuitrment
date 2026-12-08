@@ -28,7 +28,10 @@
 
 		const departmentRoleName = form.dataset.departmentRoleName || 'ROLE_DEPARTMENT';
 		const agencyRoleName = form.dataset.agencyRoleName || 'ROLE_AGENCY';
-		const exclusiveRoleNames = new Set([departmentRoleName, agencyRoleName]);
+		const auditorRoleName = form.dataset.auditorRoleName || 'ROLE_AUDITOR';
+		const auditorLevelFieldGroup = document.getElementById('auditorLevelFieldGroup');
+		const auditorLevelSelect = document.getElementById('auditorLevel');
+		const exclusiveRoleNames =new Set([departmentRoleName, agencyRoleName]);
 
 		const selectedRoles = () => roleCheckboxes.filter((checkbox) => checkbox.checked && !checkbox.disabled);
 
@@ -69,7 +72,12 @@
 			const showAgency = selectedNames.has(agencyRoleName);
 			setAffiliationVisibility(departmentFieldGroup, departmentSelect, showDepartment);
 			setAffiliationVisibility(agencyFieldGroup, agencySelect, showAgency);
-			affiliationEmptyState.classList.toggle('d-none', showDepartment || showAgency);
+			const showAuditorLevel = selectedNames.has(auditorRoleName);
+			if (auditorLevelFieldGroup && auditorLevelSelect) {
+				setAffiliationVisibility(auditorLevelFieldGroup, auditorLevelSelect, showAuditorLevel);
+				auditorLevelSelect.required = showAuditorLevel;
+			}
+			affiliationEmptyState.classList.toggle('d-none', showDepartment || showAgency || showAuditorLevel);
 		};
 
 		const addRole = (roleId) => {

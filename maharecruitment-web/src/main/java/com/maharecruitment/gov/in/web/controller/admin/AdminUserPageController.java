@@ -25,9 +25,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.maharecruitment.gov.in.auth.constant.RoleLevels;
 import com.maharecruitment.gov.in.auth.dto.UserUpsertRequest;
 import com.maharecruitment.gov.in.auth.entity.User;
 import com.maharecruitment.gov.in.auth.repository.DepartmentRegistrationRepository;
+import com.maharecruitment.gov.in.auth.service.RoleLevelMenuMappingService;
 import com.maharecruitment.gov.in.auth.service.RoleManagementService;
 import com.maharecruitment.gov.in.auth.service.UserAffiliationService;
 import com.maharecruitment.gov.in.auth.service.UserManagementService;
@@ -50,18 +52,21 @@ public class AdminUserPageController {
     private final DepartmentRegistrationRepository departmentRegistrationRepository;
     private final AgencyMasterRepository agencyMasterRepository;
     private final UserAffiliationService userAffiliationService;
+    private final RoleLevelMenuMappingService roleLevelMenuMappingService;
 
     public AdminUserPageController(
             UserManagementService userManagementService,
             RoleManagementService roleManagementService,
             DepartmentRegistrationRepository departmentRegistrationRepository,
             AgencyMasterRepository agencyMasterRepository,
-            UserAffiliationService userAffiliationService) {
+            UserAffiliationService userAffiliationService,
+            RoleLevelMenuMappingService roleLevelMenuMappingService) {
         this.userManagementService = userManagementService;
         this.roleManagementService = roleManagementService;
         this.departmentRegistrationRepository = departmentRegistrationRepository;
         this.agencyMasterRepository = agencyMasterRepository;
         this.userAffiliationService = userAffiliationService;
+        this.roleLevelMenuMappingService = roleLevelMenuMappingService;
     }
 
     @GetMapping
@@ -117,6 +122,7 @@ public class AdminUserPageController {
         validateRoleSelection(form, bindingResult);
         validateExclusiveRoleSelection(selectedRoleNames, bindingResult);
         validateAffiliationSelection(form, bindingResult);
+        normalizeAuditorLevel(form, selectedRoleNames, bindingResult);
         if (form.getPassword() == null || form.getPassword().isBlank()) {
             bindingResult.rejectValue("password", "user.password", "Password is required.");
         }
@@ -152,6 +158,7 @@ public class AdminUserPageController {
         validateRoleSelection(form, bindingResult);
         validateExclusiveRoleSelection(selectedRoleNames, bindingResult);
         validateAffiliationSelection(form, bindingResult);
+        normalizeAuditorLevel(form, selectedRoleNames, bindingResult);
         if (bindingResult.hasErrors()) {
             clearSensitiveFields(form);
             populateForm(model, form, userId);
@@ -199,6 +206,8 @@ public class AdminUserPageController {
         model.addAttribute("availableRoles", roleManagementService.getAll());
         model.addAttribute("departmentRoleName", ROLE_DEPARTMENT);
         model.addAttribute("agencyRoleName", ROLE_AGENCY);
+        model.addAttribute("auditorRoleName", RoleLevels.AUDITOR_ROLE);
+        model.addAttribute("auditorLevels", roleLevelMenuMappingService.getLevels());
         model.addAttribute("departments", departmentRegistrationRepository.findAll(
                 Sort.by(Sort.Direction.ASC, "departmentName")));
         model.addAttribute("agencies", agencyMasterRepository.findAll(
@@ -213,6 +222,7 @@ public class AdminUserPageController {
         request.setPassword(form.getPassword());
         request.setDepartmentRegistrationId(form.getDepartmentRegistrationId());
         request.setAgencyId(form.getAgencyId());
+        request.setAuditorLevel(form.getAuditorLevel());
         request.setRoleIds(form.getRoleIds() == null ? List.of() : new ArrayList<>(form.getRoleIds()));
         return request;
     }
@@ -225,6 +235,7 @@ public class AdminUserPageController {
         var affiliation = userAffiliationService.getAffiliation(user);
         form.setDepartmentRegistrationId(affiliation.getDepartmentRegistrationId());
         form.setAgencyId(affiliation.getAgencyId());
+        form.setAuditorLevel(user.getAuditorLevel());
         form.setRoleIds(user.getRoleIds());
         return form;
     }
@@ -258,6 +269,15 @@ public class AdminUserPageController {
         Long agencyId = form.getAgencyId();
         if (agencyId != null && !agencyMasterRepository.existsById(agencyId)) {
             bindingResult.rejectValue("agencyId", "user.agencyId", "Selected agency is not registered.");
+        }
+    }
+
+    private void normalizeAuditorLevel(UserForm form, Set<String> selectedRoleNames, BindingResult bindingResult) {
+        if (!selectedRoleNames.contains(RoleLevels.AUDITOR_ROLE)) {
+            form.setAuditorLevel(null);
+        } else if (!RoleLevels.isValidLevel(form.getAuditorLevel())) {
+            bindingResult.rejectValue("auditorLevel", "user.auditorLevel",
+                    "Select the auditor level (1 is the highest).");
         }
     }
 

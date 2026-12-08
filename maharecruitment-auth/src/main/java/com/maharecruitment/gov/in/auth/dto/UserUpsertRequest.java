@@ -16,5 +16,6 @@ public class UserUpsertRequest {
     private String password;
     private Long departmentRegistrationId;
     private Long agencyId;
+    private Integer auditorLevel;
     private List<Long> roleIds = new ArrayList<>();
 }

@@ -36,5 +36,7 @@ public class UserForm {
     @Positive(message = "Agency selection is invalid")
     private Long agencyId;
 
+    private Integer auditorLevel;
+
     private List<Long> roleIds = new ArrayList<>();
 }

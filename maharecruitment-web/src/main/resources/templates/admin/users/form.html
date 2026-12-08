@@ -45,6 +45,9 @@
 						<a class="admin-quick-link" th:href="@{/admin/role-menu-mappings}">
 							<i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Role menu mapping
 						</a>
+						<a class="admin-quick-link" th:href="@{/admin/auditor-level-menus}">
+							<i class="fa-solid fa-layer-group" aria-hidden="true"></i> Auditor level menus
+						</a>
 					</nav>
 
 					<div class="alert alert-danger user-form-alert" role="alert" th:if="${errorMessage}">
@@ -57,7 +60,8 @@
 						method="post" class="user-form" data-encrypt-credentials="true"
 						th:attr="data-credential-key-url=@{/security/credential-encryption/public-key},
 							data-department-role-name=${departmentRoleName},
-							data-agency-role-name=${agencyRoleName}">
+							data-agency-role-name=${agencyRoleName},
+							data-auditor-role-name=${auditorRoleName}">
 						<input autocomplete="off" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
 						<div class="required-note"><span class="text-danger">*</span> Required fields</div>
@@ -207,6 +211,18 @@
 												th:errors="*{departmentRegistrationId}"></div>
 										</div>
 
+										<div class="affiliation-field d-none" id="auditorLevelFieldGroup">
+											<label class="form-label" for="auditorLevel">Auditor level <span class="text-danger">*</span></label>
+											<select autocomplete="off" class="form-select" th:field="*{auditorLevel}"
+												th:classappend="${#fields.hasErrors('auditorLevel')} ? ' is-invalid'">
+												<option th:value="''">Select level</option>
+												<option th:each="lvl : ${auditorLevels}" th:value="${lvl}"
+													th:text="${lvl == 1} ? 'Level 1 (Highest)' : 'Level ' + ${lvl}"></option>
+											</select>
+											<div class="form-text">Level 1 is the highest. The menu shown to this auditor is mapped per level.</div>
+											<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('auditorLevel')}" th:errors="*{auditorLevel}"></div>
+										</div>
+
 										<div class="affiliation-field" id="agencyFieldGroup">
 											<label class="form-label" for="agencyId">Agency</label>
 											<select autocomplete="off" class="form-select" th:field="*{agencyId}"
@@ -241,7 +257,7 @@
 			</div>
 		</section>
 	</th:block>
-	<script th:src="@{/js/admin-user-form.js(v='20260806-2')}" defer></script>
+	<script th:src="@{/js/admin-user-form.js(v='20261208-1')}" defer></script>
 </body>
 
 </html>

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.maharecruitment.gov.in.auth.constant.RoleLevels;
 import com.maharecruitment.gov.in.auth.dto.UserUpsertRequest;
 import com.maharecruitment.gov.in.auth.entity.DepartmentRegistrationEntity;
 import com.maharecruitment.gov.in.auth.entity.Role;
@@ -124,7 +125,9 @@ public class UserManagementServiceImpl implements UserManagementService {
         user.setName(UserValidationUtil.normalizeName(request.getName()));
         user.setEmail(UserValidationUtil.normalizeEmail(request.getEmail()));
         user.setMobileNo(UserValidationUtil.normalizeOptionalMobile(request.getMobileNo()));
-        user.setRoles(resolveRoles(request.getRoleIds()));
+        List<Role> roles = resolveRoles(request.getRoleIds());
+        user.setRoles(roles);
+        user.setAuditorLevel(resolveAuditorLevel(roles, request.getAuditorLevel()));
         user.setDepartmentRegistrationId(resolveDepartment(request.getDepartmentRegistrationId()));
     }
 
@@ -162,6 +165,18 @@ public class UserManagementServiceImpl implements UserManagementService {
             throw new IllegalArgumentException("One or more selected roles are invalid.");
         }
         return roles;
+    }
+
+    private Integer resolveAuditorLevel(List<Role> roles, Integer requestedLevel) {
+        boolean levelBased = roles.stream().anyMatch(role -> RoleLevels.isLevelBased(role.getName()));
+        if (!levelBased) {
+            return null;
+        }
+        if (!RoleLevels.isValidLevel(requestedLevel)) {
+            throw new IllegalArgumentException(
+                    "Auditor level (1 to " + RoleLevels.MAX_LEVEL + ") is required for the Auditor role.");
+        }
+        return requestedLevel;
     }
 
     private DepartmentRegistrationEntity resolveDepartment(Long departmentRegistrationId) {

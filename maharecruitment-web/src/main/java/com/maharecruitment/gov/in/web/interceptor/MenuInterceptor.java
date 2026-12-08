@@ -17,6 +17,9 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.maharecruitment.gov.in.auth.entity.MstMenu;
 import com.maharecruitment.gov.in.auth.entity.MstSubMenu;
+import com.maharecruitment.gov.in.auth.entity.User;
+import com.maharecruitment.gov.in.auth.constant.RoleLevels;
+import com.maharecruitment.gov.in.auth.repository.UserRepository;
 import com.maharecruitment.gov.in.auth.service.MstMenuService;
 import com.maharecruitment.gov.in.auth.service.MstSubMenuService;
 import com.maharecruitment.gov.in.web.service.navigation.NavigationService;
@@ -37,14 +40,17 @@ public class MenuInterceptor implements HandlerInterceptor {
     private final MstMenuService mstMenuService;
     private final MstSubMenuService mstSubMenuService;
     private final NavigationService navigationService;
+    private final UserRepository userRepository;
 
     public MenuInterceptor(
             MstMenuService mstMenuService,
             MstSubMenuService mstSubMenuService,
-            NavigationService navigationService) {
+            NavigationService navigationService,
+            UserRepository userRepository) {
         this.mstMenuService = mstMenuService;
         this.mstSubMenuService = mstSubMenuService;
         this.navigationService = navigationService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -81,7 +87,7 @@ public class MenuInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        List<MstMenu> menus = mstMenuService.findMenusByRoleNames(roles);
+        List<MstMenu> menus = mstMenuService.findMenusByRoleNames(roles, resolveAuditorLevel(loginIdentifier, roles));
         if (roles != null && !roles.isEmpty() && menus.isEmpty()) {
             LOGGER.warn("No DB menus found for authenticated user {} with roles {}", loginIdentifier, roles);
         }
@@ -110,6 +116,16 @@ public class MenuInterceptor implements HandlerInterceptor {
         session.setAttribute(MENU_ROLE_SIGNATURE_KEY, roleSignature);
 
         return true;
+    }
+
+    private Integer resolveAuditorLevel(String loginIdentifier, List<String> roles) {
+        if (loginIdentifier == null || roles.stream().noneMatch(RoleLevels::isLevelBased)) {
+            return null;
+        }
+        return userRepository.findByEmailIgnoreCaseAndActiveTrue(loginIdentifier)
+                .or(() -> userRepository.findByMobileNoAndActiveTrue(loginIdentifier))
+                .map(User::getAuditorLevel)
+                .orElse(null);
     }
 
     private boolean isParentMenu(MstMenu menu) {
