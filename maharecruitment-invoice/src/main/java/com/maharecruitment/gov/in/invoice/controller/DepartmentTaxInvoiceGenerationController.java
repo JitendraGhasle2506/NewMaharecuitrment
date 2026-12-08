@@ -46,7 +46,7 @@ public class DepartmentTaxInvoiceGenerationController {
 
     private static final Logger log = LoggerFactory.getLogger(DepartmentTaxInvoiceGenerationController.class);
     private static final String VIEW_NAME = "invoice/tax-invoice-generation";
-    private static final String INVOICE_VIEW_NAME = "invoice/tax-invoice-preview";
+    private static final String INVOICE_VIEW_NAME = "invoice/employee-tax-invoice-preview";
 
     private static final String DRAFT_SESSION_KEY = DepartmentTaxInvoiceGenerationController.class.getName() + ".draft";
 

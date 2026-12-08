@@ -601,8 +601,25 @@
                     <td colspan="3" rowspan="2" style="padding:8px; vertical-align:top;">
                         <table class="nested-detail-table invoice-detail-grid">
                             <tr>
-                                <td width="180"><b>Date:</b></td>
-                                <td th:text="${#temporals.format(invoice.tiDate, 'dd/MM/yyyy')}">10/07/2025</td>
+                                <td width="180"><b th:text="${#bools.isTrue(employeeBillingPreview) ? 'Work Order Date:' : 'Dept Ref/ WO Date:'}">Dept Ref/ WO Date:</b></td>
+                                <td><span th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${#temporals.format(invoice.deptRefDate, 'dd-MM-yyyy')}">25-02-2026</span>
+                                    <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
+                                        th:field="*{workOrderDate}" form="billingDetailsForm"
+                                        type="date" aria-label="Work Order Date" class="form-control" required></td>
+                            </tr>
+                            <tr>
+                                <td><b>Dept Ref/ WO No:</b></td>
+                                <td><span th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.deptRefNumber != null ? invoice.deptRefNumber : '-'}">Mail</span>
+                                    <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
+                                        th:field="*{deptRefNumber}" form="billingDetailsForm"
+                                        type="text" aria-label="Department reference / Work Order No" class="form-control" maxlength="100" required></td>
+                            </tr>
+                            <tr>
+                                <td><b>Date:</b></td>
+                                <td><span th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${#temporals.format(invoice.tiDate, 'dd/MM/yyyy')}">10/07/2025</span>
+                                    <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
+                                        th:field="*{invoiceDate}" form="billingDetailsForm"
+                                        type="date" aria-label="Invoice Date" class="form-control"></td>
                             </tr>
                             <tr>
                                 <td><b>Client / Dept GSTIN:</b></td>
@@ -622,20 +639,6 @@
                                     <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
                                         th:field="*{placeOfSupply}" form="billingDetailsForm"
                                         type="text" aria-label="Place Of Supply" class="form-control" maxlength="100" required></td>
-                            </tr>
-                            <tr>
-                                <td><b th:text="${#bools.isTrue(employeeBillingPreview) ? 'Request Id:' : 'Dept Ref/ WO No:'}">Dept Ref/ WO No:</b></td>
-                                <td><span th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.deptRefNumber != null ? invoice.deptRefNumber : '-'}">Mail</span>
-                                    <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
-                                        th:field="*{requestId}" form="billingDetailsForm"
-                                        type="text" aria-label="Request Id" class="form-control" maxlength="100" required></td>
-                            </tr>
-                            <tr>
-                                <td><b th:text="${#bools.isTrue(employeeBillingPreview) ? 'Work Order Date:' : 'Dept Ref/ WO Date:'}">Dept Ref/ WO Date:</b></td>
-                                <td><span th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${#temporals.format(invoice.deptRefDate, 'dd-MM-yyyy')}">25-02-2026</span>
-                                    <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
-                                        th:field="*{workOrderDate}" form="billingDetailsForm"
-                                        type="date" aria-label="Work Order Date" class="form-control" required></td>
                             </tr>
                             <tr>
                                 <td><b>PM Name:</b></td>
@@ -688,7 +691,7 @@
                     <tr class="invoice-item-row" th:if="${#lists.isEmpty(invoice.lineItems)}">
                         <td colspan="7" class="text-center">No resource details available.</td>
                     </tr>
-                    <tr class="invoice-item-row" th:each="item, stat : ${invoice.lineItems}">
+                    <tr class="invoice-item-row" th:each="item, stat : ${#bools.isTrue(employeeInvoiceDocument) ? invoice.designationLines : invoice.lineItems}">
                         <td class="text-center" data-label="Sr No." th:text="${stat.count}">1</td>
                         <td class="text-start" data-label="Description" th:text="${item.description}">Business Analyst</td>
                         <td class="text-center" data-label="Required Period" th:text="${item.requiredPeriodDisplay}">01-12-2025 to 31-12-2025</td>

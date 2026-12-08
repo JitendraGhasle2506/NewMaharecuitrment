@@ -4,7 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -87,4 +91,38 @@ public class TaxInvoiceView {
 
     @Builder.Default
     private List<TaxInvoiceAuditEntryView> auditTrail = new ArrayList<>();
+
+    /**
+     * Employee-wise invoices: one row per designation (same level, period and rate) with the employee count
+     * as quantity. Display only; the per-employee {@link #lineItems} are what get saved.
+     */
+    @JsonIgnore
+    public List<TaxInvoiceLineItemView> getDesignationLines() {
+        Map<String, TaxInvoiceLineItemView> grouped = new LinkedHashMap<>();
+        for (TaxInvoiceLineItemView item : lineItems) {
+            String designation = item.getDesignationName() != null ? item.getDesignationName() : item.getDescription();
+            String key = designation + "|" + item.getLevelCode() + "|" + item.getRequiredPeriodDisplay()
+                    + "|" + item.getRatePerMonth();
+            TaxInvoiceLineItemView row = grouped.get(key);
+            if (row == null) {
+                grouped.put(key, TaxInvoiceLineItemView.builder()
+                        .description(designation)
+                        .requiredPeriodDisplay(item.getRequiredPeriodDisplay())
+                        .sacHsn(item.getSacHsn())
+                        .quantity(1)
+                        .ratePerMonth(item.getRatePerMonth())
+                        .ratePerMonthDisplay(item.getRatePerMonthDisplay())
+                        .totalAmount(item.getTotalAmount())
+                        .build());
+            } else {
+                row.setQuantity(row.getQuantity() + 1);
+                row.setTotalAmount(row.getTotalAmount().add(item.getTotalAmount()));
+            }
+        }
+        List<TaxInvoiceLineItemView> rows = new ArrayList<>(grouped.values());
+        for (TaxInvoiceLineItemView row : rows) {
+            row.setTotalAmountDisplay(new java.text.DecimalFormat("#,##0.00", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.US)).format(row.getTotalAmount()));
+        }
+        return rows;
+    }
 }

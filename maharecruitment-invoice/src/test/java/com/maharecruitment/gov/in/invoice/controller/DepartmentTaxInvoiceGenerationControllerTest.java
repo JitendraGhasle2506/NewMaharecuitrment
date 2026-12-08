@@ -109,7 +109,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         assertThat(result.getResponse().getContentAsString()).contains("Generate Tax Invoice", "Original department",
                 "Original address", "27AAKCM6988L1ZG", "billingDetailsForm", "Bank Account Details")
                 .contains("employee-billing-preview", ">TAX INVOICE</h3>",
-                        "MAHARASHTRA INFORMATION TECHNOLOGY CORPORATION LIMITED", "Shared navigation",
+                        "Maharashtra Information Technology Corporation Limited.", "Shared navigation",
                         "alt=\"Tax Invoice QR Code\"", "data:image/png;base64,", "ABCDE1545T", "27ABCDE1545TK1Z7")
                 .doesNotContain("id=\"printBtn\"", "PROFORMA INVOICE", ">MahaIT</h3>");
         return token;
@@ -118,7 +118,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
     private MockHttpServletRequestBuilder generate(String token) {
         return post(URL + "/invoice").session(session).param("loadToken", token)
                 .param("clientGstNumber", "").param("placeOfSupply", "Pune")
-                .param("requestId", "REQ-NEW").param("workOrderDate", "2026-08-15")
+                .param("deptRefNumber", "REQ-NEW").param("workOrderDate", "2026-08-15")
                 .param("billedTo", "Entered recipient").param("billingAddress", "First line\nSecond line");
     }
 
@@ -172,7 +172,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 new BufferedImageLuminanceSource(ImageIO.read(new ByteArrayInputStream(png)))))).getText();
         assertThat(qr).contains("MAHAIT TAX INVOICE", "REQUEST ID: REQ-NEW", "BILLED TO: Entered recipient", "TOTAL: INR 1180.00");
         assertThat(result.getResponse().getContentAsString()).contains("id=\"printBtn\"", "REQ-NEW")
-                .contains(">TAX INVOICE</h3>", "MAHARASHTRA INFORMATION TECHNOLOGY CORPORATION LIMITED")
+                .contains(">TAX INVOICE</h3>", "Maharashtra Information Technology Corporation Limited.")
                 .doesNotContain("PROFORMA INVOICE")
                 .contains(">Back</a>", ">Print</button>")
                 .doesNotContain("Generate Tax Invoice", "billingDetailsForm", "Create Another Invoice", "View Generated Invoices");
@@ -180,7 +180,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"clientGstNumber,invalid", "workOrderDate,not-a-date", "workOrderDate,2026-02-30", "billedTo,' '", "requestId,' '", "billingAddress,' '", "placeOfSupply,' '"})
+    @CsvSource({"clientGstNumber,invalid", "workOrderDate,not-a-date", "workOrderDate,2026-02-30", "billedTo,' '", "deptRefNumber,' '", "billingAddress,' '", "placeOfSupply,' '"})
     void validationRetainsEnteredFieldsAndPreview(String field, String invalid) throws Exception {
         String token = preview();
         MockHttpServletRequestBuilder request = generate(token);

@@ -20,13 +20,17 @@ public class TaxInvoiceBillingDetails {
     @Size(max = 100, message = "Place Of Supply must be at most 100 characters.")
     private String placeOfSupply;
 
-    @NotBlank(message = "Request Id is required.")
-    @Size(max = 100, message = "Request Id must be at most 100 characters.")
-    private String requestId;
+    @NotBlank(message = "Department reference / Work Order No is required.")
+    @Size(max = 100, message = "Department reference / Work Order No must be at most 100 characters.")
+    private String deptRefNumber;
 
     @NotNull(message = "Work Order Date is required.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate workOrderDate;
+
+    /** Invoice date; the current date is used when left blank. */
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate invoiceDate;
 
     @NotBlank(message = "To recipient / department is required.")
     @Size(max = 255, message = "To recipient / department must be at most 255 characters.")
@@ -40,7 +44,8 @@ public class TaxInvoiceBillingDetails {
         TaxInvoiceBillingDetails details = new TaxInvoiceBillingDetails();
         details.setClientGstNumber(invoice.getClientGstNumber());
         details.setPlaceOfSupply(invoice.getPlaceOfSupply());
-        details.setRequestId(invoice.getRequestId());
+        details.setDeptRefNumber(invoice.getDeptRefNumber() != null ? invoice.getDeptRefNumber() : invoice.getRequestId());
+        details.setInvoiceDate(invoice.getTiDate() != null ? invoice.getTiDate() : LocalDate.now());
         details.setWorkOrderDate(invoice.getDeptRefDate());
         details.setBilledTo(invoice.getBilledTo());
         details.setBillingAddress(invoice.getBillingAddress());
@@ -52,8 +57,9 @@ public class TaxInvoiceBillingDetails {
         invoice.setClientGstNumber(gst);
         invoice.setClientGstinAvailable(gst != null);
         invoice.setPlaceOfSupply(placeOfSupply.trim());
-        invoice.setRequestId(requestId.trim());
-        invoice.setDeptRefNumber(requestId.trim());
+        invoice.setRequestId(deptRefNumber.trim());
+        invoice.setDeptRefNumber(deptRefNumber.trim());
+        invoice.setTiDate(invoiceDate != null ? invoiceDate : LocalDate.now());
         invoice.setDeptRefDate(workOrderDate);
         invoice.setBilledTo(billedTo.trim());
         invoice.setBillingAddress(billingAddress.trim());

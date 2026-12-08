@@ -68,7 +68,6 @@ public class EmployeeTaxInvoiceService {
         TaxInvoiceView invoice = objectMapper.convertValue(preview, TaxInvoiceView.class);
         details.applyTo(invoice);
         invoice.setDocumentTitle("TAX INVOICE");
-        invoice.setTiDate(LocalDate.now());
         invoice.setTiNumber(numberGenerator.generate(invoice.getTiDate()));
         invoice.setGeneratedOn(LocalDateTime.now());
         invoice.setGeneratedByLoginId(actor == null || actor.isBlank() ? "SYSTEM" : actor);
