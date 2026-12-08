@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Bill groups</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Bill groups', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Bill groups</h2>
+                <p class="mb-0 text-muted">A bill group is a named set of employees billed together: Regular, Supplementary, Arrears or any group HR needs.
+                    Each type is generated, approved and paid independently.</p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('bill-groups')}"></th:block>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <form th:if="${canManage}" method="post" th:action="@{/payroll/bill-groups}" autocomplete="off"
+                      class="row g-2 align-items-end border rounded p-3 mb-4 bg-light">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing.id}">
+                    <div class="col-md-3">
+                        <label class="form-label" for="name">Name <span class="text-danger">*</span></label>
+                        <input class="form-control" id="name" name="name" maxlength="120" required th:value="${editing != null} ? ${editing.name}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="billType">Bill type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="billType" name="billType" required>
+                            <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label()}"
+                                    th:selected="${editing != null and editing.billType == t}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="description">Description</label>
+                        <input class="form-control" id="description" name="description" maxlength="300" th:value="${editing != null} ? ${editing.description}">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary" type="submit" th:text="${editing != null} ? 'Update group' : 'Create group'">Create group</button>
+                        <a class="btn btn-link" th:if="${editing != null}" th:href="@{/payroll/bill-groups}">Cancel</a>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr><th>Name</th><th>Type</th><th>Description</th><th class="text-end">Employees now</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${groups.isEmpty()}"><td colspan="6" class="text-center text-muted">No bill group yet. Without a group, the Regular bill covers every MAHAIT employee.</td></tr>
+                            <tr th:each="g : ${groups}">
+                                <td th:text="${g.name}">name</td>
+                                <td><span class="badge text-bg-secondary" th:text="${g.billType.label()}">Regular</span></td>
+                                <td th:text="${g.description ?: '-'}">description</td>
+                                <td class="text-end" th:text="${counts.get(g.id)}">0</td>
+                                <td><span class="badge" th:text="${g.active} ? 'Active' : 'Inactive'" th:classappend="${g.active} ? 'text-bg-success' : 'text-bg-secondary'"></span></td>
+                                <td class="text-nowrap">
+                                    <a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/bill-groups/{id}(id=${g.id})}">Employees</a>
+                                    <a class="btn btn-outline-secondary btn-sm" th:if="${canManage}" th:href="@{/payroll/bill-groups(edit=${g.id})}">Edit</a>
+                                    <form th:if="${canManage}" method="post" th:action="@{/payroll/bill-groups/{id}/toggle(id=${g.id})}" autocomplete="off" class="d-inline">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                        <button class="btn btn-outline-warning btn-sm" type="submit" th:text="${g.active} ? 'Deactivate' : 'Activate'">Deactivate</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

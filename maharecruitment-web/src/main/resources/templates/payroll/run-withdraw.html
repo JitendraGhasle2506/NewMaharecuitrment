@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Delete or cancel bill</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Payroll run', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2 th:text="${summary.canDelete} ? 'Delete this bill?' : (${summary.canCancel} ? 'Cancel this bill?' : 'This bill cannot be changed')">Delete this bill?</h2>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('runs')}"></th:block>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <table class="table table-bordered w-auto">
+                    <tbody>
+                        <tr><th class="table-light">Bill number</th><td th:text="${summary.billNumber ?: '-'}">REG-202611-0001</td></tr>
+                        <tr><th class="table-light">Bill type</th><td th:text="${summary.billType.label()}">Regular</td></tr>
+                        <tr th:if="${summary.groupName != null}"><th class="table-light">Bill group</th><td th:text="${summary.groupName}">group</td></tr>
+                        <tr><th class="table-light">Payroll month</th><td th:text="${runLabel}">November 2026</td></tr>
+                        <tr><th class="table-light">Status</th><td th:text="${summary.status}">DRAFT</td></tr>
+                        <tr><th class="table-light">Total employees</th><td th:text="${summary.employees}">0</td></tr>
+                        <tr><th class="table-light">Gross amount</th><td th:text="${#numbers.formatDecimal(summary.gross, 1, 'COMMA', 2, 'POINT')}">0</td></tr>
+                        <tr><th class="table-light">Total deductions</th><td th:text="${#numbers.formatDecimal(summary.deductions, 1, 'COMMA', 2, 'POINT')}">0</td></tr>
+                        <tr><th class="table-light">Net payable</th><td class="fw-bold" th:text="${#numbers.formatDecimal(summary.net, 1, 'COMMA', 2, 'POINT')}">0</td></tr>
+                    </tbody>
+                </table>
+
+                <div th:if="${!summary.canDelete and !summary.canCancel}" class="alert alert-warning">
+                    A bill that is <strong th:text="${summary.status}">CANCELLED</strong> cannot be deleted or cancelled.
+                </div>
+                <div th:if="${summary.canCancel}" class="alert alert-warning">
+                    This bill is already <strong th:text="${summary.status}">APPROVED</strong>, so it cannot be deleted directly. Cancelling keeps it for reference,
+                    removes it from payroll and the salary change statement, and lets HR generate a corrected bill. Cancellation needs the cancel permission.
+                </div>
+                <div th:if="${summary.canDelete}" class="alert alert-info">
+                    Deleting removes the bill and its payslips. What it contained, who deleted it, when and why is kept in the deletion history.
+                    Afterwards correct the salary data and generate the bill again.
+                </div>
+
+                <form th:if="${summary.canDelete or summary.canCancel}" method="post" th:action="@{/payroll/runs/{id}/withdraw(id=${summary.runId})}"
+                      autocomplete="off" class="row g-2 border rounded p-3 bg-light">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="col-md-5">
+                        <label class="form-label" for="reasonChoice">Reason <span class="text-danger">*</span></label>
+                        <select class="form-select" id="reasonChoice" name="reasonChoice" required>
+                            <option th:each="r : ${reasons}" th:value="${r}" th:text="${r}"></option>
+                            <option value="Other">Other (write it below)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label" for="reasonText">Details</label>
+                        <input class="form-control" id="reasonText" name="reasonText" maxlength="400" placeholder="Required when the reason is Other">
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button class="btn btn-danger" type="submit" th:text="${summary.canDelete} ? 'Delete bill' : 'Cancel bill'">Delete bill</button>
+                        <a class="btn btn-outline-secondary" th:href="@{/payroll/runs/{id}(id=${summary.runId})}">Keep the bill</a>
+                    </div>
+                </form>
+                <a class="btn btn-outline-secondary" th:if="${!summary.canDelete and !summary.canCancel}" th:href="@{/payroll/runs}">Back</a>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

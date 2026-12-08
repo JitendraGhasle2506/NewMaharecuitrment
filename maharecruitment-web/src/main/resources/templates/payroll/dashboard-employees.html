@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Employees paid</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .pe-card { background: #fff; border-radius: 16px; padding: 1.2rem 1.4rem; box-shadow: 0 1px 2px rgba(20, 40, 70, .06), 0 8px 24px rgba(20, 40, 70, .07); }
+        .pe-sum { display: flex; flex-wrap: wrap; gap: 1.6rem; margin-bottom: 1rem; }
+        .pe-sum .l { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; }
+        .pe-sum .v { font-size: 1.4rem; font-weight: 700; color: #1b2a3a; }
+        .pe-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #6b7785; white-space: nowrap; }
+        .pe-table td { vertical-align: middle; }
+        .pe-chip { display: inline-block; border-radius: 999px; padding: .1rem .6rem; font-size: .72rem; font-weight: 700; background: #eef1f4; color: #495057; }
+        .pe-chip.VERIFIED { background: #e3f0fa; color: #1f4e79; } .pe-chip.APPROVED { background: #fdf0d6; color: #9a6500; }
+        .pe-chip.LOCKED { background: #dcf3e8; color: #1d6f49; }
+        .pe-warn { color: #b3261e; font-weight: 600; }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Employees paid', ~{::section})}">
+    <section>
+        <div class="pe-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="mb-0">Employees paid <span class="text-muted fs-6" th:text="${monthLabel}">September 2026</span></h4>
+                    <a th:href="@{/payroll/dashboard}" class="small">&larr; Back to dashboard</a>
+                </div>
+                <input type="search" id="paidSearch" class="form-control form-control-sm w-auto" placeholder="Search name, code or bill">
+            </div>
+            <div class="pe-sum">
+                <div><div class="l">Employees</div><div class="v" th:text="${rows.size()}">0</div></div>
+                <div><div class="l">Gross</div><div class="v" th:text="${#numbers.formatDecimal(totalGross, 1, 'COMMA', 0, 'POINT')}">0</div></div>
+                <div><div class="l">Net payable</div><div class="v" th:text="${#numbers.formatDecimal(totalNet, 1, 'COMMA', 0, 'POINT')}">0</div></div>
+            </div>
+            <div class="table-responsive" th:unless="${rows.isEmpty()}">
+                <table class="table pe-table mb-0" id="paidTable">
+                    <thead><tr><th>#</th><th>Employee</th><th>Designation</th><th>Bill</th><th>Status</th>
+                        <th class="text-end">Paid days</th><th class="text-end">Gross</th><th class="text-end">Net</th></tr></thead>
+                    <tbody>
+                        <tr th:each="r, st : ${rows}" th:attr="data-search=${#strings.toLowerCase(r.name + ' ' + r.code + ' ' + r.bill)}">
+                            <td th:text="${st.count}">1</td>
+                            <td><span th:text="${r.name}">Name</span>
+                                <span class="d-block small text-muted" th:text="${r.code}">code</span>
+                                <span class="pe-warn small" th:if="${r.lineStatus == 'ERROR'}">has errors</span></td>
+                            <td th:text="${r.designation ?: '-'}">-</td>
+                            <td th:text="${r.bill}">B-1</td>
+                            <td><span class="pe-chip" th:classappend="${r.status}" th:text="${r.status}">LOCKED</span></td>
+                            <td class="text-end" th:text="${r.paidDays}">30</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(r.gross, 1, 'COMMA', 0, 'POINT')}">0</td>
+                            <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(r.net, 1, 'COMMA', 0, 'POINT')}">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted mb-0" th:if="${rows.isEmpty()}">No employees paid yet. Generate a payroll run first.</p>
+        </div>
+        <script>
+            (function () {
+                var box = document.getElementById('paidSearch');
+                if (!box) { return; }
+                box.addEventListener('input', function () {
+                    var q = box.value.toLowerCase().trim();
+                    document.querySelectorAll('#paidTable tbody tr').forEach(function (tr) {
+                        tr.hidden = q !== '' && tr.getAttribute('data-search').indexOf(q) < 0;
+                    });
+                });
+            })();
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payroll runs</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Payroll runs', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>MAHAIT payroll runs</h2>
+                <p class="mb-0 text-muted">One run per month for MAHAIT employees. Generate, check the warnings, then verify, approve and lock.</p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('runs')}"></th:block>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <form th:if="${canCreate}" method="post" th:action="@{/payroll/runs/generate}" autocomplete="off"
+                      class="row g-2 align-items-end border rounded p-3 mb-4 bg-light">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="col-auto">
+                        <label class="form-label" for="month">Month</label>
+                        <select class="form-select" id="month" name="month" required>
+                            <option th:each="m : ${months}" th:value="${m[0]}" th:text="${m[1]}"
+                                    th:selected="${m[0] == defaultMonth.toString()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label" for="year">Year</label>
+                        <input class="form-control" type="number" id="year" name="year" min="2000" max="2100" th:value="${defaultYear}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="billGroupId">Bill group</label>
+                        <select class="form-select" id="billGroupId" name="billGroupId" th:required="${billGroups != null and !billGroups.isEmpty()}">
+                            <option value="" th:if="${billGroups == null or billGroups.isEmpty()}">Regular bill - all MAHAIT employees</option>
+                            <option th:each="g : ${billGroups}" th:value="${g.id}"
+                                    th:attr="data-count=${groupCounts != null and groupCounts.get(g.id) != null ? groupCounts.get(g.id) : 0}"
+                                    th:text="${g.name + ' (' + g.billType.label() + ') - ' + (groupCounts != null and groupCounts.get(g.id) != null ? groupCounts.get(g.id) : 0) + ' employee(s)'}"></option>
+                        </select>
+                        <div class="small fw-bold mt-1" id="groupCountNote">All MAHAIT employees will be included.</div>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-primary" type="submit">Generate / regenerate</button>
+                    </div>
+                    <div class="col-12 text-muted small">Pick a bill group to generate a Supplementary or Arrears bill, or a Regular bill for just that group.
+                        Regenerating replaces the draft of that bill. Approved and locked bills must be reopened or cancelled first.
+                        A component already paid to an employee for the month by another bill is never paid again.</div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr><th>Month</th><th>Bill</th><th>Status</th><th class="text-end">Employees</th><th class="text-end">Errors</th>
+                                <th class="text-end">Gross earned</th><th class="text-end">Net payable</th><th>Generated</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${runs.isEmpty()}"><td colspan="9" class="text-center text-muted">No payroll run yet</td></tr>
+                            <tr th:each="r : ${runs}" th:classappend="${r.status.name() == 'CANCELLED'} ? 'text-muted'">
+                                <td th:text="${T(java.time.Month).of(r.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + r.year}">Month</td>
+                                <td><div th:text="${r.billNumber ?: '-'}">REG-202611-0001</div>
+                                    <span class="badge text-bg-secondary" th:text="${r.billType.label()}">Regular</span></td>
+                                <td><span class="badge" th:text="${r.status}"
+                                          th:classappend="${r.status.name() == 'LOCKED'} ? 'text-bg-success' : (${r.status.name() == 'DRAFT'} ? 'text-bg-secondary' : (${r.status.name() == 'CANCELLED'} ? 'text-bg-danger' : 'text-bg-info'))"></span></td>
+                                <td class="text-end" th:text="${r.employeeCount}">0</td>
+                                <td class="text-end"><span th:text="${r.errorCount}" th:class="${r.errorCount > 0} ? 'text-danger fw-bold' : ''">0</span></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(r.totalGross, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(r.totalNet, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                <td th:text="${#temporals.format(r.generatedAt, 'dd-MM-yyyy HH:mm')}">date</td>
+                                <td class="text-nowrap">
+                                    <a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/runs/{id}(id=${r.id})}">Open</a>
+                                    <a class="btn btn-outline-danger btn-sm" th:if="${canDelete != null and canDelete and (r.status.name() == 'DRAFT' or r.status.name() == 'VERIFIED' or r.status.name() == 'CANCELLED')}"
+                                       th:href="@{/payroll/runs/{id}/withdraw(id=${r.id})}">Delete</a>
+                                    <a class="btn btn-outline-danger btn-sm" th:if="${canCancel != null and canCancel and (r.status.name() == 'APPROVED' or r.status.name() == 'LOCKED')}"
+                                       th:href="@{/payroll/runs/{id}/withdraw(id=${r.id})}">Cancel</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="small mt-4" th:if="${deletions != null}">
+                    Deleted and cancelled bills are listed in the <a th:href="@{/payroll/audit-log}">Audit log</a>.</p>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var select = document.getElementById('billGroupId');
+                var note = document.getElementById('groupCountNote');
+                if (!select || !note) { return; }
+                function update() {
+                    var option = select.options[select.selectedIndex];
+                    var count = option ? option.getAttribute('data-count') : null;
+                    note.textContent = (option && option.value !== '')
+                        ? 'This bill will include ' + count + ' employee(s) currently in the group.'
+                        : 'All MAHAIT employees will be included.';
+                }
+                select.addEventListener('change', update);
+                update();
+            })();
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>My payslips</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'My payslips', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header"><h2>My payslips</h2><p class="mb-0 text-muted">Payslips appear here after the month's payroll is locked.</p></div>
+            <div class="card-body">
+                <div class="alert alert-warning" th:if="${!employeeFound}">No MAHAIT employee profile is linked to your login.</div>
+                <div class="table-responsive" th:if="${employeeFound}">
+                    <table class="table table-bordered table-hover align-middle w-auto">
+                        <thead class="table-light"><tr><th>Month</th><th class="text-end">Paid days</th><th class="text-end">Net payable</th><th></th></tr></thead>
+                        <tbody>
+                            <tr th:if="${payslips.isEmpty()}"><td colspan="4" class="text-center text-muted">No payslip yet</td></tr>
+                            <tr th:each="p : ${payslips}">
+                                <td th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}">Month</td>
+                                <td class="text-end" th:text="${p.paidDays.stripTrailingZeros().toPlainString()}">0</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td><a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/my-payslips/{id}(id=${p.id})}">View</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

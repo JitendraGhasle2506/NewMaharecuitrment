@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payroll run</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .payroll-grid th, .payroll-grid td { white-space: nowrap; font-size: .82rem; }
+        .payroll-grid .num { text-align: right; }
+        .payroll-grid td.msg-cell { white-space: normal; min-width: 14rem; }
+        .line-ERROR { background: #fdecea; }
+        .line-WARNING { background: #fff8e1; }
+        /* first column stays put while the rest of the grid scrolls sideways */
+        .payroll-grid tr > :first-child { position: sticky; left: 0; z-index: 2; background: #fff; min-width: 12rem;
+            box-shadow: 2px 0 3px rgba(0, 0, 0, .12); }
+        .payroll-grid thead tr > :first-child { z-index: 3; background: #eef3fa; }
+        .payroll-grid tr.line-ERROR > :first-child { background: #fdecea; }
+        .payroll-grid tr.line-WARNING > :first-child { background: #fff8e1; }
+        @page { size: A4 landscape; margin: 10mm; }
+        @media print {
+            .no-print { display: none !important; }
+            #sidebar, .app-sidebar, .app-topbar, .navbar, footer { display: none !important; }
+            html, body, .wrapper, .app-shell, .app-content, .page-main-content, .container, .container-fluid {
+                width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important;
+                overflow: visible !important; height: auto !important; position: static !important; }
+            .card { border: 0 !important; box-shadow: none !important; width: 100% !important; }
+            .table-responsive { overflow: visible !important; width: 100% !important; }
+            .payroll-grid { width: 100% !important; table-layout: auto; }
+            .payroll-grid th, .payroll-grid td { font-size: 6pt; padding: 1px 2px; white-space: normal !important;
+                word-break: break-word; overflow-wrap: anywhere; }
+            .payroll-grid thead { display: table-header-group; }
+            .payroll-grid tr > :first-child { position: static; box-shadow: none; min-width: 0; }
+            .payroll-grid tr { break-inside: avoid; }
+            .badge { border: 1px solid #999; color: #000 !important; background: none !important; font-size: 6pt; padding: 0 2px; }
+        }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Payroll run', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h2 class="mb-0">Payroll <span th:text="${runLabel}">Month</span>
+                        <span class="badge text-bg-secondary" th:text="${run.billType.label() + ' bill'}">Regular bill</span>
+                        <small class="text-muted" th:text="${run.billNumber}">REG-202611-0001</small></h2>
+                    <span class="badge" th:text="${run.status}"
+                          th:classappend="${run.status.name() == 'LOCKED'} ? 'text-bg-success' : (${run.status.name() == 'DRAFT'} ? 'text-bg-secondary' : 'text-bg-info')"></span>
+                    <span class="text-muted small ms-2">Verified by <span th:text="${run.verifiedBy ?: '-'}"></span>,
+                        approved by <span th:text="${run.approvedBy ?: '-'}"></span>,
+                        locked by <span th:text="${run.lockedBy ?: '-'}"></span></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 no-print">
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="printRun">Print</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="pdfRun" title="Choose Save as PDF as the printer">Download PDF</button>
+                    <a class="btn btn-outline-secondary btn-sm" th:if="${canExport}" th:href="@{/payroll/runs/{id}/register.csv(id=${run.id})}">Download CSV</a>
+                    <a class="btn btn-outline-secondary btn-sm" th:if="${canStatement}"
+                       th:href="@{/payroll/salary-change(month=${run.month},year=${run.year})}">Salary change statement</a>
+                    <a class="btn btn-outline-danger btn-sm" th:if="${canDelete}" th:href="@{/payroll/runs/{id}/withdraw(id=${run.id})}">Delete bill</a>
+                    <a class="btn btn-outline-danger btn-sm" th:if="${canCancel}" th:href="@{/payroll/runs/{id}/withdraw(id=${run.id})}">Cancel bill</a>
+                    <form autocomplete="off" th:if="${canCreate and (run.status.name() == 'DRAFT' or run.status.name() == 'VERIFIED')}" method="post" th:action="@{/payroll/runs/generate}" class="d-inline">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="billGroupId" th:if="${run.billGroup != null}" th:value="${run.billGroup.id}">
+                        <input type="hidden" name="month" th:value="${run.month}">
+                        <input type="hidden" name="year" th:value="${run.year}">
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Regenerate</button>
+                    </form>
+                    <form autocomplete="off" th:if="${canVerify and run.status.name() == 'DRAFT'}" method="post" th:action="@{/payroll/runs/{id}/verify(id=${run.id})}" class="d-inline">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button class="btn btn-info btn-sm" type="submit">Verify</button>
+                    </form>
+                    <form autocomplete="off" th:if="${canApprove and run.status.name() == 'VERIFIED'}" method="post" th:action="@{/payroll/runs/{id}/approve(id=${run.id})}" class="d-inline">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button class="btn btn-info btn-sm" type="submit">Approve</button>
+                    </form>
+                    <form autocomplete="off" th:if="${canLock and run.status.name() == 'APPROVED'}" method="post" th:action="@{/payroll/runs/{id}/lock(id=${run.id})}" class="d-inline"
+                          data-confirm="Lock this payroll? Employees will see their payslips.">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button class="btn btn-success btn-sm" type="submit">Lock</button>
+                    </form>
+                    <form autocomplete="off" th:if="${canReopen and run.status.name() != 'DRAFT'}" method="post" th:action="@{/payroll/runs/{id}/reopen(id=${run.id})}" class="d-inline"
+                          data-confirm="Reopen this run as a draft?">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="text" name="remarks" class="form-control form-control-sm d-inline-block w-auto" placeholder="Reason">
+                        <button class="btn btn-outline-danger btn-sm" type="submit">Reopen</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="no-print"><th:block th:replace="~{payroll/_nav :: nav('runs')}"></th:block></div>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                <div th:if="${problems != null and !problems.isEmpty()}" class="alert alert-danger" role="alert">
+                    <strong th:text="${run.errorCount + ' employee(s) cannot be paid. Why:'}">Why</strong>
+                    <ul class="mb-0">
+                        <li th:each="p : ${problems}"><strong th:text="${p.employees}">1</strong> &times; <span th:text="${p.reason}">reason</span></li>
+                    </ul>
+                    <div class="small mt-1">Employees with errors are left out of the totals below. Fix the cause, then click Regenerate.</div>
+                </div>
+                <div th:if="${stale}" class="alert alert-warning" role="alert">
+                    <strong>This run is out of date.</strong> Salary, employee components, structure rules or leave balances were
+                    changed after it was generated. Payslips here still show the old figures. Click <strong>Regenerate</strong> to apply them.
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="text-muted small">Employees</div><strong th:text="${run.employeeCount}">0</strong></div></div>
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="text-muted small">Errors</div><strong th:text="${run.errorCount}" th:class="${run.errorCount > 0} ? 'text-danger' : ''">0</strong></div></div>
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="text-muted small">Gross earned</div><strong th:text="${#numbers.formatDecimal(run.totalGross, 1, 'COMMA', 2, 'POINT')}">0</strong></div></div>
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="text-muted small">Net payable</div><strong th:text="${#numbers.formatDecimal(run.totalNet, 1, 'COMMA', 2, 'POINT')}">0</strong></div></div>
+                </div>
+                <p class="small text-muted mb-3">Rules used: <span th:text="${run.settingsSnapshot}"></span>
+                    <span th:if="${run.remarks}"> &middot; <span th:text="${run.remarks}"></span></span></p>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle payroll-grid">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Employee</th><th>Structure</th>
+                                <th class="num">Present</th><th class="num">W/O</th><th class="num">Hol</th><th class="num">Tour</th><th class="num">CO</th>
+                                <th class="num">Leave adj</th><th class="num">Absent</th><th class="num">LOP</th><th class="num">Paid</th>
+                                <th class="num" th:each="c : ${earningColumns}" th:text="${c.value}">Earning</th>
+                                <th class="num">Gross</th>
+                                <th class="num" th:each="c : ${deductionColumns}" th:text="${c.value}">Deduction</th>
+                                <th class="num">Net</th>
+                                <th class="num" th:each="c : ${employerColumns}" th:text="${c.value + ' (employer)'}">Employer</th>
+                                <th>Status</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${lines.isEmpty()}"><td colspan="20" class="text-center text-muted">No MAHAIT employees in this run</td></tr>
+                            <tr th:each="l : ${lines}" th:class="${'line-' + l.lineStatus}">
+                                <td><span th:text="${l.employeeName}">Name</span><br><small class="text-muted" th:text="${l.employeeCode}">code</small></td>
+                                <td th:text="${l.structureName ?: '-'}">structure</td>
+                                <td class="num" th:text="${l.presentDays}">0</td>
+                                <td class="num" th:text="${l.weekOffDays}">0</td>
+                                <td class="num" th:text="${l.holidayDays}">0</td>
+                                <td class="num" th:text="${l.tourDays}">0</td>
+                                <td class="num" th:text="${l.compOffDays}">0</td>
+                                <td class="num" th:text="${l.leaveAdjustedDays.stripTrailingZeros().toPlainString()}">0</td>
+                                <td class="num" th:text="${l.absentDays}">0</td>
+                                <td class="num" th:text="${l.lopDays.stripTrailingZeros().toPlainString()}">0</td>
+                                <td class="num fw-bold" th:text="${l.paidDays.stripTrailingZeros().toPlainString()}">0</td>
+                                <td class="num" th:each="c : ${earningColumns}"
+                                    th:text="${amounts.get(l.id).get(c.key) != null} ? ${#numbers.formatDecimal(amounts.get(l.id).get(c.key), 1, 'COMMA', 0, 'POINT')} : '-'">0</td>
+                                <td class="num fw-bold" th:text="${#numbers.formatDecimal(l.grossEarned, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="num" th:each="c : ${deductionColumns}"
+                                    th:text="${amounts.get(l.id).get(c.key) != null} ? ${#numbers.formatDecimal(amounts.get(l.id).get(c.key), 1, 'COMMA', 0, 'POINT')} : '-'">0</td>
+                                <td class="num fw-bold" th:text="${#numbers.formatDecimal(l.netPayable, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="num" th:each="c : ${employerColumns}"
+                                    th:text="${amounts.get(l.id).get(c.key) != null} ? ${#numbers.formatDecimal(amounts.get(l.id).get(c.key), 1, 'COMMA', 0, 'POINT')} : '-'">0</td>
+                                <td><span class="badge text-bg-danger" th:if="${l.lineStatus == 'ERROR'}" th:text="${l.lineStatus}" th:title="${l.message}"></span>
+                                    <span class="badge" th:unless="${l.lineStatus == 'ERROR'}" th:text="${run.status}" th:title="${l.message}"
+                                          th:classappend="${run.status.name() == 'LOCKED'} ? 'text-bg-success' : (${run.status.name() == 'APPROVED'} ? 'text-bg-primary' : (${run.status.name() == 'VERIFIED'} ? 'text-bg-info' : (${run.status.name() == 'CANCELLED'} ? 'text-bg-danger' : 'text-bg-secondary')))"></span></td>
+                                <td><a class="btn btn-outline-primary btn-sm" th:if="${l.lineStatus != 'ERROR'}"
+                                       th:href="@{/payroll/runs/{r}/employees/{l}/payslip(r=${run.id},l=${l.id})}">Payslip</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 no-print" id="runPager">
+                    <div class="small text-muted" id="pagerInfo"></div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small mb-0" for="pagerSize">Rows per page</label>
+                        <select id="pagerSize" class="form-select form-select-sm w-auto">
+                            <option>10</option><option selected>25</option><option>50</option><option value="0">All</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="pagerPrev">Previous</button>
+                        <span class="small" id="pagerPage"></span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="pagerNext">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            ['printRun', 'pdfRun'].forEach(function (id) {
+                var button = document.getElementById(id);
+                if (button) { button.addEventListener('click', function () { window.print(); }); }
+            });
+            (function () {
+                var rows = Array.prototype.slice.call(document.querySelectorAll('table.payroll-grid tbody tr[class^="line-"]'));
+                var size = document.getElementById('pagerSize'), prev = document.getElementById('pagerPrev'),
+                    next = document.getElementById('pagerNext'), info = document.getElementById('pagerInfo'),
+                    label = document.getElementById('pagerPage'), page = 0;
+                if (!size || rows.length === 0) { var p = document.getElementById('runPager'); if (p) { p.style.display = 'none'; } return; }
+                function render(printAll) {
+                    var n = parseInt(size.value, 10) || rows.length;
+                    var pages = Math.max(1, Math.ceil(rows.length / n));
+                    page = Math.min(page, pages - 1);
+                    rows.forEach(function (r, i) {
+                        r.style.display = (printAll || (i >= page * n && i < (page + 1) * n)) ? '' : 'none';
+                    });
+                    var from = page * n + 1, to = Math.min(rows.length, (page + 1) * n);
+                    info.textContent = 'Showing ' + from + '-' + to + ' of ' + rows.length;
+                    label.textContent = 'Page ' + (page + 1) + ' of ' + pages;
+                    prev.disabled = page === 0; next.disabled = page >= pages - 1;
+                }
+                size.addEventListener('change', function () { page = 0; render(false); });
+                prev.addEventListener('click', function () { page--; render(false); });
+                next.addEventListener('click', function () { page++; render(false); });
+                window.addEventListener('beforeprint', function () { render(true); });
+                window.addEventListener('afterprint', function () { render(false); });
+                render(false);
+            })();
+            document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!window.confirm(form.getAttribute('data-confirm'))) { event.preventDefault(); }
+                });
+            });
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

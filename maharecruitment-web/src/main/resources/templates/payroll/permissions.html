@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payroll roles and permissions</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .perm-col { min-width: 7rem; }
+        .perm-desc { font-size: .7rem; }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Roles and permissions', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Payroll roles and permissions</h2>
+                <p class="mb-0 text-muted">Tick what each role may do in payroll. ROLE_ADMIN always has every permission.</p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('permissions')}"></th:block>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <div th:if="${noAccess}" class="alert alert-warning" role="alert">
+                    <strong>You do not have permission to manage payroll roles.</strong>
+                    This screen needs the <code>PERMISSION_MANAGE</code> permission. It is held by ROLE_ADMIN by default,
+                    so sign in as an administrator, or ask one to grant it to your role here.
+                </div>
+
+                <form method="post" th:if="${noAccess == null or !noAccess}" th:action="@{/payroll/permissions}" autocomplete="off">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Role</th>
+                                    <th class="text-center perm-col" th:each="p : ${permissions}">
+                                        <span th:text="${p.name()}" class="small d-block">PERMISSION</span>
+                                        <span th:text="${p.description()}" class="text-muted fw-normal perm-desc"></span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${roles}">
+                                    <td><strong th:text="${r.roleName()}">ROLE_X</strong>
+                                        <span class="badge text-bg-secondary" th:if="${r.locked()}">all</span></td>
+                                    <td class="text-center" th:each="p : ${permissions}">
+                                        <input type="checkbox" class="form-check-input"
+                                               th:name="${'p_' + r.roleId() + '_' + p.name()}"
+                                               th:checked="${r.granted().contains(p.name())}"
+                                               th:disabled="${r.locked()}">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">Save permissions</button>
+                </form>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

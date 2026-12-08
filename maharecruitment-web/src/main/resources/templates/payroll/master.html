@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${page.title()}">Payroll master</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <th:block th:replace="~{payroll/_search :: head}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', ${page.title()}, ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2 th:text="${page.title()}">Payroll master</h2>
+                <p class="mb-0 text-muted" th:text="${page.subtitle()}"></p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav(${page.activeTab()})}"></th:block>
+
+                <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+                <!-- add / edit form -->
+                <form th:if="${page.canManage() and (page.canCreate() or page.editId() != null) and !page.fields().isEmpty()}"
+                      autocomplete="off" method="post" th:action="@{${page.basePath() + '/save'}}"
+                      class="border rounded p-3 mb-4 bg-light">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="id" th:value="${page.editId()}">
+                    <h3 class="h6 mb-3" th:text="${page.editId() != null} ? 'Edit record' : 'Add new'">Add new</h3>
+                    <p class="text-muted small" th:if="${page.formHint() != null}" th:text="${page.formHint()}"></p>
+                    <div class="row g-3">
+                        <div class="col-md-4" th:each="f : ${page.fields()}">
+                            <label class="form-label" th:for="${'f_' + f.name()}">
+                                <span th:text="${f.label()}">Label</span>
+                                <span class="text-danger" th:if="${f.required()}">*</span>
+                            </label>
+
+                            <select th:if="${f.type() == 'select'}" class="form-select" data-searchable th:id="${'f_' + f.name()}"
+                                    th:name="${f.name()}" th:required="${f.required()}">
+                                <option value="">-- select --</option>
+                                <option th:each="o : ${f.options()}" th:value="${o.value()}" th:text="${o.label()}"
+                                        th:selected="${o.value() == f.value()}"></option>
+                            </select>
+
+                            <select th:if="${f.type() == 'multiselect'}" class="form-select" multiple size="8" data-searchable
+                                    th:id="${'f_' + f.name()}" th:name="${f.name()}" required>
+                                <option th:each="o : ${f.options()}" th:value="${o.value()}" th:text="${o.label()}"></option>
+                            </select>
+
+                            <textarea th:if="${f.type() == 'textarea'}" class="form-control" rows="3" th:id="${'f_' + f.name()}"
+                                      th:name="${f.name()}" th:text="${f.value()}"></textarea>
+
+                            <div th:if="${f.type() == 'checkbox'}" class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" th:id="${'f_' + f.name()}" th:name="${f.name()}"
+                                       value="true" th:checked="${f.value() == 'true'}">
+                                <label class="form-check-label" th:for="${'f_' + f.name()}">Yes</label>
+                            </div>
+
+                            <input th:if="${f.type() == 'text' or f.type() == 'number' or f.type() == 'date'}" class="form-control"
+                                   th:type="${f.type()}" th:id="${'f_' + f.name()}" th:name="${f.name()}" th:value="${f.value()}"
+                                   th:required="${f.required()}" th:readonly="${f.readOnly()}"
+                                   th:attr="step=${f.type() == 'number'} ? 'any' : null">
+
+                            <div class="form-text" th:if="${f.hint() != null}" th:text="${f.hint()}"></div>
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary btn-sm" type="submit">Save</button>
+                        <a class="btn btn-outline-secondary btn-sm" th:if="${page.editId() != null}" th:href="@{${page.basePath()}}">Cancel</a>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th th:each="c : ${page.columns()}" th:text="${c}">Column</th>
+                                <th>Status</th>
+                                <th class="text-center" th:if="${page.canManage()}">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${page.rows().isEmpty()}">
+                                <td th:colspan="${page.columns().size() + 3}" class="text-center text-muted">No records found</td>
+                            </tr>
+                            <tr th:each="row, st : ${page.rows()}" th:classappend="${!row.active()} ? 'text-muted'">
+                                <td th:text="${st.count}">1</td>
+                                <td th:each="cell : ${row.cells()}" th:text="${cell}">cell</td>
+                                <td>
+                                    <span class="badge" th:classappend="${row.active()} ? 'text-bg-success' : 'text-bg-secondary'"
+                                          th:text="${row.active()} ? 'Active' : 'Inactive'"></span>
+                                </td>
+                                <td class="text-center text-nowrap" th:if="${page.canManage()}">
+                                    <a class="btn btn-outline-primary btn-sm" th:if="${row.editable()}"
+                                       th:href="@{${page.basePath()}(edit=${row.id()})}">Edit</a>
+                                    <a class="btn btn-outline-info btn-sm" th:if="${row.extraLinkLabel() != null}"
+                                       th:href="@{${row.extraLinkUrl()}}" th:text="${row.extraLinkLabel()}">Link</a>
+                                    <form autocomplete="off" class="d-inline" th:if="${page.canToggle()}" method="post"
+                                          th:action="@{${page.basePath() + '/' + row.id() + '/toggle'}}">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                        <button class="btn btn-sm" type="submit"
+                                                th:classappend="${row.active()} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                                th:text="${row.active()} ? 'Deactivate' : 'Activate'">Toggle</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <th:block th:replace="~{payroll/_search :: search}"></th:block>
+    </section>
+</th:block>
+</body>
+</html>
