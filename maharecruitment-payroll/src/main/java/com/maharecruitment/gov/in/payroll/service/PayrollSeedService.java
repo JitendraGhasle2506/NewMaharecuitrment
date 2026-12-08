@@ -291,24 +291,27 @@ public class PayrollSeedService implements ApplicationRunner {
                     + "join mst_menu m on m.menu_id = s.menu_id where upper(m.url) = '/PAYROLL')");
             jdbcTemplate.update("delete from sub_menu_mst where menu_id in (select menu_id from mst_menu where upper(url) = '/PAYROLL')");
         }
+        // Slabs is no longer a menu entry (the page is still reachable from the rules); remove it from databases that have it
+        jdbcTemplate.update("delete from sub_menu_role where sub_menu_id in (select sub_menu_id from sub_menu_mst "
+                + "where upper(url) = '/PAYROLL/MASTERS/SLABS')");
+        jdbcTemplate.update("delete from sub_menu_mst where upper(url) = '/PAYROLL/MASTERS/SLABS'");
         subMenu(0, "Dashboard", "fa-solid fa-chart-line", "/payroll/dashboard", roles);
         subMenu(1, "Components", "fa-solid fa-puzzle-piece", "/payroll/masters/components", roles);
         subMenu(2, "Structures", "fa-solid fa-sitemap", "/payroll/masters/structures", roles);
         subMenu(3, "Structure rules", "fa-solid fa-list-check", "/payroll/masters/rules", roles);
-        subMenu(4, "Slabs", "fa-solid fa-layer-group", "/payroll/masters/slabs", roles);
-        subMenu(5, "Leave types", "fa-solid fa-calendar-minus", "/payroll/masters/leave-types", roles);
-        subMenu(6, "Leave policies", "fa-solid fa-scale-balanced", "/payroll/masters/leave-policies", roles);
-        subMenu(7, "Pay rules", "fa-solid fa-gears", "/payroll/masters/settings", roles);
-        subMenu(8, "Bill groups", "fa-solid fa-users-rectangle", "/payroll/bill-groups", roles);
-        subMenu(9, "Assign components", "fa-solid fa-user-plus", "/payroll/masters/employee-components/assign", roles);
-        subMenu(10, "Component grid", "fa-solid fa-table-cells", "/payroll/masters/employee-components/grid", roles);
-        subMenu(11, "Leave balances", "fa-solid fa-calendar-check", "/payroll/masters/leave-balances", roles);
-        subMenu(12, "Arrears", "fa-solid fa-clock-rotate-left", "/payroll/arrears", roles);
-        subMenu(13, "Payroll runs", "fa-solid fa-money-check-dollar", "/payroll/runs", roles);
-        subMenu(14, "Salary change", "fa-solid fa-arrow-trend-up", "/payroll/salary-change", roles);
-        subMenu(15, "Roles & permissions", "fa-solid fa-user-shield", "/payroll/permissions", List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN"));
-        subMenu(16, "Leave register", "fa-solid fa-table-list", "/payroll/leave-register", roles);
-        subMenu(17, "Audit log", "fa-solid fa-clipboard-list", "/payroll/audit-log", roles);
+        subMenu(4, "Leave types", "fa-solid fa-calendar-minus", "/payroll/masters/leave-types", roles);
+        subMenu(5, "Leave policies", "fa-solid fa-scale-balanced", "/payroll/masters/leave-policies", roles);
+        subMenu(6, "Pay rules", "fa-solid fa-gears", "/payroll/masters/settings", roles);
+        subMenu(7, "Bill groups", "fa-solid fa-users-rectangle", "/payroll/bill-groups", roles);
+        subMenu(8, "Assign components", "fa-solid fa-user-plus", "/payroll/masters/employee-components/assign", roles);
+        subMenu(9, "Component grid", "fa-solid fa-table-cells", "/payroll/masters/employee-components/grid", roles);
+        subMenu(10, "Leave balances", "fa-solid fa-calendar-check", "/payroll/masters/leave-balances", roles);
+        subMenu(11, "Arrears", "fa-solid fa-clock-rotate-left", "/payroll/arrears", roles);
+        subMenu(12, "Payroll runs", "fa-solid fa-money-check-dollar", "/payroll/runs", roles);
+        subMenu(13, "Salary change", "fa-solid fa-arrow-trend-up", "/payroll/salary-change", roles);
+        subMenu(14, "Roles & permissions", "fa-solid fa-user-shield", "/payroll/permissions", List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN"));
+        subMenu(15, "Leave register", "fa-solid fa-table-list", "/payroll/leave-register", roles);
+        subMenu(16, "Audit log", "fa-solid fa-clipboard-list", "/payroll/audit-log", roles);
     }
 
     private void subMenu(int seq, String label, String icon, String url, List<String> roles) {
