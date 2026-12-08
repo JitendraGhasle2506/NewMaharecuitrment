@@ -5,29 +5,96 @@
     <meta charset="UTF-8">
     <title>My payslips</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .ps { --ps-ink: #1b2a3a; --ps-muted: #6b7785; --ps-line: #e8edf2; --ps-brand: #1f4e79; --ps-brand-2: #2f7fb8; --ps-green: #2e9e6b;
+              --ps-shadow: 0 1px 2px rgba(20, 40, 70, .06), 0 8px 24px rgba(20, 40, 70, .08); }
+        .ps-head h2 { margin: 0; font-weight: 700; color: var(--ps-brand); }
+        .ps-pick { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1rem 0; }
+        .ps-pick label { font-weight: 700; color: var(--ps-muted); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+        .ps-pick select { max-width: 17rem; border-radius: 10px; }
+        .ps-feature { position: relative; overflow: hidden; border-radius: 18px; padding: 1.6rem 1.8rem; color: #fff; margin-bottom: 1.4rem;
+            background: linear-gradient(120deg, var(--ps-brand) 0%, var(--ps-brand-2) 100%); box-shadow: var(--ps-shadow); }
+        .ps-feature::before { content: ""; position: absolute; width: 240px; height: 240px; border-radius: 50%; right: -70px; top: -110px; background: rgba(255, 255, 255, .09); }
+        .ps-feature > * { position: relative; }
+        .ps-feature .m { font-size: .85rem; opacity: .85; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+        .ps-feature .net { font-size: 2.3rem; font-weight: 700; line-height: 1.15; margin: .2rem 0 .8rem; }
+        .ps-feature .row-stats { display: flex; flex-wrap: wrap; gap: 1.8rem; margin-bottom: 1rem; }
+        .ps-feature .row-stats .l { font-size: .7rem; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+        .ps-feature .row-stats .v { font-size: 1.1rem; font-weight: 700; }
+        .ps-feature .btn { background: #fff; color: var(--ps-brand); font-weight: 700; border: 0; border-radius: 10px; }
+        .ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
+        .ps-card { background: #fff; border: 2px solid transparent; border-radius: 16px; padding: 1rem 1.1rem; box-shadow: var(--ps-shadow); cursor: pointer;
+            transition: transform .15s, border-color .15s; }
+        .ps-card:hover { transform: translateY(-3px); }
+        .ps-card.on { border-color: var(--ps-brand-2); }
+        .ps-card .m { font-weight: 700; color: var(--ps-ink); }
+        .ps-card .n { font-size: 1.35rem; font-weight: 700; color: var(--ps-green); margin: .2rem 0; }
+        .ps-card .d { font-size: .8rem; color: var(--ps-muted); margin-bottom: .6rem; }
+        .ps-empty { text-align: center; color: var(--ps-muted); padding: 2rem 0; }
+    </style>
 </head>
 
 <body>
 <th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'My payslips', ~{::section})}">
     <section>
-        <div class="card add-emp-card">
-            <div class="header"><h2>My payslips</h2><p class="mb-0 text-muted">Payslips appear here after the month's payroll is locked.</p></div>
+        <div class="card add-emp-card ps">
+            <div class="header ps-head"><h2>My payslips</h2><p class="mb-0 text-muted">Payslips appear here after the month's payroll is locked.</p></div>
             <div class="card-body">
                 <div class="alert alert-warning" th:if="${!employeeFound}">No MAHAIT employee profile is linked to your login.</div>
-                <div class="table-responsive" th:if="${employeeFound}">
-                    <table class="table table-bordered table-hover align-middle w-auto">
-                        <thead class="table-light"><tr><th>Month</th><th class="text-end">Paid days</th><th class="text-end">Net payable</th><th></th></tr></thead>
-                        <tbody>
-                            <tr th:if="${payslips.isEmpty()}"><td colspan="4" class="text-center text-muted">No payslip yet</td></tr>
-                            <tr th:each="p : ${payslips}">
-                                <td th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}">Month</td>
-                                <td class="text-end" th:text="${p.paidDays.stripTrailingZeros().toPlainString()}">0</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')}">0</td>
-                                <td><a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/my-payslips/{id}(id=${p.id})}">View</a></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <div class="ps-empty" th:if="${employeeFound and payslips.isEmpty()}">No payslip yet</div>
+                <th:block th:if="${employeeFound and !payslips.isEmpty()}">
+                    <div class="ps-pick">
+                        <label for="slipMonth">Select month</label>
+                        <select id="slipMonth" class="form-select form-select-sm">
+                            <option th:each="p, st : ${payslips}" th:value="${st.index}"
+                                    th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}"
+                                    th:attr="data-net=${#numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')},data-gross=${#numbers.formatDecimal(p.grossEarned, 1, 'COMMA', 0, 'POINT')},data-ded=${#numbers.formatDecimal(p.totalDeduction, 1, 'COMMA', 0, 'POINT')},data-paid=${p.paidDays.stripTrailingZeros().toPlainString()},data-url=@{/payroll/my-payslips/{id}(id=${p.id})}">Month</option>
+                        </select>
+                    </div>
+                    <div class="ps-feature">
+                        <div class="m" id="fMonth">Month</div>
+                        <div class="net">&#8377; <span id="fNet">0</span> <span class="fs-6 opacity-75">net payable</span></div>
+                        <div class="row-stats">
+                            <div><div class="l">Gross</div><div class="v">&#8377; <span id="fGross">0</span></div></div>
+                            <div><div class="l">Deductions</div><div class="v">&#8377; <span id="fDed">0</span></div></div>
+                            <div><div class="l">Paid days</div><div class="v" id="fPaid">0</div></div>
+                        </div>
+                        <a class="btn" id="fView" href="#"><i class="fa-solid fa-file-invoice"></i> View payslip</a>
+                    </div>
+                    <div class="ps-grid">
+                        <div class="ps-card" th:each="p, st : ${payslips}" th:attr="data-index=${st.index}">
+                            <div class="m" th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}">Month</div>
+                            <div class="n" th:text="${'&#8377; ' + #numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')}">0</div>
+                            <div class="d" th:text="${p.paidDays.stripTrailingZeros().toPlainString() + ' paid days'}">0 paid days</div>
+                            <a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/my-payslips/{id}(id=${p.id})}">View</a>
+                        </div>
+                    </div>
+                    <script>
+                        (function () {
+                            var select = document.getElementById('slipMonth');
+                            var cards = document.querySelectorAll('.ps-card');
+                            function show() {
+                                var o = select.options[select.selectedIndex];
+                                document.getElementById('fMonth').textContent = o.textContent;
+                                document.getElementById('fNet').textContent = o.getAttribute('data-net');
+                                document.getElementById('fGross').textContent = o.getAttribute('data-gross');
+                                document.getElementById('fDed').textContent = o.getAttribute('data-ded');
+                                document.getElementById('fPaid').textContent = o.getAttribute('data-paid');
+                                document.getElementById('fView').setAttribute('href', o.getAttribute('data-url'));
+                                cards.forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-index') === select.value); });
+                            }
+                            select.addEventListener('change', show);
+                            cards.forEach(function (c) {
+                                c.addEventListener('click', function (e) {
+                                    if (e.target.closest('a')) { return; }
+                                    select.value = c.getAttribute('data-index');
+                                    show();
+                                });
+                            });
+                            show();
+                        })();
+                    </script>
+                </th:block>
             </div>
         </div>
     </section>
