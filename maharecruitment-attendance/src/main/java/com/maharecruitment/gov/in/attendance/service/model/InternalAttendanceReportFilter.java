@@ -5,6 +5,7 @@ import lombok.Data;
 @Data
 public class InternalAttendanceReportFilter {
 
+    private boolean mahaitOnly;
     private Long agencyId;
     private Long departmentRegistrationId;
     private Long subDepartmentId;

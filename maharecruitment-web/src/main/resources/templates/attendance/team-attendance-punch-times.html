@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Team In and Out Times</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/team-attendance.css(v='20261203-2')}">
+</head>
+<body class="team-attendance-page">
+<th:block th:replace="~{header/header :: var-sidebar-header('Team Attendance', 'In and Out Times', ~{::section})}">
+    <section class="team-attendance-shell punch-times-shell">
+        <header class="team-attendance-hero">
+            <div>
+                <span class="page-eyebrow">Daily punch details</span>
+                <h1>Team In and Out Times</h1>
+                <p th:text="${#temporals.format(selectedDate, 'EEEE, dd MMMM yyyy')}">Wednesday, 02 December 2026</p>
+                <a class="btn btn-light btn-sm mt-2 punch-back"
+                   th:href="@{/reporting-manager/attendance(month=${selectedDate.monthValue},year=${selectedDate.year})}">
+                    <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back to Team Attendance
+                </a>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <form autocomplete="off" class="period-filter" method="get" th:action="@{/reporting-manager/attendance/punch-times}">
+                    <label for="punchMonth">Attendance period</label>
+                    <div class="period-controls">
+                        <select id="punchMonth" name="month" class="form-select" aria-label="Month">
+                            <option th:each="entry : ${monthNames}" th:value="${entry.key}"
+                                    th:text="${entry.value}" th:selected="${entry.key == selectedMonth}"></option>
+                        </select>
+                        <select name="year" class="form-select" aria-label="Year">
+                            <option th:each="year : ${yearsList}" th:value="${year}"
+                                    th:text="${year}" th:selected="${year == selectedYear}"></option>
+                        </select>
+                        <button type="submit" class="period-submit">Apply</button>
+                    </div>
+                </form>
+                <form autocomplete="off" class="period-filter" method="get" th:action="@{/reporting-manager/attendance/punch-times}">
+                    <label for="attendanceDate">Attendance date</label>
+                    <div class="d-flex gap-2">
+                        <input class="form-control" id="attendanceDate" type="date" name="date"
+                               th:value="${selectedDate}" th:max="${today}" min="2020-01-01" required>
+                        <button type="submit" class="period-submit">Apply</button>
+                    </div>
+                </form>
+            </div>
+        </header>
+
+        <div class="empty-team" th:if="${#lists.isEmpty(teamMembers)}">
+            <h2>No team members to display</h2>
+        </div>
+        <div class="team-table-wrap" th:unless="${#lists.isEmpty(teamMembers)}">
+            <div class="punch-table-head">
+                <strong>Team members</strong>
+                <span class="punch-count"><i class="fa-solid fa-users" aria-hidden="true"></i>
+                    <span th:text="${#lists.size(teamMembers)}">0</span></span>
+            </div>
+            <div class="punch-scroll">
+                <table class="team-table punch-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Employee</th>
+                            <th scope="col">Designation</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">In Time</th>
+                            <th scope="col">Out Time</th>
+                            <th scope="col">Monthly Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="member : ${teamMembers}">
+                            <th scope="row" data-label="Employee">
+                                <span class="punch-person">
+                                    <span class="punch-avatar" th:text="${member.initials}">AP</span>
+                                    <span>
+                                        <span class="punch-name" th:text="${member.employeeName}"></span>
+                                        <small class="d-block text-muted" th:text="${member.employeeCode}"></small>
+                                    </span>
+                                </span>
+                            </th>
+                            <td data-label="Designation" th:text="${member.designation}"></td>
+                            <td data-label="Status">
+                                <span class="status-pill"
+                                      th:classappend="${' status-' + #strings.toLowerCase(member.latestStatus)}"
+                                      th:text="${#strings.replace(member.latestStatus, '_', ' ')}"></span>
+                            </td>
+                            <td data-label="In Time" class="punch-clock" th:text="${member.latestInTime}"></td>
+                            <td data-label="Out Time" class="punch-clock" th:text="${member.latestOutTime}"></td>
+                            <td data-label="Monthly Attendance">
+                                <a class="btn btn-sm btn-outline-primary punch-view-btn"
+                                   th:href="@{/reporting-manager/attendance/view#dailyLogTitle(empId=${member.employeeId},month=${selectedDate.monthValue},year=${selectedDate.year})}"
+                                   th:aria-label="${'View monthly punches for ' + member.employeeName}">
+                                    View Month
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

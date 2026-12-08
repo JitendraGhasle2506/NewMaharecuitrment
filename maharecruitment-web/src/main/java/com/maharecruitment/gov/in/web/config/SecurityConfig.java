@@ -270,6 +270,7 @@ public class SecurityConfig {
                 .requestMatchers("/hr/department/payment/**")
                     .hasAnyAuthority("ROLE_HR", "ROLE_AUDITOR")
 
+                .requestMatchers("/mahait-admin/**").hasAuthority("ROLE_MAHAIT_ADMIN")
                 .requestMatchers("/hr/**", "/employees/**").hasAuthority("ROLE_HR")
                 .requestMatchers("/agency/**").hasAuthority("ROLE_AGENCY")
                 .requestMatchers("/user/**").hasAuthority("ROLE_USER")
@@ -308,6 +309,8 @@ public class SecurityConfig {
                                  "/hrms/**", "/payroll/**")
                     .hasAuthority("ROLE_ADMIN")
 
+                .requestMatchers("/master/agencies/*/users", "/master/agencies/*/users/**")
+                    .hasAnyAuthority("ROLE_ADMIN", "ROLE_HR")
                 .anyRequest().authenticated()
             )
 

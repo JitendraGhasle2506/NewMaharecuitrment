@@ -25,6 +25,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
             "ROLE_AUDITOR",
             "ROLE_CFO",
             "ROLE_COO",
+            "ROLE_MAHAIT_ADMIN",
             "ROLE_CTO",
             "ROLE_DEPARTMENT",
             "ROLE_EMPLOYEE",

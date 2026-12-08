@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Add MahaIT Employee</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Home', 'Add MahaIT Employee', ~{::section})}">
+    <section class="container-fluid py-4" aria-labelledby="onboarding-title">
+        <div class="card">
+            <div class="card-body">
+                <h1 id="onboarding-title" class="h4">Add MahaIT Employee</h1>
+                <p>Saving creates an active employee record and an employee login.</p>
+                <form method="post" th:action="@{/mahait-admin/employees/new}" th:object="${onboardingForm}"
+                      data-encrypt-sensitive="true" data-sensitive-purpose="MAHAIT_EMPLOYEE_ONBOARDING"
+                      th:attr="data-sensitive-key-url=@{/security/credential-encryption/public-key}">
+                    <div class="alert alert-danger d-none" data-sensitive-encryption-status role="alert"></div>
+                    <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                        <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+                    </div>
+                    <h2 class="h5 mt-4">Personal details</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="fullName">Full name</label>
+                            <input class="form-control" type="text" th:field="*{fullName}" required maxlength="150">
+                            <div class="text-danger small" th:errors="*{fullName}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="email">Email</label>
+                            <input class="form-control" type="email" th:field="*{email}" required maxlength="255">
+                            <div class="text-danger small" th:errors="*{email}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="mobile">Mobile number</label>
+                            <input class="form-control" type="tel" th:field="*{mobile}" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10">
+                            <div class="text-danger small" th:errors="*{mobile}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="dateOfBirth">Date of birth</label>
+                            <input class="form-control" type="date" th:field="*{dateOfBirth}" required>
+                            <div class="text-danger small" th:errors="*{dateOfBirth}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="gender">Gender</label>
+                            <select class="form-select" th:field="*{gender}" required>
+                                <option value="">Select gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <div class="text-danger small" th:errors="*{gender}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="bloodGroup">Blood group</label>
+                            <select class="form-select" th:field="*{bloodGroup}" required>
+                                <option value="">Select blood group</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                            <div class="text-danger small" th:errors="*{bloodGroup}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="address">Residential address</label>
+                            <textarea class="form-control" th:field="*{address}" rows="3" maxlength="1000" required></textarea>
+                            <div class="text-danger small" th:errors="*{address}"></div>
+                        </div>
+                    </div>
+                    <h2 class="h5 mt-4">Emergency contact</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="emergencyContactName">Contact name</label>
+                            <input class="form-control" type="text" th:field="*{emergencyContactName}" required maxlength="100">
+                            <div class="text-danger small" th:errors="*{emergencyContactName}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="emergencyContactRelation">Relationship</label>
+                            <input class="form-control" type="text" th:field="*{emergencyContactRelation}" required maxlength="50">
+                            <div class="text-danger small" th:errors="*{emergencyContactRelation}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="emergencyContactMobile">Contact mobile number</label>
+                            <input class="form-control" type="tel" th:field="*{emergencyContactMobile}" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10">
+                            <div class="text-danger small" th:errors="*{emergencyContactMobile}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="emergencyContactAltMobile">Alternate mobile number (optional)</label>
+                            <input class="form-control" type="tel" th:field="*{emergencyContactAltMobile}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10">
+                            <div class="text-danger small" th:errors="*{emergencyContactAltMobile}"></div>
+                        </div>
+                    </div>
+                    <h2 class="h5 mt-4">Identity details</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="aadhaar">Aadhaar number</label>
+                            <input class="form-control" id="aadhaar" type="text" required autocomplete="off"
+                                   inputmode="numeric" pattern="[0-9]{12}" maxlength="12"
+                                   data-sensitive-field="aadhaar" data-sensitive-encrypted-name="aadhaarEncrypted">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="pan">PAN</label>
+                            <input class="form-control text-uppercase" id="pan" type="text" required autocomplete="off"
+                                   pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" maxlength="10" placeholder="ABCDE1234F"
+                                   data-sensitive-field="pan" data-sensitive-encrypted-name="panEncrypted">
+                        </div>
+                    </div>
+                    <h2 class="h5 mt-4">Joining details</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="employeeCode">Employee code (optional)</label>
+                            <input class="form-control" type="text" th:field="*{employeeCode}" maxlength="50" placeholder="Generated if left blank">
+                            <div class="text-danger small" th:errors="*{employeeCode}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="joiningDate">Joining date</label>
+                            <input class="form-control" type="date" th:field="*{joiningDate}" required>
+                            <div class="text-danger small" th:errors="*{joiningDate}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="onboardingDate">MahaIT onboarding date</label>
+                            <input class="form-control" type="date" th:field="*{onboardingDate}" required>
+                            <div class="text-danger small" th:errors="*{onboardingDate}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="designationId">MahaIT On Roll designation</label>
+                            <select class="form-select" th:field="*{designationId}" required>
+                                <option value="">Select designation</option>
+                                <option th:each="designation : ${designations}" th:value="${designation.designationId}"
+                                        th:text="${designation.designationName}"></option>
+                            </select>
+                            <div class="text-danger small" th:errors="*{designationId}"></div>
+                        </div>
+                    </div>
+                    <h2 class="h5 mt-4">Previous designation (optional)</h2>
+                    <p class="text-body-secondary">Enter the designation held in a year before the employee's joining year.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="previousDesignationYear">Year</label>
+                            <input class="form-control" type="number" th:field="*{previousDesignationYear}" min="1900" step="1">
+                            <div class="text-danger small" th:errors="*{previousDesignationYear}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="previousDesignation">Designation held</label>
+                            <input class="form-control" type="text" th:field="*{previousDesignation}" maxlength="200">
+                            <div class="text-danger small" th:errors="*{previousDesignation}"></div>
+                        </div>
+                    </div>
+                    <h2 class="h5 mt-4">Project and reporting</h2>
+                    <p class="text-body-secondary">Select an internal project to assign reporting. Leave the manager blank to have the employee report directly to the selected authority.</p>
+                    <p class="text-body-secondary" th:if="${#lists.isEmpty(projects)}">No active internal projects with a department or subdepartment are available.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="projectId">Project (optional)</label>
+                            <select class="form-select" th:field="*{projectId}">
+                                <option value="">Select project</option>
+                                <option th:each="project : ${projects}" th:value="${project.projectId}"
+                                        th:text="${project.displayName()}"></option>
+                            </select>
+                            <div class="text-danger small" th:errors="*{projectId}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="reportingAuthorityId">Reporting authority (optional)</label>
+                            <select class="form-select" th:field="*{reportingAuthorityId}">
+                                <option value="">Select reporting authority</option>
+                                <option th:each="authority : ${authorities}" th:value="${authority.id}"
+                                        th:text="|${authority.name} (${authority.authorityType})|"></option>
+                            </select>
+                            <div class="text-danger small" th:errors="*{reportingAuthorityId}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="reportingManager">Reporting manager (optional)</label>
+                            <select class="form-select" th:field="*{reportingManager}">
+                                <option value="">Select reporting manager</option>
+                                <optgroup th:each="group : ${managerGroups}" th:unless="${#lists.isEmpty(group.options)}"
+                                          th:label="${group.label}">
+                                    <option th:each="manager : ${group.options}" th:value="|${group.type}:${manager.id}|"
+                                            th:text="${manager.name}"></option>
+                                </optgroup>
+                            </select>
+                            <div class="text-danger small" th:errors="*{reportingManager}"></div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Onboard Employee</button>
+                        <a th:href="@{/mahait-admin/dashboard}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</th:block>
+<script th:src="@{/js/sensitive-data-encryption.js}"></script>
+</body>
+</html>

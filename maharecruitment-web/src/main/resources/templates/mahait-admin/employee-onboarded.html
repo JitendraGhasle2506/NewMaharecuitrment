@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>MahaIT Employee Onboarded</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Home', 'MahaIT Employee Onboarded', ~{::section})}">
+    <section class="container-fluid py-4" aria-labelledby="onboarded-title">
+        <div class="card">
+            <div class="card-body">
+                <h1 id="onboarded-title" class="h4">Employee onboarded</h1>
+                <dl>
+                    <dt>Employee name</dt>
+                    <dd th:text="${newEmployee.fullName}"></dd>
+                    <dt>Employee code</dt>
+                    <dd th:text="${newEmployee.employeeCode}"></dd>
+                    <th:block th:if="${onboardingForm.previousDesignationYear != null}">
+                        <dt>Previous designation</dt>
+                        <dd th:text="|${onboardingForm.previousDesignation.trim()} (${onboardingForm.previousDesignationYear})|"></dd>
+                    </th:block>
+                    <dt>Login email</dt>
+                    <dd th:text="${newEmployee.username}"></dd>
+                    <dt>Temporary password</dt>
+                    <dd><code th:text="${newEmployee.temporaryPassword}"></code></dd>
+                </dl>
+                <p>The employee must change this password at first sign-in.</p>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/mahait-admin/employees/new}" class="btn btn-primary">Add Another Employee</a>
+                    <a th:href="@{/mahait-admin/dashboard}" class="btn btn-outline-secondary">Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

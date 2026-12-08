@@ -124,9 +124,10 @@ public class InternalEmployeeAttendanceReportServiceImpl implements InternalEmpl
                 .collect(Collectors.toSet());
 
         log.debug(
-                "Building internal attendance report. month={}, year={}, agencyId={}, departmentRegistrationId={}, subDepartmentId={}, projectId={}, employeeStatus={}, searchText={}",
+                "Building internal attendance report. month={}, year={}, mahaitOnly={}, agencyId={}, departmentRegistrationId={}, subDepartmentId={}, projectId={}, employeeStatus={}, searchText={}",
                 normalizedFilter.getMonth(),
                 normalizedFilter.getYear(),
+                normalizedFilter.isMahaitOnly(),
                 normalizedFilter.getAgencyId(),
                 normalizedFilter.getDepartmentRegistrationId(),
                 normalizedFilter.getSubDepartmentId(),
@@ -135,6 +136,7 @@ public class InternalEmployeeAttendanceReportServiceImpl implements InternalEmpl
                 normalizedFilter.getSearchText());
 
         List<EmployeeEntity> employees = employeeRepository.findDetailedInternalEmployeesForAttendanceReport(
+                normalizedFilter.isMahaitOnly(),
                 normalizedFilter.getAgencyId(),
                 normalizedFilter.getDepartmentRegistrationId(),
                 normalizedFilter.getSubDepartmentId(),
@@ -279,6 +281,7 @@ public class InternalEmployeeAttendanceReportServiceImpl implements InternalEmpl
     private InternalAttendanceReportFilter normalizeFilter(InternalAttendanceReportFilter filter) {
         LocalDate today = LocalDate.now(clock);
         InternalAttendanceReportFilter normalizedFilter = new InternalAttendanceReportFilter();
+        normalizedFilter.setMahaitOnly(filter != null && filter.isMahaitOnly());
         normalizedFilter.setAgencyId(normalizeEntityId(filter != null ? filter.getAgencyId() : null));
         normalizedFilter.setDepartmentRegistrationId(filter != null ? filter.getDepartmentRegistrationId() : null);
         normalizedFilter.setSubDepartmentId(filter != null ? filter.getSubDepartmentId() : null);

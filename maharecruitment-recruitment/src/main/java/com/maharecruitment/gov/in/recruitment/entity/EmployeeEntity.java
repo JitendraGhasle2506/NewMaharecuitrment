@@ -142,6 +142,12 @@ public class EmployeeEntity extends RecruitmentAuditable {
     @Column(name = "level_code", length = 50)
     private String levelCode;
 
+    @Column(name = "previous_designation_year")
+    private Integer previousDesignationYear;
+
+    @Column(name = "previous_designation", length = 200)
+    private String previousDesignation;
+
     @Column(name = "status", nullable = false, length = 20)
     private String status = "ACTIVE";
 }

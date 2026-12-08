@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.IntStream;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -58,6 +59,33 @@ public class TeamAttendanceController {
         model.addAttribute("teamMembers", overview.members());
         populatePeriodModel(model, period);
         return "attendance/team-attendance-list";
+    }
+
+    @GetMapping("/punch-times")
+    public String listPunchTimes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            Model model,
+            HttpSession session) {
+        SessionUserDTO sessionUser = requireSessionUser(session);
+        LocalDate today = LocalDate.now();
+        if (date != null && (date.isAfter(today) || date.getYear() < EARLIEST_ATTENDANCE_YEAR)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid attendance date.");
+        }
+
+        YearMonth period = date == null ? resolvePeriod(month, year) : YearMonth.from(date);
+        populatePeriodModel(model, period);
+        model.addAttribute("today", today);
+        if (date == null) {
+            TeamAttendanceOverview overview = teamAttendanceService.getOverview(sessionUser.id(), period);
+            model.addAttribute("selectedDate", overview.statusDate());
+            model.addAttribute("teamMembers", overview.members());
+        } else {
+            model.addAttribute("selectedDate", date);
+            model.addAttribute("teamMembers", teamAttendanceService.getDailyAttendance(sessionUser.id(), date));
+        }
+        return "attendance/team-attendance-punch-times";
     }
 
     @GetMapping("/view")
