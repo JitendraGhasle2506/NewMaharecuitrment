@@ -312,6 +312,10 @@ public class PayrollSeedService implements ApplicationRunner {
         subMenu(14, "Roles & permissions", "fa-solid fa-user-shield", "/payroll/permissions", List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN"));
         subMenu(15, "Leave register", "fa-solid fa-table-list", "/payroll/leave-register", roles);
         subMenu(16, "Audit log", "fa-solid fa-clipboard-list", "/payroll/audit-log", roles);
+        subMenu(17, "Bank master", "fa-solid fa-building-columns", "/payroll/masters/banks", roles);
+        subMenu(18, "Bank branches", "fa-solid fa-location-dot", "/payroll/masters/bank-branches", roles);
+        subMenu(19, "Employee bank accounts", "fa-solid fa-money-check", "/payroll/masters/employee-bank-accounts", roles);
+        subMenu(20, "Bank advice (CSV)", "fa-solid fa-file-csv", "/payroll/bank-advice", roles);
     }
 
     private void subMenu(int seq, String label, String icon, String url, List<String> roles) {
