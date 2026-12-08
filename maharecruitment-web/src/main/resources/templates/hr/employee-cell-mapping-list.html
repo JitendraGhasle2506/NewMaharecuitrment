@@ -119,7 +119,7 @@
                         </div>
 
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                        <table class="table table-hover align-middle mb-0 employee-cell-table">
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-4 employee-cell-selection-col">
@@ -136,14 +136,14 @@
                             </thead>
                             <tbody>
                                 <tr th:each="employee : ${employees}">
-                                    <td class="ps-4">
+                                    <td class="ps-4 employee-cell-check-td" data-label="Select">
                                         <input autocomplete="off" type="checkbox" class="form-check-input employee-cell-row-check"
                                             name="employeeIds"
                                             th:value="${employee.employeeId}"
                                             th:checked="${#lists.contains(bulkMappingForm.employeeIds, employee.employeeId)}"
                                             th:attr="aria-label=${'Select ' + employee.fullName}">
                                     </td>
-                                    <td>
+                                    <td data-label="Employee">
                                         <div class="employee-location-person">
                                             <div class="employee-location-avatar"
                                                 th:text="${#strings.isEmpty(employee.fullName) ? 'E' : #strings.substring(employee.fullName, 0, 1)}">
@@ -161,14 +161,14 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Project">
                                         <div class="employee-location-strong-text" th:text="${employee.projectName}">Project</div>
                                     </td>
-                                    <td>
+                                    <td data-label="Designation">
                                         <div class="employee-location-strong-text" th:text="${employee.designation}">Designation</div>
                                         <small class="text-muted" th:text="${employee.department}">Department</small>
                                     </td>
-                                    <td>
+                                    <td data-label="Cell Status">
                                         <div th:if="${employee.mappedCell != null}" class="employee-cell-chip-wrap">
                                             <span class="employee-location-chip" th:title="${employee.mappedCell.displayName}">
                                                 <i class="fa-solid fa-table-cells"></i>
@@ -181,7 +181,7 @@
                                             <i class="fa-regular fa-circle"></i> Not mapped
                                         </span>
                                     </td>
-                                    <td>
+                                    <td data-label="Type">
                                         <span th:if="${employee.recruitmentType == 'INTERNAL'}"
                                             class="badge bg-info">Internal</span>
                                         <span th:if="${employee.recruitmentType == 'EXTERNAL'}"
@@ -191,7 +191,7 @@
                                         <span th:if="${employee.recruitmentType == null}"
                                             class="badge bg-light text-dark">-</span>
                                     </td>
-                                    <td class="text-end pe-4">
+                                    <td class="text-end pe-4 employee-cell-action-td" data-label="Action">
                                         <a class="btn btn-outline-primary btn-sm"
                                             th:href="@{/hr/employee-cell-mappings/{employeeId}(employeeId=${employee.employeeId},type=${currentType},search=${searchTerm},page=${employeePage.number},size=${employeePage.size})}">
                                             <i class="fa-solid fa-table-cells me-1"></i> Manage
