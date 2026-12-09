@@ -135,9 +135,10 @@ public class BankAdviceController {
             Authentication authentication) {
         check(authentication);
         Advice advice = build(year, month);
-        StringBuilder csv = new StringBuilder("Employee Name,Bank Account Number,IFSC Code,Net Salary\r\n");
+        StringBuilder csv = new StringBuilder("Sr No,Employee Name,Bank Account Number,IFSC Code,Net Salary\r\n");
+        int srNo = 0;
         for (AdviceRow r : advice.rows()) {
-            csv.append(cell(r.name())).append(',').append(cell(r.account())).append(',').append(cell(r.ifsc())).append(',')
+            csv.append(++srNo).append(',').append(cell(r.name())).append(',').append(textCell(r.account())).append(',').append(cell(r.ifsc())).append(',')
                     .append(r.net().toPlainString()).append("\r\n");
         }
         // a BOM so Excel opens names correctly
@@ -145,6 +146,15 @@ public class BankAdviceController {
         String file = "bank-advice-" + year + "-" + String.format("%02d", month) + ".csv";
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file + "\"")
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8)).body(body);
+    }
+
+    /** Forces Excel to keep long numbers (bank accounts) as text instead of 8.35E+12. */
+    private static String textCell(String value) {
+        String v = value == null ? "" : value.trim();
+        if (v.isEmpty()) {
+            return "\"\"";
+        }
+        return "\"=\"\"" + v.replace("\"", "\"\"\"\"") + "\"\"\"";
     }
 
     private static String cell(String value) {
