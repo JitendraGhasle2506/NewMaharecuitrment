@@ -6,31 +6,96 @@
     <title>My payslips</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <style>
-        .ps { --ps-ink: #1b2a3a; --ps-muted: #6b7785; --ps-line: #e8edf2; --ps-brand: #1f4e79; --ps-brand-2: #2f7fb8; --ps-green: #2e9e6b;
-              --ps-shadow: 0 1px 2px rgba(20, 40, 70, .06), 0 8px 24px rgba(20, 40, 70, .08); }
-        .ps-head h2 { margin: 0; font-weight: 700; color: var(--ps-brand); }
-        .ps-pick { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1rem 0; }
-        .ps-pick label { font-weight: 700; color: var(--ps-muted); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
-        .ps-pick select { max-width: 17rem; border-radius: 10px; }
-        .ps-feature { position: relative; overflow: hidden; border-radius: 18px; padding: 1.6rem 1.8rem; color: #fff; margin-bottom: 1.4rem;
-            background: linear-gradient(120deg, var(--ps-brand) 0%, var(--ps-brand-2) 100%); box-shadow: var(--ps-shadow); }
-        .ps-feature::before { content: ""; position: absolute; width: 240px; height: 240px; border-radius: 50%; right: -70px; top: -110px; background: rgba(255, 255, 255, .09); }
-        .ps-feature > * { position: relative; }
-        .ps-feature .m { font-size: .85rem; opacity: .85; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
-        .ps-feature .net { font-size: 2.3rem; font-weight: 700; line-height: 1.15; margin: .2rem 0 .8rem; }
-        .ps-feature .row-stats { display: flex; flex-wrap: wrap; gap: 1.8rem; margin-bottom: 1rem; }
-        .ps-feature .row-stats .l { font-size: .7rem; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
-        .ps-feature .row-stats .v { font-size: 1.1rem; font-weight: 700; }
-        .ps-feature .btn { background: #fff; color: var(--ps-brand); font-weight: 700; border: 0; border-radius: 10px; }
-        .ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
-        .ps-card { background: #fff; border: 2px solid transparent; border-radius: 16px; padding: 1rem 1.1rem; box-shadow: var(--ps-shadow); cursor: pointer;
-            transition: transform .15s, border-color .15s; }
-        .ps-card:hover { transform: translateY(-3px); }
-        .ps-card.on { border-color: var(--ps-brand-2); }
-        .ps-card .m { font-weight: 700; color: var(--ps-ink); }
-        .ps-card .n { font-size: 1.35rem; font-weight: 700; color: var(--ps-green); margin: .2rem 0; }
-        .ps-card .d { font-size: .8rem; color: var(--ps-muted); margin-bottom: .6rem; }
-        .ps-empty { text-align: center; color: var(--ps-muted); padding: 2rem 0; }
+        .ps { --ink: #14263a; --muted: #6b7a8c; --line: #e6ebf1; --brand: #16406b; --brand-2: #2b79b5; --accent: #14b8a6; --green: #1f9d6a; --red: #d9534f;
+              --soft: #f4f7fb; --shadow: 0 1px 2px rgba(16, 38, 66, .05), 0 10px 30px rgba(16, 38, 66, .08); }
+        .ps-head h2 { margin: 0; font-weight: 700; color: var(--brand); }
+
+        /* toolbar */
+        .ps-bar-top { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; justify-content: space-between; margin: 1rem 0 1.2rem; }
+        .ps-pick { display: flex; flex-wrap: wrap; gap: 1rem; }
+        .ps-pick .f { display: flex; flex-direction: column; gap: .25rem; }
+        .ps-pick label { font-weight: 700; color: var(--muted); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+        .ps-pick select { min-width: 11rem; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16, 38, 66, .04); }
+
+        /* featured banner */
+        .ps-feature { position: relative; overflow: hidden; border-radius: 20px; padding: 1.8rem 2rem; color: #fff; margin-bottom: 1.2rem; box-shadow: var(--shadow);
+            background: radial-gradient(circle at 90% 0%, rgba(20, 184, 166, .35), transparent 45%), linear-gradient(120deg, #0f2f52 0%, var(--brand) 45%, var(--brand-2) 100%); }
+        .ps-feature::before { content: ""; position: absolute; width: 280px; height: 280px; border-radius: 50%; right: -90px; top: -130px; background: rgba(255, 255, 255, .08); }
+        .ps-feature::after { content: ""; position: absolute; width: 160px; height: 160px; border-radius: 50%; right: 120px; bottom: -90px; background: rgba(255, 255, 255, .05); }
+        .ps-feature > * { position: relative; z-index: 1; }
+        .ps-feature .top { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; align-items: flex-end; }
+        .ps-feature .m { font-size: .8rem; opacity: .85; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+        .ps-feature .net { font-size: 2.6rem; font-weight: 800; line-height: 1.1; margin: .3rem 0 0; letter-spacing: -.01em; }
+        .ps-feature .net small { font-size: .95rem; font-weight: 600; opacity: .8; letter-spacing: 0; }
+        .ps-feature .stats { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.2rem; }
+        .ps-feature .stat { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); border-radius: 12px; padding: .55rem 1rem; min-width: 8.5rem;
+            backdrop-filter: blur(4px); }
+        .ps-feature .stat .l { font-size: .66rem; opacity: .8; text-transform: uppercase; letter-spacing: .08em; }
+        .ps-feature .stat .v { font-size: 1.12rem; font-weight: 700; }
+        .ps-feature .btn { background: #fff; color: var(--brand); font-weight: 700; border: 0; border-radius: 12px; padding: .65rem 1.3rem; box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+            transition: transform .15s; }
+        .ps-feature .btn:hover { transform: translateY(-2px); }
+
+        /* year summary */
+        .ps-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem; margin-bottom: 1.2rem; }
+        @media (max-width: 992px) { .ps-kpis { grid-template-columns: repeat(2, 1fr); } }
+        .ps-kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .85rem 1.1rem; box-shadow: var(--shadow); border-left: 4px solid var(--brand-2); }
+        .ps-kpi:nth-child(2) { border-left-color: var(--green); }
+        .ps-kpi:nth-child(3) { border-left-color: var(--accent); }
+        .ps-kpi:nth-child(4) { border-left-color: var(--red); }
+        .ps-kpi .l { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+        .ps-kpi .v { font-size: 1.3rem; font-weight: 800; color: var(--ink); }
+        .ps-kpi .s { font-size: .74rem; color: var(--muted); }
+
+        /* chart */
+        .ps-chart { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 1.1rem 1.3rem .7rem; margin-bottom: 1.2rem; }
+        .ps-chart h6 { margin: 0 0 .3rem; font-weight: 700; color: var(--ink); }
+        .ps-chart .sub { font-weight: 500; color: var(--muted); font-size: .8rem; }
+        .ps-chart svg { width: 100%; height: 210px; display: block; overflow: visible; }
+        .ps-bar { cursor: pointer; fill: url(#barIdle); transition: filter .15s; }
+        .ps-bar:hover { filter: brightness(.92); }
+        .ps-bar.on { fill: url(#barOn); }
+        .ps-bar.na { fill: #edf1f6; cursor: default; filter: none; }
+        .ps-grid-line { stroke: #edf1f6; stroke-dasharray: 3 4; }
+        .ps-axis { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+        .ps-axis.y { text-anchor: end; }
+        .ps-val { font-size: 10.5px; fill: var(--ink); text-anchor: middle; font-weight: 700; }
+
+        /* month cards */
+        .ps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        @media (max-width: 992px) { .ps-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 520px) { .ps-grid { grid-template-columns: 1fr; } }
+        .ps-card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: .95rem 1.1rem; box-shadow: var(--shadow); cursor: pointer;
+            transition: transform .18s, box-shadow .18s, border-color .18s; }
+        .ps-card:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(16, 38, 66, .16); border-color: #cfe0ef; z-index: 5; }
+        .ps-card.on { border-color: var(--brand-2); box-shadow: 0 0 0 2px rgba(43, 121, 181, .25), var(--shadow); }
+        .ps-card.on::after { content: "\f00c"; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; right: .8rem; top: .8rem; width: 22px; height: 22px; line-height: 22px;
+            text-align: center; font-size: .65rem; color: #fff; background: var(--brand-2); border-radius: 50%; }
+        .ps-card .m { font-weight: 700; color: var(--ink); }
+        .ps-card .n { font-size: 1.3rem; font-weight: 800; color: var(--green); margin: .2rem 0 .1rem; }
+        .ps-card .d { font-size: .76rem; color: var(--muted); }
+        .ps-card.na { background: var(--soft); box-shadow: none; cursor: default; border-style: dashed; }
+        .ps-card.na:hover { transform: none; box-shadow: none; border-color: var(--line); }
+        .ps-card.na .n { color: var(--muted); font-size: .95rem; font-weight: 600; }
+        .ps-card.na .m { color: var(--muted); }
+        /* hover details */
+        .ps-pop { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 6px); width: 220px; background: #0f2f52; color: #fff; border-radius: 12px; padding: .8rem .95rem;
+            font-size: .78rem; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, transform .15s; box-shadow: 0 12px 28px rgba(8, 24, 44, .35); }
+        .ps-pop::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: #0f2f52; }
+        .ps-card:hover .ps-pop { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+        .ps-pop .t { font-weight: 700; margin-bottom: .45rem; letter-spacing: .02em; }
+        .ps-pop .r { display: flex; justify-content: space-between; padding: .12rem 0; }
+        .ps-pop .r span:first-child { opacity: .75; }
+        .ps-pop .r.sum { border-top: 1px solid rgba(255, 255, 255, .2); margin-top: .35rem; padding-top: .4rem; font-weight: 700; }
+        .ps-pop .hint { margin-top: .45rem; font-size: .68rem; opacity: .65; }
+        .ps-grid .ps-card:nth-child(4n+1) .ps-pop { left: 0; transform: translate(0, 6px); }
+        .ps-grid .ps-card:nth-child(4n+1):hover .ps-pop { transform: translate(0, 0); }
+        .ps-grid .ps-card:nth-child(4n+1) .ps-pop::after { left: 28px; }
+        .ps-grid .ps-card:nth-child(4n) .ps-pop { left: auto; right: 0; transform: translate(0, 6px); }
+        .ps-grid .ps-card:nth-child(4n):hover .ps-pop { transform: translate(0, 0); }
+        .ps-grid .ps-card:nth-child(4n) .ps-pop::after { left: auto; right: 28px; margin-left: 0; }
+        .ps-card.na .ps-pop { display: none; }
+        .ps-empty { text-align: center; color: var(--muted); padding: 2.5rem 0; }
     </style>
 </head>
 
@@ -43,37 +108,101 @@
                 <div class="alert alert-warning" th:if="${!employeeFound}">No MAHAIT employee profile is linked to your login.</div>
                 <div class="ps-empty" th:if="${employeeFound and payslips.isEmpty()}">No payslip yet</div>
                 <th:block th:if="${employeeFound and !payslips.isEmpty()}">
-                    <div class="ps-pick">
-                        <label for="slipMonth">Select month</label>
-                        <select id="slipMonth" class="form-select form-select-sm">
-                            <option th:each="p, st : ${payslips}" th:value="${st.index}"
-                                    th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}"
-                                    th:attr="data-net=${#numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')},data-gross=${#numbers.formatDecimal(p.grossEarned, 1, 'COMMA', 0, 'POINT')},data-ded=${#numbers.formatDecimal(p.totalDeduction, 1, 'COMMA', 0, 'POINT')},data-paid=${p.paidDays.stripTrailingZeros().toPlainString()},data-url=@{/payroll/my-payslips/{id}(id=${p.id})}">Month</option>
-                        </select>
+                    <div class="ps-bar-top">
+                        <div class="ps-pick">
+                            <div class="f">
+                                <label for="slipYear">Financial year</label>
+                                <select id="slipYear" class="form-select form-select-sm"></select>
+                            </div>
+                            <div class="f">
+                                <label for="slipMonth">Select month</label>
+                                <select id="slipMonth" class="form-select form-select-sm">
+                                    <option th:each="p, st : ${payslips}" th:value="${st.index}"
+                                            th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}"
+                                            th:attr="data-m=${p.run.month},data-y=${p.run.year},data-rawnet=${p.netPayable.longValue()},data-rawgross=${p.grossEarned.longValue()},data-rawded=${p.totalDeduction.longValue()},data-net=${#numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')},data-gross=${#numbers.formatDecimal(p.grossEarned, 1, 'COMMA', 0, 'POINT')},data-ded=${#numbers.formatDecimal(p.totalDeduction, 1, 'COMMA', 0, 'POINT')},data-paid=${p.paidDays.stripTrailingZeros().toPlainString()},data-url=@{/payroll/my-payslips/{id}(id=${p.id})}">Month</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
+
                     <div class="ps-feature">
-                        <div class="m" id="fMonth">Month</div>
-                        <div class="net">&#8377; <span id="fNet">0</span> <span class="fs-6 opacity-75">net payable</span></div>
-                        <div class="row-stats">
-                            <div><div class="l">Gross</div><div class="v">&#8377; <span id="fGross">0</span></div></div>
-                            <div><div class="l">Deductions</div><div class="v">&#8377; <span id="fDed">0</span></div></div>
-                            <div><div class="l">Paid days</div><div class="v" id="fPaid">0</div></div>
+                        <div class="top">
+                            <div>
+                                <div class="m" id="fMonth">Month</div>
+                                <div class="net">&#8377; <span id="fNet">0</span> <small>net payable</small></div>
+                            </div>
+                            <a class="btn" id="fView" href="#"><i class="fa-solid fa-file-invoice"></i> View payslip</a>
                         </div>
-                        <a class="btn" id="fView" href="#"><i class="fa-solid fa-file-invoice"></i> View payslip</a>
-                    </div>
-                    <div class="ps-grid">
-                        <div class="ps-card" th:each="p, st : ${payslips}" th:attr="data-index=${st.index}">
-                            <div class="m" th:text="${T(java.time.Month).of(p.run.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + p.run.year}">Month</div>
-                            <div class="n" th:text="${'&#8377; ' + #numbers.formatDecimal(p.netPayable, 1, 'COMMA', 0, 'POINT')}">0</div>
-                            <div class="d" th:text="${p.paidDays.stripTrailingZeros().toPlainString() + ' paid days'}">0 paid days</div>
-                            <a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/my-payslips/{id}(id=${p.id})}">View</a>
+                        <div class="stats">
+                            <div class="stat"><div class="l">Gross earnings</div><div class="v">&#8377; <span id="fGross">0</span></div></div>
+                            <div class="stat"><div class="l">Deductions</div><div class="v">&#8377; <span id="fDed">0</span></div></div>
+                            <div class="stat"><div class="l">Paid days</div><div class="v" id="fPaid">0</div></div>
                         </div>
                     </div>
+
+                    <div class="ps-kpis">
+                        <div class="ps-kpi"><div class="l">Total net pay</div><div class="v" id="kTotal">0</div><div class="s" id="kTotalS"></div></div>
+                        <div class="ps-kpi"><div class="l">Monthly average</div><div class="v" id="kAvg">0</div><div class="s">across paid months</div></div>
+                        <div class="ps-kpi"><div class="l">Highest month</div><div class="v" id="kMax">0</div><div class="s" id="kMaxS"></div></div>
+                        <div class="ps-kpi"><div class="l">Total deductions</div><div class="v" id="kDed">0</div><div class="s">in this financial year</div></div>
+                    </div>
+
+                    <div class="ps-chart">
+                        <h6>Net pay by month <span class="sub" id="chartFy"></span></h6>
+                        <svg id="slipChart" viewBox="0 0 720 210" preserveAspectRatio="none" role="img" aria-label="Net pay by month">
+                            <defs>
+                                <linearGradient id="barIdle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc0e6"/><stop offset="1" stop-color="#cfe3f3"/></linearGradient>
+                                <linearGradient id="barOn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b79b5"/><stop offset="1" stop-color="#16406b"/></linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+
+                    <div class="ps-grid" id="slipGrid"></div>
+
                     <script>
                         (function () {
+                            var NS = 'http://www.w3.org/2000/svg';
+                            var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                            var FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
                             var select = document.getElementById('slipMonth');
-                            var cards = document.querySelectorAll('.ps-card');
-                            function show() {
+                            var yearSel = document.getElementById('slipYear');
+                            var grid = document.getElementById('slipGrid');
+                            var chart = document.getElementById('slipChart');
+                            var slips = Array.prototype.map.call(select.options, function (o) {
+                                var m = +o.getAttribute('data-m'), y = +o.getAttribute('data-y');
+                                return { idx: o.value, m: m, y: y, fy: m >= 4 ? y : y - 1, raw: +o.getAttribute('data-rawnet'),
+                                         gross: o.getAttribute('data-gross'), ded: o.getAttribute('data-ded'), rawDed: +o.getAttribute('data-rawded'),
+                                         net: o.getAttribute('data-net'), paid: o.getAttribute('data-paid') };
+                            });
+                            var fys = Array.from(new Set(slips.map(function (s) { return s.fy; }))).sort(function (a, b) { return b - a; });
+                            fys.forEach(function (fy) {
+                                var o = document.createElement('option');
+                                o.value = fy;
+                                o.textContent = 'FY ' + fy + '-' + String(fy + 1).slice(2);
+                                yearSel.appendChild(o);
+                            });
+                            var selected = slips[0].idx;
+                            function inr(n) { return '₹ ' + Math.round(n).toLocaleString('en-IN'); }
+                            function short(n) { return n >= 100000 ? (n / 100000).toFixed(n % 100000 === 0 ? 0 : 1) + 'L' : n >= 1000 ? (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k' : String(n); }
+                            function el(name, attrs, text) {
+                                var e = document.createElementNS(NS, name);
+                                Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+                                if (text !== undefined) { e.textContent = text; }
+                                return e;
+                            }
+                            function slots() {
+                                var fy = +yearSel.value, out = [];
+                                for (var i = 0; i < 12; i++) {
+                                    var m = ((i + 3) % 12) + 1, y = m >= 4 ? fy : fy + 1;
+                                    var s = slips.filter(function (x) { return x.m === m && x.y === y; })[0];
+                                    out.push({ m: m, y: y, s: s });
+                                }
+                                return out;
+                            }
+                            function pick(idx) { selected = idx; select.value = idx; render(); }
+                            function render() {
+                                var fy = +yearSel.value, list = slots(), have = list.filter(function (it) { return it.s; });
+                                document.getElementById('chartFy').textContent = '— FY ' + fy + '-' + String(fy + 1).slice(2) + ' (April to March)';
                                 var o = select.options[select.selectedIndex];
                                 document.getElementById('fMonth').textContent = o.textContent;
                                 document.getElementById('fNet').textContent = o.getAttribute('data-net');
@@ -81,17 +210,65 @@
                                 document.getElementById('fDed').textContent = o.getAttribute('data-ded');
                                 document.getElementById('fPaid').textContent = o.getAttribute('data-paid');
                                 document.getElementById('fView').setAttribute('href', o.getAttribute('data-url'));
-                                cards.forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-index') === select.value); });
-                            }
-                            select.addEventListener('change', show);
-                            cards.forEach(function (c) {
-                                c.addEventListener('click', function (e) {
-                                    if (e.target.closest('a')) { return; }
-                                    select.value = c.getAttribute('data-index');
-                                    show();
+
+                                var total = have.reduce(function (a, it) { return a + it.s.raw; }, 0);
+                                var ded = have.reduce(function (a, it) { return a + it.s.rawDed; }, 0);
+                                var top = have.slice().sort(function (a, b) { return b.s.raw - a.s.raw; })[0];
+                                document.getElementById('kTotal').textContent = inr(total);
+                                document.getElementById('kTotalS').textContent = have.length + ' of 12 months paid';
+                                document.getElementById('kAvg').textContent = have.length ? inr(total / have.length) : '—';
+                                document.getElementById('kMax').textContent = top ? inr(top.s.raw) : '—';
+                                document.getElementById('kMaxS').textContent = top ? FULL[top.m - 1] + ' ' + top.y : '';
+                                document.getElementById('kDed').textContent = inr(ded);
+
+                                grid.innerHTML = '';
+                                list.forEach(function (it) {
+                                    var c = document.createElement('div');
+                                    c.className = 'ps-card' + (it.s ? '' : ' na') + (it.s && it.s.idx === selected ? ' on' : '');
+                                    c.innerHTML = '<div class="m">' + FULL[it.m - 1] + ' ' + it.y + '</div>'
+                                        + (it.s ? '<div class="n">₹ ' + it.s.net + '</div><div class="d">' + it.s.paid + ' paid days</div>'
+                                                  + '<div class="ps-pop"><div class="t">' + FULL[it.m - 1] + ' ' + it.y + '</div>'
+                                                  + '<div class="r"><span>Gross</span><span>₹ ' + it.s.gross + '</span></div>'
+                                                  + '<div class="r"><span>Deductions</span><span>₹ ' + it.s.ded + '</span></div>'
+                                                  + '<div class="r sum"><span>Net payable</span><span>₹ ' + it.s.net + '</span></div>'
+                                                  + '<div class="hint">Click to select this month</div></div>'
+                                                : '<div class="n">Not available</div><div class="d">Payroll not locked</div>');
+                                    if (it.s) { c.addEventListener('click', function () { pick(it.s.idx); }); }
+                                    grid.appendChild(c);
                                 });
+
+                                Array.prototype.slice.call(chart.querySelectorAll(':scope > :not(defs)')).forEach(function (n) { chart.removeChild(n); });
+                                var max = Math.max.apply(null, have.map(function (it) { return it.s.raw; }).concat([1]));
+                                var L = 38, W = 720 - L, base = 178, topPad = 26, step = W / 12, bw = step * 0.55;
+                                [0, .5, 1].forEach(function (f) {
+                                    var y = base - f * (base - topPad);
+                                    chart.appendChild(el('line', { x1: L, x2: 720, y1: y, y2: y, 'class': 'ps-grid-line' }));
+                                    chart.appendChild(el('text', { x: L - 6, y: y + 4, 'class': 'ps-axis y' }, f === 0 ? '0' : short(Math.round(max * f))));
+                                });
+                                list.forEach(function (it, i) {
+                                    var x = L + i * step + (step - bw) / 2, h = it.s ? Math.max(4, (it.s.raw / max) * (base - topPad)) : 4;
+                                    var bar = el('rect', { x: x, y: base - h, width: bw, height: h, rx: 6,
+                                        'class': 'ps-bar' + (it.s ? '' : ' na') + (it.s && it.s.idx === selected ? ' on' : '') });
+                                    bar.appendChild(el('title', {}, FULL[it.m - 1] + ' ' + it.y + ': ' + (it.s ? '₹ ' + it.s.net : 'not available')));
+                                    if (it.s) { bar.addEventListener('click', function () { pick(it.s.idx); }); }
+                                    chart.appendChild(bar);
+                                    if (it.s) { chart.appendChild(el('text', { x: x + bw / 2, y: base - h - 6, 'class': 'ps-val' }, short(it.s.raw))); }
+                                    chart.appendChild(el('text', { x: x + bw / 2, y: base + 18, 'class': 'ps-axis' }, MONTHS[it.m - 1]));
+                                });
+                            }
+                            yearSel.addEventListener('change', function () {
+                                var latest = slots().filter(function (it) { return it.s; }).pop();
+                                if (latest) { selected = latest.s.idx; select.value = selected; }
+                                render();
                             });
-                            show();
+                            select.addEventListener('change', function () {
+                                selected = select.value;
+                                var s = slips.filter(function (x) { return x.idx === selected; })[0];
+                                yearSel.value = s.fy;
+                                render();
+                            });
+                            yearSel.value = slips[0].fy;
+                            render();
                         })();
                     </script>
                 </th:block>

@@ -63,7 +63,7 @@
                     <div class="col-auto ms-auto d-flex gap-2">
                         <a class="btn btn-outline-primary" th:if="${fromRuns}" th:href="@{/payroll/runs}">
                             <i class="fa-solid fa-arrow-left"></i> Back to payroll runs</a>
-                        <a class="btn btn-outline-primary" th:if="${!fromRuns and runId != null}" th:href="@{/payroll/runs/{id}(id=${runId})}">
+                        <a class="btn btn-outline-primary" th:if="${fromRuns != true and runId != null}" th:href="@{/payroll/runs/{id}(id=${runId})}">
                             <i class="fa-solid fa-arrow-left"></i> Back to bill</a>
                         <a class="btn btn-outline-success" th:if="${canExport and statement.currentAvailable and statement.previousAvailable}"
                            th:href="@{/payroll/salary-change/export.xlsx(month=${month},year=${year},all=${changesOnly ? null : '1'})}">Export to Excel</a>
