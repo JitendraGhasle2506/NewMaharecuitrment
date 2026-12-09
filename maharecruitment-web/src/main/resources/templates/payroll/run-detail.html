@@ -38,7 +38,7 @@
 </head>
 
 <body>
-<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Payroll run', ~{::section})}">
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Transactions', 'Payroll run', ~{::section})}">
     <section>
         <div class="card add-emp-card">
             <div class="header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -53,11 +53,12 @@
                         locked by <span th:text="${run.lockedBy ?: '-'}"></span></span>
                 </div>
                 <div class="d-flex flex-wrap gap-2 no-print">
+                    <a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/runs}"><i class="fa-solid fa-arrow-left"></i> Back to payroll runs</a>
                     <button class="btn btn-outline-secondary btn-sm" type="button" id="printRun">Print</button>
                     <button class="btn btn-outline-secondary btn-sm" type="button" id="pdfRun" title="Choose Save as PDF as the printer">Download PDF</button>
                     <a class="btn btn-outline-secondary btn-sm" th:if="${canExport}" th:href="@{/payroll/runs/{id}/register.csv(id=${run.id})}">Download CSV</a>
                     <a class="btn btn-outline-secondary btn-sm" th:if="${canStatement}"
-                       th:href="@{/payroll/salary-change(month=${run.month},year=${run.year})}">Salary change statement</a>
+                       th:href="@{/payroll/salary-change(month=${run.month},year=${run.year},runId=${run.id})}">Salary change statement</a>
                     <a class="btn btn-outline-danger btn-sm" th:if="${canDelete}" th:href="@{/payroll/runs/{id}/withdraw(id=${run.id})}">Delete bill</a>
                     <a class="btn btn-outline-danger btn-sm" th:if="${canCancel}" th:href="@{/payroll/runs/{id}/withdraw(id=${run.id})}">Cancel bill</a>
                     <form autocomplete="off" th:if="${canCreate and (run.status.name() == 'DRAFT' or run.status.name() == 'VERIFIED')}" method="post" th:action="@{/payroll/runs/generate}" class="d-inline">

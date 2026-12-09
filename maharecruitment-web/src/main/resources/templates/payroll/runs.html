@@ -8,7 +8,7 @@
 </head>
 
 <body>
-<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Payroll runs', ~{::section})}">
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Transactions', 'Payroll runs', ~{::section})}">
     <section>
         <div class="card add-emp-card">
             <div class="header">
@@ -56,10 +56,10 @@
                     <table class="table table-bordered table-hover align-middle">
                         <thead class="table-light">
                             <tr><th>Month</th><th>Bill</th><th>Status</th><th class="text-end">Employees</th><th class="text-end">Errors</th>
-                                <th class="text-end">Gross earned</th><th class="text-end">Net payable</th><th>Generated</th><th></th></tr>
+                                <th class="text-end">Gross earned</th><th class="text-end">Net payable</th><th th:if="${canStatement}">Salary change<br><span class="small fw-normal text-muted">vs previous month</span></th><th>Generated</th><th></th></tr>
                         </thead>
                         <tbody>
-                            <tr th:if="${runs.isEmpty()}"><td colspan="9" class="text-center text-muted">No payroll run yet</td></tr>
+                            <tr th:if="${runs.isEmpty()}"><td colspan="10" class="text-center text-muted">No payroll run yet</td></tr>
                             <tr th:each="r : ${runs}" th:classappend="${r.status.name() == 'CANCELLED'} ? 'text-muted'">
                                 <td th:text="${T(java.time.Month).of(r.month).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH) + ' ' + r.year}">Month</td>
                                 <td><div th:text="${r.billNumber ?: '-'}">REG-202611-0001</div>
@@ -70,6 +70,14 @@
                                 <td class="text-end"><span th:text="${r.errorCount}" th:class="${r.errorCount > 0} ? 'text-danger fw-bold' : ''">0</span></td>
                                 <td class="text-end" th:text="${#numbers.formatDecimal(r.totalGross, 1, 'COMMA', 2, 'POINT')}">0</td>
                                 <td class="text-end" th:text="${#numbers.formatDecimal(r.totalNet, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                <td th:if="${canStatement}">
+                                    <th:block th:with="c=${salaryChanges.get(r.id)}">
+                                        <a th:if="${c != null and c.link}" th:class="${c.css}"
+                                           th:href="@{/payroll/salary-change(month=${r.month},year=${r.year},from='runs')}" th:text="${c.text}">3 changed</a>
+                                        <span th:if="${c != null and !c.link}" th:class="${c.css}" th:text="${c.text}">-</span>
+                                        <span th:if="${c == null}" class="text-muted">-</span>
+                                    </th:block>
+                                </td>
                                 <td th:text="${#temporals.format(r.generatedAt, 'dd-MM-yyyy HH:mm')}">date</td>
                                 <td class="text-nowrap">
                                     <a class="btn btn-outline-primary btn-sm" th:href="@{/payroll/runs/{id}(id=${r.id})}">Open</a>

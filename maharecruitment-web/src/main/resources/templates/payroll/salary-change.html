@@ -31,7 +31,7 @@
 </head>
 
 <body>
-<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Salary change', ~{::section})}">
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Reports', 'Salary change', ~{::section})}">
     <section>
         <div class="card add-emp-card">
             <div class="header">
@@ -57,8 +57,14 @@
                         <input class="form-check-input" type="checkbox" id="all" name="all" value="1" th:checked="${!changesOnly}">
                         <label class="form-check-label" for="all">Include employees with no change</label>
                     </div>
+                    <input type="hidden" name="runId" th:if="${runId != null}" th:value="${runId}">
+                    <input type="hidden" name="from" th:if="${fromRuns}" value="runs">
                     <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div>
                     <div class="col-auto ms-auto d-flex gap-2">
+                        <a class="btn btn-outline-primary" th:if="${fromRuns}" th:href="@{/payroll/runs}">
+                            <i class="fa-solid fa-arrow-left"></i> Back to payroll runs</a>
+                        <a class="btn btn-outline-primary" th:if="${!fromRuns and runId != null}" th:href="@{/payroll/runs/{id}(id=${runId})}">
+                            <i class="fa-solid fa-arrow-left"></i> Back to bill</a>
                         <a class="btn btn-outline-success" th:if="${canExport and statement.currentAvailable and statement.previousAvailable}"
                            th:href="@{/payroll/salary-change/export.xlsx(month=${month},year=${year},all=${changesOnly ? null : '1'})}">Export to Excel</a>
                         <button class="btn btn-outline-secondary" type="button" id="printStatement">Print / Save as PDF</button>

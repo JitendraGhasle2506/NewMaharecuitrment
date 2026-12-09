@@ -30,6 +30,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.maharecruitment.gov.in.auth.repository.UserRepository;
 import com.maharecruitment.gov.in.payroll.entity.ComponentType;
+import com.maharecruitment.gov.in.payroll.entity.BillType;
 import com.maharecruitment.gov.in.payroll.entity.PayrollRun;
 import com.maharecruitment.gov.in.payroll.entity.PayrollRunComponent;
 import com.maharecruitment.gov.in.payroll.entity.PayrollRunEmployee;
@@ -40,6 +41,7 @@ import com.maharecruitment.gov.in.payroll.service.BillGroupService;
 import com.maharecruitment.gov.in.payroll.service.PayrollAccessService;
 import com.maharecruitment.gov.in.payroll.service.PayrollPermission;
 import com.maharecruitment.gov.in.payroll.service.PayrollRunService;
+import com.maharecruitment.gov.in.payroll.service.SalaryChangeService;
 import com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 
@@ -56,10 +58,12 @@ public class PayrollRunController {
     private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
     private final BillGroupService billGroupService;
+    private final SalaryChangeService salaryChangeService;
 
     public PayrollRunController(PayrollAccessService access, PayrollRunService runService,
             PayrollRunRepository runRepository, PayrollRunEmployeeRepository runEmployeeRepository,
-            UserRepository userRepository, EmployeeRepository employeeRepository, BillGroupService billGroupService) {
+            UserRepository userRepository, EmployeeRepository employeeRepository, BillGroupService billGroupService,
+            SalaryChangeService salaryChangeService) {
         this.access = access;
         this.runService = runService;
         this.runRepository = runRepository;
@@ -67,6 +71,44 @@ public class PayrollRunController {
         this.userRepository = userRepository;
         this.employeeRepository = employeeRepository;
         this.billGroupService = billGroupService;
+        this.salaryChangeService = salaryChangeService;
+    }
+
+    /** What the Salary change column shows for one bill: how many employees changed against the previous month. */
+    public record SalaryChangeCell(String text, String css, boolean link) {
+    }
+
+    /**
+     * Compares each regular bill's month with the month before it, the same statement as the Salary change screen.
+     * Computed once per month; arrears, supplementary and cancelled bills are not compared.
+     */
+    private Map<Long, SalaryChangeCell> salaryChangeColumn(List<PayrollRun> runs) {
+        Map<String, SalaryChangeCell> perMonth = new java.util.HashMap<>();
+        Map<Long, SalaryChangeCell> cells = new java.util.HashMap<>();
+        for (PayrollRun run : runs) {
+            if (run.getStatus() == RunStatus.CANCELLED || run.getBillType() != BillType.REGULAR) {
+                continue;
+            }
+            String key = run.getYear() + "-" + run.getMonth();
+            SalaryChangeCell cell = perMonth.computeIfAbsent(key, k -> {
+                try {
+                    SalaryChangeService.Statement st = salaryChangeService.compare(run.getYear(), run.getMonth(), true);
+                    if (!st.previousAvailable()) {
+                        return new SalaryChangeCell("No previous month", "text-muted", false);
+                    }
+                    if (!st.currentAvailable()) {
+                        return new SalaryChangeCell("-", "text-muted", false);
+                    }
+                    return st.changedCount() == 0 ? new SalaryChangeCell("No change", "text-success", true)
+                            : new SalaryChangeCell(st.changedCount() + " changed", "text-danger fw-bold", true);
+                } catch (RuntimeException ex) {
+                    log.warn("Salary change could not be compared for {}: {}", k, ex.getMessage());
+                    return new SalaryChangeCell("-", "text-muted", false);
+                }
+            });
+            cells.put(run.getId(), cell);
+        }
+        return cells;
     }
 
     // ---------------------------------------------------------------- runs list
@@ -82,7 +124,10 @@ public class PayrollRunController {
             throw new AccessDeniedException("No payroll permission");
         }
         LocalDate previous = LocalDate.now().minusMonths(1);
-        model.addAttribute("runs", runRepository.findAllByOrderByYearDescMonthDescIdDesc());
+        List<PayrollRun> allRuns = runRepository.findAllByOrderByYearDescMonthDescIdDesc();
+        model.addAttribute("runs", allRuns);
+        model.addAttribute("salaryChanges", access.has(authentication, PayrollPermission.STATEMENT_VIEW)
+                ? salaryChangeColumn(allRuns) : java.util.Map.of());
         model.addAttribute("billGroups", billGroupService.activeGroups());
         model.addAttribute("groupCounts", billGroupService.currentMemberCounts());
         model.addAttribute("canDelete", access.has(authentication, PayrollPermission.BILL_DELETE));

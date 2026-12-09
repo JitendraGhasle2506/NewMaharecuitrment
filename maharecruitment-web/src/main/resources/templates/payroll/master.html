@@ -9,7 +9,7 @@
 </head>
 
 <body>
-<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', ${page.title()}, ~{::section})}">
+<th:block th:replace="~{header/header :: var-sidebar-header(${#lists.contains({'employee-bank-accounts','employee-components','salaries','leave-balances'}, page.activeTab()) ? 'Employee Payroll Setup' : 'Payroll Masters'}, ${page.title()}, ~{::section})}">
     <section>
         <div class="card add-emp-card">
             <div class="header">

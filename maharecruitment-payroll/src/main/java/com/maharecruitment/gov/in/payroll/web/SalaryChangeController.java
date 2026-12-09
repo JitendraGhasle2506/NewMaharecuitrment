@@ -42,7 +42,9 @@ public class SalaryChangeController {
     @GetMapping
     public String statement(@RequestParam(name = "month", required = false) Integer month,
             @RequestParam(name = "year", required = false) Integer year,
-            @RequestParam(name = "all", required = false) String all, Authentication authentication, Model model) {
+            @RequestParam(name = "all", required = false) String all,
+            @RequestParam(name = "runId", required = false) Long runId,
+            @RequestParam(name = "from", required = false) String from, Authentication authentication, Model model) {
         access.require(authentication, PayrollPermission.STATEMENT_VIEW);
         LocalDate defaultMonth = LocalDate.now().minusMonths(1);
         int m = month == null ? defaultMonth.getMonthValue() : month;
@@ -53,6 +55,10 @@ public class SalaryChangeController {
         model.addAttribute("year", y);
         model.addAttribute("changesOnly", changesOnly);
         model.addAttribute("months", monthNames());
+        // set when the page was opened from a bill, so it can offer a way back to that bill
+        model.addAttribute("runId", runId);
+        // opened from the Payroll runs list: go back to that list instead of a single bill
+        model.addAttribute("fromRuns", "runs".equals(from));
         model.addAttribute("canExport", access.has(authentication, PayrollPermission.REPORT_EXPORT));
         model.addAttribute("payrollTab", "salary-change");
         return "payroll/salary-change";
