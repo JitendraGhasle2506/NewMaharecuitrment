@@ -24,11 +24,19 @@
                                         th:selected="${m.year == year and m.month == month}">Month</option>
                             </select>
                         </div>
+                        <div th:if="${!billOptions.isEmpty()}">
+                            <label class="form-label" for="runId">Bill</label>
+                            <select class="form-select form-select-sm" id="runId" name="runId">
+                                <option value="">All locked bills (combined)</option>
+                                <option th:each="b : ${billOptions}" th:value="${b.id}" th:text="${b.label}"
+                                        th:selected="${b.id == runId}">Bill</option>
+                            </select>
+                        </div>
                         <input type="hidden" name="year" id="yearField" th:value="${year}">
                         <input type="hidden" name="month" id="monthField" th:value="${month}">
                         <button class="btn btn-primary btn-sm" type="submit">Show</button>
                         <a class="btn btn-success btn-sm" th:if="${!rows.isEmpty()}"
-                           th:href="@{/payroll/bank-advice/download(year=${year},month=${month})}">
+                           th:href="@{/payroll/bank-advice/download(year=${year},month=${month},runId=${runId})}">
                             <i class="fa-solid fa-file-csv"></i> Download CSV</a>
                     </form>
 
@@ -70,7 +78,14 @@
                     document.getElementById('yearField').value = parts[0];
                     document.getElementById('monthField').value = parts[1];
                 }
-                period.addEventListener('change', function () { sync(); period.form.submit(); });
+                period.addEventListener('change', function () {
+                    sync();
+                    var bill = document.getElementById('runId');
+                    if (bill) { bill.value = ''; }
+                    period.form.submit();
+                });
+                var billSel = document.getElementById('runId');
+                if (billSel) { billSel.addEventListener('change', function () { billSel.form.submit(); }); }
                 sync();
             })();
         </script>

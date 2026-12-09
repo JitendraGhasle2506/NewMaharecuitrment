@@ -57,19 +57,28 @@ public class BankAdviceController {
     public record AdviceRow(String name, String code, String account, String ifsc, String bank, BigDecimal net) {
     }
 
-    private record Advice(int year, int month, List<AdviceRow> rows, List<String> missing, int bills) {
+    public record BillOption(Long id, String label) {
+    }
+
+    private record Advice(int year, int month, List<AdviceRow> rows, List<String> missing, int bills,
+            List<BillOption> billOptions, Long runId) {
     }
 
     private void check(Authentication authentication) {
         access.require(authentication, PayrollPermission.STATEMENT_VIEW);
     }
 
-    private Advice build(Integer year, Integer month) {
+    private Advice build(Integer year, Integer month, Long runId) {
         List<PayrollRun> locked = runRepository.findAllByOrderByYearDescMonthDescIdDesc().stream()
                 .filter(r -> r.getStatus() == RunStatus.LOCKED).toList();
         int y = year != null ? year : (locked.isEmpty() ? 0 : locked.get(0).getYear());
         int m = month != null ? month : (locked.isEmpty() ? 0 : locked.get(0).getMonth());
-        List<PayrollRun> runs = locked.stream().filter(r -> r.getYear() == y && r.getMonth() == m).toList();
+        List<PayrollRun> monthRuns = locked.stream().filter(r -> r.getYear() == y && r.getMonth() == m).toList();
+        List<BillOption> billOptions = monthRuns.stream().map(r -> new BillOption(r.getId(), billLabel(r))).toList();
+        // a single bill when one is chosen, otherwise every locked bill of the month combined
+        Long chosen = runId != null && monthRuns.stream().anyMatch(r -> r.getId().equals(runId)) ? runId : null;
+        List<PayrollRun> runs = chosen == null ? monthRuns
+                : monthRuns.stream().filter(r -> r.getId().equals(chosen)).toList();
 
         // one payment per employee: every locked bill of the month adds to the same net amount
         Map<Long, PayrollRunEmployee> first = new LinkedHashMap<>();
@@ -104,14 +113,17 @@ public class BankAdviceController {
                     account.getBranch().getIfsc(), account.getBranch().getBank().getName(), amount));
         }
         rows.sort(Comparator.comparing(r -> r.name().toLowerCase(Locale.ENGLISH)));
-        return new Advice(y, m, rows, missing, runs.size());
+        return new Advice(y, m, rows, missing, runs.size(), billOptions, chosen);
     }
 
     @GetMapping
     public String page(@RequestParam(name = "year", required = false) Integer year,
-            @RequestParam(name = "month", required = false) Integer month, Authentication authentication, Model model) {
+            @RequestParam(name = "month", required = false) Integer month,
+            @RequestParam(name = "runId", required = false) Long runId, Authentication authentication, Model model) {
         check(authentication);
-        Advice advice = build(year, month);
+        Advice advice = build(year, month, runId);
+        model.addAttribute("billOptions", advice.billOptions());
+        model.addAttribute("runId", advice.runId());
         List<int[]> months = runRepository.findAllByOrderByYearDescMonthDescIdDesc().stream()
                 .filter(r -> r.getStatus() == RunStatus.LOCKED).map(r -> new int[] { r.getYear(), r.getMonth() })
                 .distinct().toList();
@@ -132,9 +144,9 @@ public class BankAdviceController {
 
     @GetMapping("/download")
     public ResponseEntity<byte[]> download(@RequestParam("year") int year, @RequestParam("month") int month,
-            Authentication authentication) {
+            @RequestParam(name = "runId", required = false) Long runId, Authentication authentication) {
         check(authentication);
-        Advice advice = build(year, month);
+        Advice advice = build(year, month, runId);
         StringBuilder csv = new StringBuilder("Sr No,Employee Name,Bank Account Number,IFSC Code,Net Salary\r\n");
         int srNo = 0;
         for (AdviceRow r : advice.rows()) {
@@ -143,7 +155,8 @@ public class BankAdviceController {
         }
         // a BOM so Excel opens names correctly
         byte[] body = ("﻿" + csv).getBytes(StandardCharsets.UTF_8);
-        String file = "bank-advice-" + year + "-" + String.format("%02d", month) + ".csv";
+        String file = "bank-advice-" + year + "-" + String.format("%02d", month)
+                + (advice.runId() != null ? "-bill" + advice.runId() : "") + ".csv";
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file + "\"")
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8)).body(body);
     }
@@ -155,6 +168,13 @@ public class BankAdviceController {
             return "\"\"";
         }
         return "\"=\"\"" + v.replace("\"", "\"\"\"\"") + "\"\"\"";
+    }
+
+    private static String billLabel(PayrollRun r) {
+        String type = r.getBillType() != null ? r.getBillType().label() : "Bill";
+        String number = r.getBillNumber() != null && !r.getBillNumber().isBlank() ? r.getBillNumber() : "#" + r.getId();
+        String group = r.getBillGroup() != null ? " - " + r.getBillGroup().getName() : "";
+        return type + " " + number + group;
     }
 
     private static String cell(String value) {
