@@ -64,6 +64,8 @@ class LeaveApplicationServiceImplTest {
 
     @Mock private LeaveTourAuditService leaveTourAudit;
 
+    @Mock private com.maharecruitment.gov.in.recruitment.repository.EmployeeReportingMappingRepository reportingMappingRepository;
+
     @BeforeEach void noAdditionalChargesByDefault() {
         org.mockito.Mockito.lenient().when(additionalChargeApprovals.snapshot()).thenReturn(AdditionalChargeApprovalService.Snapshot.empty());
     }

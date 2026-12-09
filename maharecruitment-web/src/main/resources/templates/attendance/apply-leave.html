@@ -49,20 +49,7 @@
             align-items: center;
         }
 
-        .card-header-premium .btn-back {
-            background: rgba(255, 255, 255, 0.2);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 8px;
-            padding: 8px 16px;
-            transition: all 0.3s ease;
-        }
 
-        .card-header-premium .btn-back:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateX(-3px);
-            color: #fff;
-        }
 
         .leave-form-card .card-body {
             padding: 40px;
@@ -157,6 +144,24 @@
             border-radius: 12px !important;
             padding: 10px !important;
         }
+
+        .leave-form-card { max-width: 980px; border-radius: 18px; border: 1px solid #e6ebf1; box-shadow: 0 1px 2px rgba(16,38,66,.05), 0 12px 32px rgba(16,38,66,.08); }
+        .card-header-premium { display: flex; align-items: center; gap: 1rem; padding: 1.4rem 1.8rem;
+            background: radial-gradient(circle at 92% 0%, rgba(20,184,166,.28), transparent 45%), linear-gradient(120deg, #0f2f52 0%, #16406b 50%, #2b79b5 100%); }
+        .hdr-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
+            color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+        .hdr-text h4 { color: #fff; font-weight: 700; font-size: 1.35rem; }
+        .hdr-text p { color: rgba(255,255,255,.78); font-size: .85rem; margin-top: .15rem; }
+        .leave-form-card .card-body { padding: 2rem 2.2rem; }
+        .form-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: #5b6b7d; font-weight: 700; }
+        .input-group { border: 1.5px solid #dde4ec; border-radius: 12px; background: #fff; box-shadow: none; }
+        .input-group:hover { border-color: #b9cbe0; }
+        .input-group:focus-within { border-color: #2b79b5; box-shadow: 0 0 0 4px rgba(43,121,181,.14); }
+        .input-group-text { background: #f4f7fb; color: #2b79b5; width: 46px; justify-content: center; border-right: 1px solid #e6ebf1; }
+        .info-tip { font-style: normal; color: #8593a3; font-size: .76rem; }
+        .btn-submit-leave { background: linear-gradient(120deg, #16406b, #2b79b5); border-radius: 12px; padding: .8rem 2.6rem; box-shadow: 0 8px 20px rgba(22,64,107,.28); }
+        .btn-submit-leave:hover { background: linear-gradient(120deg, #123659, #256ea6); box-shadow: 0 12px 26px rgba(22,64,107,.34); }
+        .card-footer-note { background: #f4f8fc; border-top: 1px solid #e6ebf1; }
     </style>
 </head>
 
@@ -165,13 +170,14 @@
         <section>
             <div class="container-fluid pb-5">
                 <div class="card leave-form-card">
-                    <div class="card-header-premium d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0"><i class="fa fa-calendar-plus me-3"></i>Apply for Leave</h4>
-                        <a th:href="@{/employee/intAttendance}" class="btn btn-back">
-                            <i class="fa fa-arrow-left me-2"></i>Back
-                        </a>
+                    <div class="card-header-premium">
+                        <div class="hdr-icon"><i class="fa fa-calendar-plus"></i></div>
+                        <div class="hdr-text">
+                            <h4 class="mb-0">Apply for Leave</h4>
+                            <p class="mb-0">Submit a request; it goes to your reporting manager and HOD for approval.</p>
+                        </div>
                     </div>
-                    
+
                     <div class="card-body">
                         <!-- Messages -->
                         <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-left: 5px solid #2ecc71 !important;">

@@ -11,13 +11,13 @@ import org.springframework.core.io.ClassPathResource;
 class ApplyLeaveTemplateTest {
 
     @Test
-    void backButtonReturnsToEmployeeAttendanceRegister() throws IOException {
+    void hasNoBackButton() throws IOException {
         ClassPathResource resource =
                 new ClassPathResource("templates/attendance/apply-leave.html");
         String template = resource.getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(template)
-                .contains("th:href=\"@{/employee/intAttendance}\" class=\"btn btn-back\"")
+                .doesNotContain("btn-back")
                 .doesNotContain("@{/employee/attendance-module}");
     }
 }

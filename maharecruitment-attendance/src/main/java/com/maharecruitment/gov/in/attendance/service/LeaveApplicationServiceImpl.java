@@ -58,6 +58,9 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
     private EmployeeRepository employeeRepository;
 
     @Autowired
+    private com.maharecruitment.gov.in.recruitment.repository.EmployeeReportingMappingRepository reportingMappingRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -216,9 +219,40 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
         return applications;
     }
 
+    /**
+     * Manager and HOD user ids a pending application waits for: the ones stored on it, or, for an application made
+     * before approvers were stored, the ones in the employee's current reporting mapping. Index 0 manager, 1 HOD.
+     */
+    private Long[] pendingApprovers(LeaveApplicationEntity application) {
+        Long manager = application.getManagerApproverUserId();
+        Long hod = application.getHodApproverUserId();
+        if (manager == null && hod == null && application.getEmployeeId() != null) {
+            var mapping = reportingMappingRepository
+                    .findFirstByEmployeeIdOrderByMappingIdDesc(application.getEmployeeId()).orElse(null);
+            if (mapping != null) {
+                hod = mapping.getHodUserId();
+                if (mapping.getManagerEmployeeId() != null) {
+                    manager = employeeRepository.findById(mapping.getManagerEmployeeId())
+                            .map(EmployeeEntity::getUser).map(User::getId).orElse(null);
+                }
+            }
+        }
+        return new Long[] { manager, hod };
+    }
+
     private void populateApproverNames(List<LeaveApplicationEntity> applications) {
         LinkedHashSet<Long> approverIds = new LinkedHashSet<>();
+        Map<LeaveApplicationEntity, Long[]> pending = new java.util.IdentityHashMap<>();
         for (LeaveApplicationEntity application : applications) {
+            if ("PENDING".equalsIgnoreCase(trim(application.getStatus()))) {
+                Long[] who = pendingApprovers(application);
+                pending.put(application, who);
+                for (Long id : who) {
+                    if (id != null) {
+                        approverIds.add(id);
+                    }
+                }
+            }
             if (application.getManagerApproverUserId() != null) {
                 approverIds.add(application.getManagerApproverUserId());
             }
@@ -248,6 +282,21 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
                     approverName(approvers.get(application.getManagerApproverUserId())));
             application.setHodApproverName(
                     approverName(approvers.get(application.getHodApproverUserId())));
+            Long[] who = pending.get(application);
+            if (who != null) {
+                boolean atManager = RecruitmentTypeApprovalRoutingService.STAGE_MANAGER
+                        .equalsIgnoreCase(application.getApprovalStage()) && who[0] != null;
+                Long currentId = atManager ? who[0] : (who[1] != null ? who[1] : who[0]);
+                User current = currentId == null ? null : approvers.get(currentId);
+                if (current != null) {
+                    application.setPendingWithName(approverDisplayName(current));
+                    application.setPendingWithLogin(current.getEmail());
+                    application.setPendingWithRole(atManager || (who[1] == null) ? "Reporting Manager" : "HOD");
+                    if (atManager && who[1] != null && !who[1].equals(currentId) && approvers.get(who[1]) != null) {
+                        application.setNextApproverName(approverDisplayName(approvers.get(who[1])));
+                    }
+                }
+            }
             User decidedBy = approvers.get(decidedByUserId(application));
             if (decidedBy != null) {
                 application.setDecidedByName(approverDisplayName(decidedBy));

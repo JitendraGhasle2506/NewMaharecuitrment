@@ -45,20 +45,7 @@
             align-items: center;
         }
 
-        .card-header-premium .btn-back {
-            background: rgba(255, 255, 255, 0.2);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 8px;
-            padding: 8px 16px;
-            transition: all 0.3s ease;
-        }
 
-        .card-header-premium .btn-back:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateX(-3px);
-            color: #fff;
-        }
 
         .table thead th {
             background-color: #f8f9fa;
@@ -149,6 +136,35 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
+        .history-card { max-width: 98%; border-radius: 18px; border: 1px solid #e6ebf1; box-shadow: 0 1px 2px rgba(16,38,66,.05), 0 12px 32px rgba(16,38,66,.08); }
+        .card-header-premium { display: flex; align-items: center; gap: 1rem; padding: 1.4rem 1.8rem;
+            background: radial-gradient(circle at 92% 0%, rgba(20,184,166,.28), transparent 45%), linear-gradient(120deg, #0f2f52 0%, #16406b 50%, #2b79b5 100%); }
+        .hdr-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
+            color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+        .hdr-text h4 { color: #fff; font-weight: 700; font-size: 1.35rem; }
+        .hdr-text p { color: rgba(255,255,255,.78); font-size: .85rem; margin-top: .15rem; }
+        .sum-row { display: flex; flex-wrap: wrap; gap: .8rem; padding: 1.1rem 1.8rem; background: #fff; border-bottom: 1px solid #eef1f5; }
+        .sum-chip { display: flex; align-items: baseline; gap: .55rem; padding: .5rem 1rem; border-radius: 12px; background: #f4f7fb; border: 1px solid #e6ebf1; }
+        .sum-chip .n { font-size: 1.25rem; font-weight: 800; color: #14263a; }
+        .sum-chip .l { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #6b7a8c; }
+        .sum-chip.c-pending { background: #fff9e6; border-color: #ffe9a8; } .sum-chip.c-pending .n { color: #c77700; }
+        .sum-chip.c-approved { background: #eaf8ef; border-color: #bfe8cd; } .sum-chip.c-approved .n { color: #1f9d6a; }
+        .sum-chip.c-rejected { background: #fdeeee; border-color: #f6c9c9; } .sum-chip.c-rejected .n { color: #d9534f; }
+        .table thead th { background: #f7f9fc; color: #6b7a8c; font-size: .7rem; letter-spacing: .08em; border-bottom: 1px solid #e6ebf1; white-space: nowrap; }
+        .table tbody tr { transition: background .15s; }
+        .table-hover tbody tr:hover { background: #f5f9fd; }
+        .table tbody td { border-bottom: 1px solid #eef1f5; }
+        .cat-text { color: #14263a; font-weight: 600; }
+        .type-pill { display: inline-block; padding: .22rem .7rem; border-radius: 999px; font-weight: 700; font-size: .75rem; color: #16406b; background: #e6f0fa; border: 1px solid #cfe1f3; }
+        .date-range { font-weight: 600; color: #14263a; white-space: nowrap; }
+        .date-range i { color: #9aa7b6; margin: 0 .35rem; }
+        .days-count { font-size: .74rem; color: #6b7a8c; margin-top: .1rem; }
+        .pw { display: flex; align-items: center; gap: .55rem; }
+        .pw-av { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem;
+            color: #fff; background: linear-gradient(135deg, #2b79b5, #16406b); flex: none; }
+        .status-badge { box-shadow: none; }
+        .btn-outline-danger.btn-sm { border-radius: 9px; font-weight: 600; }
     </style>
 </head>
 
@@ -157,13 +173,20 @@
         <section>
             <div class="container-fluid pb-5">
                 <div class="card history-card">
-                    <div class="card-header-premium d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0"><i class="fa fa-history me-3"></i>My Leave Applications</h4>
-                        <a th:href="@{/employee/attendance-module}" class="btn btn-back">
-                            <i class="fa fa-arrow-left me-2"></i>Back
-                        </a>
+                    <div class="card-header-premium">
+                        <div class="hdr-icon"><i class="fa fa-history"></i></div>
+                        <div class="hdr-text">
+                            <h4 class="mb-0">My Leave Applications</h4>
+                            <p class="mb-0">Track every request, who it is waiting for and its final decision.</p>
+                        </div>
                     </div>
-                    
+                    <div class="sum-row" th:if="${leaveHistory != null and !leaveHistory.isEmpty()}">
+                        <div class="sum-chip c-total"><span class="n" th:text="${leaveHistory.size()}">0</span><span class="l">Total</span></div>
+                        <div class="sum-chip c-pending"><span class="n" th:text="${leaveHistory.?[status == 'PENDING'].size()}">0</span><span class="l">Pending</span></div>
+                        <div class="sum-chip c-approved"><span class="n" th:text="${leaveHistory.?[status == 'APPROVED' or status == 'ACCEPTED'].size()}">0</span><span class="l">Approved</span></div>
+                        <div class="sum-chip c-rejected"><span class="n" th:text="${leaveHistory.?[status == 'REJECTED'].size()}">0</span><span class="l">Rejected</span></div>
+                    </div>
+
                     <div class="card-body p-0">
                         <div th:if="${success}" class="alert alert-success alert-dismissible fade show m-4 mb-0 border-0 shadow-sm" role="alert">
                             <i class="fa fa-check-circle me-2"></i><span th:text="${success}"></span>
@@ -180,17 +203,18 @@
                                         <th class="ps-4">Sl.no.</th>
                                         <th>Leave Category</th>
                                         <th>Leave Type</th>
-                                        <th class="text-center">Dates (From - To)</th>
+                                        <th>Dates</th>
                                         <th>Comp-Off Worked Date</th>
                                         <th>Description</th>
                                         <th>Approved / Rejected By</th>
+                                        <th>Pending With</th>
                                         <th class="pe-4 text-center">Status</th>
                                         <th class="pe-4 text-center">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr th:if="${leaveHistory == null || leaveHistory.isEmpty()}">
-                                        <td colspan="9" class="text-center text-muted p-5">
+                                        <td colspan="10" class="text-center text-muted p-5">
                                             <div class="py-4">
                                                 <i class="fa fa-folder-open fa-3x mb-3 d-block text-light-grey" style="color: #dee2e6;"></i>
                                                 <p class="mb-0 fw-medium">No leave applications found in your history.</p>
@@ -201,16 +225,20 @@
                                         <td class="ps-4">
                                             <div class="sl-no-circle" th:text="${iterStat.count}"></div>
                                         </td>
-                                        <td class="fw-medium" th:text="${leave.leaveCategory}"></td>
+                                        <td><span class="cat-text" th:text="${leave.leaveCategory}"></span></td>
                                         <td>
-                                            <span class="badge bg-light text-dark fw-bold px-2 py-1" th:text="${leave.leaveType}"></span>
+                                            <span class="type-pill" th:text="${leave.leaveType}"></span>
                                         </td>
-                                        <td class="text-center">
-                                            <div class="d-flex align-items-center justify-content-center">
-                                                <span th:text="${#temporals.format(leave.startDate, 'dd-MM-yyyy')}"></span>
-                                                <i class="fa fa-long-arrow-alt-right mx-2 text-muted"></i>
-                                                <span th:text="${#temporals.format(leave.endDate, 'dd-MM-yyyy')}"></span>
+                                        <td>
+                                            <div class="date-range">
+                                                <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}"></span>
+                                                <th:block th:if="${leave.endDate != leave.startDate}">
+                                                    <i class="fa fa-long-arrow-alt-right"></i>
+                                                    <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}"></span>
+                                                </th:block>
                                             </div>
+                                            <div class="days-count"
+                                                 th:text="${(T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) + 1) + (T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) == 0 ? ' day' : ' days')}"></div>
                                         </td>
                                         <td>
                                             <span th:if="${leave.compOffWorkDate != null}" th:text="${#temporals.format(leave.compOffWorkDate, 'dd-MM-yyyy')}"></span>
@@ -234,6 +262,21 @@
                                                   title="This leave was decided before approver details were recorded.">Approver not recorded</span>
                                             <span class="small text-muted"
                                                   th:if="${leave.decidedByName == null and leave.status == 'CANCELLED'}">-</span>
+                                        </td>
+                                        <td>
+                                            <div th:if="${leave.status == 'PENDING'}">
+                                                <div th:if="${leave.pendingWithName != null}">
+                                                    <div class="pw">
+                                                        <span class="pw-av" th:text="${#strings.substring(leave.pendingWithName, 0, 1).toUpperCase()}">A</span>
+                                                        <span class="decided-by-name" th:text="${leave.pendingWithName}"></span>
+                                                    </div>
+                                                    <small class="decided-by-remarks" th:if="${leave.nextApproverName != null}"
+                                                           th:text="${'Then HOD: ' + leave.nextApproverName}"></small>
+                                                </div>
+                                                <span class="small text-muted" th:if="${leave.pendingWithName == null}"
+                                                      title="No reporting manager or HOD is configured for this employee.">Approver not configured</span>
+                                            </div>
+                                            <span class="text-muted" th:if="${leave.status != 'PENDING'}">-</span>
                                         </td>
                                         <td class="pe-4 text-center">
                                             <span class="status-badge badge-pending" th:if="${leave.status == 'PENDING'}">
