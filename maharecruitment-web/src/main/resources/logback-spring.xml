@@ -43,6 +43,7 @@
         <logger name="com.project" level="DEBUG" />
         <root level="${ROOT_LOG_LEVEL}">
             <appender-ref ref="CONSOLE" />
+            <appender-ref ref="ASYNC_FILE" />
         </root>
     </springProfile>
 

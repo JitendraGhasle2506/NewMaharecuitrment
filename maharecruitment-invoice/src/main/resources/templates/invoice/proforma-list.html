@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Proforma Invoices</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .pi-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
+        .pi-badge.warning { background: #b7791f; } .pi-badge.info { background: #1f6fa5; }
+        .pi-badge.danger { background: #b42318; } .pi-badge.success { background: #1b6b35; }
+        .pi-table { font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; border-collapse: separate; border-spacing: 0; }
+        .pi-table th { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #3b5675; background: #f1f5fa; white-space: nowrap; vertical-align: middle; }
+        .pi-table td { font-size: 13.5px; line-height: 1.35; color: #1c2b3a; vertical-align: middle; }
+        .pi-table tbody tr:hover { background: #f7fafd; }
+        .pi-table .pi-no { font-weight: 700; color: #17365d; white-space: nowrap; }
+        .pi-table .pi-nowrap { white-space: nowrap; }
+        .pi-table .pi-project { max-width: 280px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .pi-table .pi-amount { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+        .pi-actions { display: inline-flex; gap: 6px; }
+        .pi-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #c9d6e4; color: #17365d; background: #fff; text-decoration: none; font-size: 14px; transition: background .15s, color .15s, border-color .15s; }
+        .pi-icon:hover, .pi-icon:focus-visible { background: #17365d; border-color: #17365d; color: #fff; }
+        .pi-icon.pdf { color: #b42318; border-color: #f0c4be; } .pi-icon.pdf:hover, .pi-icon.pdf:focus-visible { background: #b42318; border-color: #b42318; color: #fff; }
+        .pi-icon.act { color: #1b6b35; border-color: #b9dcc4; } .pi-icon.act:hover, .pi-icon.act:focus-visible { background: #1b6b35; border-color: #1b6b35; color: #fff; }
+        .pi-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 14px; background: #f1f5fa; border-radius: 10px; }
+        .pi-levels, .pi-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .pi-chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #c9d6e4; color: #3b5675; }
+        .pi-chip b { color: #17365d; }
+        .pi-count { font-size: 13px; color: #3b5675; }
+        .pi-table { border: 1px solid #dde6f0; border-radius: 10px; overflow: hidden; }
+        .pi-table th, .pi-table td { padding: 12px 14px; border-color: #e6edf5; }
+        .pi-table tbody tr:nth-child(even) { background: #fbfcfe; }
+        .pi-remark { color: #b42318; font-size: 12px; margin-top: 2px; }
+    </style>
+</head>
+<body>
+    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'Proforma Invoices', ~{::section})}">
+        <section>
+            <div class="card add-emp-card">
+                <div class="header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h2 class="mb-1">Proforma Invoices</h2>
+                        <div class="text-muted small">
+                            You are signed in as <b th:text="${actor.roleLabel()}">Generator</b>
+                            (Level <span th:text="${actor.level()}">3</span>):
+                            <span th:if="${actor.canGenerate()}">you generate proforma invoices and see the ones you generated.</span>
+                            <span th:if="${actor.canReview()}">you review invoices and forward them for approval or return them.</span>
+                            <span th:if="${actor.canApprove()}">you approve invoices or return them to the generator.</span>
+                        </div>
+                    </div>
+                    <a class="btn btn-outline-secondary" th:if="${actor.canConfigure()}" th:href="@{/invoice/proforma/settings}">
+                        <i class="fa-solid fa-sliders"></i> Level settings</a>
+                    <a class="btn btn-primary" th:if="${actor.canGenerate()}" th:href="@{/invoice/proforma/generate}">
+                        <i class="fa-solid fa-plus"></i> Generate Proforma Invoice</a>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+                    <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+                    <ul class="nav nav-pills mb-3 pi-tabs">
+                        <li class="nav-item" th:if="${awaiting != null}">
+                            <a class="nav-link" th:classappend="${status == awaiting} ? 'active'" th:href="@{/invoice/proforma(status=${awaiting})}">
+                                Awaiting my action <span class="badge bg-danger ms-1" th:text="${awaitingCount}">0</span></a></li>
+                        <li class="nav-item"><a class="nav-link" th:classappend="${status == null} ? 'active'" th:href="@{/invoice/proforma(status='')}">All</a></li>
+                        <li class="nav-item"><a class="nav-link" th:classappend="${status != null and status.name() == 'APPROVED'} ? 'active'" th:href="@{/invoice/proforma(status='APPROVED')}">Approved</a></li>
+                        <li class="nav-item"><a class="nav-link" th:classappend="${status != null and status.name() == 'RETURNED'} ? 'active'" th:href="@{/invoice/proforma(status='RETURNED')}">Returned</a></li>
+                    </ul>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover pi-table">
+                            <thead>
+                                <tr><th>PI No.</th><th>Date</th><th>Project</th><th>Billed to</th><th>Period</th>
+                                    <th class="text-end">Total (Rs.)</th><th>Status</th><th>Generated by</th><th class="text-center">Actions</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(proformas)}">
+                                    <td colspan="9" class="text-center text-muted">No proforma invoices found.</td>
+                                </tr>
+                                <tr th:each="pi : ${proformas}">
+                                    <td class="pi-no" th:text="${pi.piNumber()}">PI-1226-00001</td>
+                                    <td class="pi-nowrap" th:text="${#temporals.format(pi.piDate(), 'dd/MM/yyyy')}">08/12/2026</td>
+                                    <td><span class="pi-project" th:text="${pi.projectName()}" th:title="${pi.projectName()}">Project</span></td>
+                                    <td th:text="${pi.billedTo()}">Department</td>
+                                    <td class="pi-nowrap" th:text="${#temporals.format(pi.periodStart(), 'dd/MM/yyyy') + ' - ' + #temporals.format(pi.periodEnd(), 'dd/MM/yyyy')}">Period</td>
+                                    <td class="text-end pi-amount" th:text="${#numbers.formatDecimal(pi.totalAmount(), 1, 'COMMA', 2, 'POINT')}">1,000.00</td>
+                                    <td>
+                                        <span class="pi-badge" th:classappend="${pi.status().badge}" th:text="${pi.status().label}">Status</span>
+                                        <div class="pi-remark" th:if="${pi.status().name() == 'RETURNED' and pi.lastRemark() != null}"
+                                            th:text="${'Remark: ' + pi.lastRemark()}"></div>
+                                    </td>
+                                    <td th:text="${pi.generatedBy()}">user</td>
+                                    <td class="text-center">
+                                        <div class="pi-actions">
+                                            <a class="pi-icon" th:href="@{/invoice/proforma/{id}(id=${pi.id()})}" title="View" aria-label="View proforma invoice">
+                                                <i class="fa-solid fa-eye"></i></a>
+                                            <a class="pi-icon act" th:if="${(actor.canReview() and pi.status().name() == 'PENDING_REVIEW') or (actor.canApprove() and pi.status().name() == 'PENDING_APPROVAL')}"
+                                                th:href="@{/invoice/proforma/{id}(id=${pi.id()})}" title="Review and act" aria-label="Review proforma invoice">
+                                                <i class="fa-solid fa-clipboard-check"></i></a>
+                                            <a class="pi-icon act" th:if="${actor.canGenerate() and pi.status().name() == 'RETURNED'}"
+                                                th:href="@{/invoice/proforma/{id}(id=${pi.id()})}" title="Correct and resubmit" aria-label="Correct proforma invoice">
+                                                <i class="fa-solid fa-pen-to-square"></i></a>
+                                            <a class="pi-icon pdf" th:href="@{/invoice/proforma/{id}/pdf(id=${pi.id()})}" title="Download PDF" aria-label="Download PDF">
+                                                <i class="fa-solid fa-file-pdf"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2" th:if="${page.totalPages > 1}" aria-label="Proforma invoice pages">
+                        <span class="text-muted small">Page <b th:text="${page.number + 1}">1</b> of <b th:text="${page.totalPages}">1</b></span>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a class="btn btn-sm btn-outline-primary" th:if="${page.hasPrevious()}"
+                                th:href="@{/invoice/proforma(status=${status},month=${month},fromDate=${fromDate},toDate=${toDate},search=${search},size=${size},page=${page.number - 1})}">Previous</a>
+                            <a class="btn btn-sm" th:each="n : ${#numbers.sequence(T(java.lang.Math).max(0, page.number - 2), T(java.lang.Math).min(page.totalPages - 1, page.number + 2))}"
+                                th:classappend="${n == page.number} ? 'btn-primary' : 'btn-outline-primary'" th:text="${n + 1}"
+                                th:href="@{/invoice/proforma(status=${status},month=${month},fromDate=${fromDate},toDate=${toDate},search=${search},size=${size},page=${n})}">1</a>
+                            <a class="btn btn-sm btn-outline-primary" th:if="${page.hasNext()}"
+                                th:href="@{/invoice/proforma(status=${status},month=${month},fromDate=${fromDate},toDate=${toDate},search=${search},size=${size},page=${page.number + 1})}">Next</a>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

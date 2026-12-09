@@ -3,87 +3,214 @@
 <head>
     <title>Generated Tax Invoices</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .ti-page { min-width: 0; max-width: 100%; box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13px; color: #1c2b3a; }
+        .ti-page h2 { font-size: 19px; font-weight: 700; color: #17365d; margin: 0 0 2px; }
+        .ti-page .ti-sub { font-size: 13px; color: #5b6b7c; margin: 0; }
+        .ti-page .form-label { font-size: 11.5px; font-weight: 600; color: #5b6b7c; margin-bottom: 4px; }
+        .ti-page .form-control, .ti-page .form-select, .ti-page .btn { font-size: 13px; padding: .3rem .65rem; line-height: 1.4; }
+        .ti-page .form-select { padding-right: 2rem; }
+        .ti-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+        .ti-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid #c9d6e4; background: #fff; color: #3b5675; font-size: 12px; font-weight: 600; text-decoration: none; }
+        .ti-tabs a:hover { background: #f1f5fa; }
+        .ti-tabs a.active { background: #17365d; border-color: #17365d; color: #fff; }
+        .ti-tabs .badge { font-size: 11px; }
+        .ti-filters { background: #fff; border: 1px solid #dde6f0; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+        .ti-card { max-width: 100%; overflow-x: auto; background: #fff; border: 1px solid #dde6f0; border-radius: 10px; }
+        .ti-card-head { padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #e6edf5; background: #fbfcfe; }
+        .ti-card-foot { padding: 10px 16px; border-top: 1px solid #e6edf5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #5b6b7c; background: #fbfcfe; }
+        .ti-pager { display: flex; align-items: center; gap: 8px; }
+        .ti-pager a { padding: 5px 12px; border: 1px solid #c9d6e4; border-radius: 8px; color: #17365d; text-decoration: none; font-weight: 600; background: #fff; }
+        .ti-pager a:hover { background: #17365d; color: #fff; }
+        .ti-table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; }
+        .ti-table th { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #3b5675; background: #f1f5fa; padding: 9px 10px; white-space: nowrap; text-align: left; border-bottom: 1px solid #e6edf5; }
+        .ti-table { table-layout: auto; }
+        .ti-table td { font-size: 13px; line-height: 1.35; padding: 9px 10px; border-bottom: 1px solid #eef2f7; vertical-align: middle; }
+        .ti-table tbody tr:hover { background: #f7fafd; }
+        .ti-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .ti-table .ti-no { font-weight: 700; color: #17365d; white-space: nowrap; }
+        .ti-table .ti-nowrap { white-space: nowrap; }
+        .ti-table .ti-proj { font-size: 11.5px; color: #5b6b7c; max-width: 260px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .ti-table .ti-party { min-width: 150px; max-width: 220px; }
+        .ti-table .empty { text-align: center; color: #5b6b7c; padding: 32px 14px; }
+        .ti-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
+        .ti-badge.warning { background: #b7791f; } .ti-badge.info { background: #1f6fa5; } .ti-badge.danger { background: #b42318; } .ti-badge.success { background: #1b6b35; }
+        .ti-actions { display: inline-flex; gap: 4px; justify-content: flex-end; }
+        .ti-icon { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #c9d6e4; background: #fff; color: #17365d; text-decoration: none; cursor: pointer; font-size: 12px; padding: 0; }
+        .ti-icon:hover, .ti-icon:focus-visible { background: #17365d; color: #fff; border-color: #17365d; }
+        .ti-icon.del { color: #b42318; border-color: #f0c4be; } .ti-icon.del:hover, .ti-icon.del:focus-visible { background: #b42318; color: #fff; border-color: #b42318; }
+        .ti-dialog { border: 0; border-radius: 12px; padding: 20px; width: min(440px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.3); font-family: "Segoe UI", system-ui, sans-serif; }
+        .ti-dialog::backdrop { background: rgba(15,30,50,.5); }
+        .ti-dialog h5 { font-size: 16px; font-weight: 700; }
+        @media (max-width: 1399.98px) {
+            .ti-page h2 { font-size: 19px; }
+            .ti-table thead { display: none; }
+            .ti-table, .ti-table tbody, .ti-table tr, .ti-table td { display: block; width: 100%; }
+            .ti-table tr { padding: 10px 14px; border-bottom: 8px solid #f1f5fa; }
+            .ti-table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border: 0; text-align: right; }
+            .ti-table td::before { content: attr(data-label); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #5b6b7c; text-align: left; flex: 0 0 38%; }
+            .ti-table td.empty { display: block; text-align: center; }
+            .ti-table td.empty::before { content: none; }
+            .ti-table .ti-proj { max-width: none; }
+            .ti-tabs a { padding: 6px 12px; }
+        }
+    </style>
 </head>
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'Generated Tax Invoices', ~{::section})}">
-        <section class="container-fluid py-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <section class="container-fluid py-4 ti-page">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                 <div>
-                    <h2 class="fw-bold mb-1">Generated Tax Invoices</h2>
-                    <p class="text-muted mb-0">Open saved employee tax invoices to view or print them.</p>
+                    <h2>Generated Tax Invoices</h2>
+                    <p class="ti-sub">Review, approve and open saved employee tax invoices.</p>
                 </div>
-                <a class="btn btn-primary" th:href="@{/invoice/tax-invoices/generate}">Create Invoice</a>
+                <a class="btn btn-primary" th:if="${canCreateInvoice != false}" th:href="@{/invoice/tax-invoices/generate}">
+                    <i class="fa-solid fa-plus"></i> Create Invoice</a>
             </div>
-            <form method="get" th:action="@{/invoice/tax-invoices/generate/invoices}" class="row g-2 align-items-end mb-3">
-                <div class="col-12 col-md-3">
-                    <label for="invoiceDepartment" class="form-label small text-muted mb-1">Department</label>
+            <ul class="ti-tabs">
+                <li th:if="${awaiting != null}">
+                    <a th:classappend="${status == awaiting and !showDeleted} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status=${awaiting})}">
+                        Awaiting my action <span class="badge bg-danger" th:text="${awaitingCount}">0</span></a></li>
+                <li><a th:classappend="${status == null and !showDeleted} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='')}">All</a></li>
+                <li><a th:classappend="${status != null and status.name() == 'APPROVED'} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='APPROVED')}">Approved</a></li>
+                <li><a th:classappend="${status != null and status.name() == 'RETURNED'} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='RETURNED')}">Returned</a></li>
+                <li><a th:classappend="${showDeleted} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(deleted=true)}">Deleted log</a></li>
+            </ul>
+            <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+            <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+            <div class="ti-card" th:if="${showDeleted}">
+                <div class="ti-card-head">Deleted tax invoices (log)</div>
+                <table class="ti-table">
+                    <thead><tr><th>Invoice No.</th><th>Project</th><th>Billed to</th><th class="num">Total (INR)</th>
+                        <th>Generated by</th><th>Deleted by</th><th>Deleted on</th><th>Reason</th></tr></thead>
+                    <tbody>
+                        <tr th:if="${deletedInvoices.empty}"><td colspan="8" class="empty">No tax invoices have been deleted.</td></tr>
+                        <tr th:each="d : ${deletedInvoices.content}">
+                            <td data-label="Invoice No." class="ti-no" th:text="${d.tiNumber()}"></td>
+                            <td data-label="Project" th:text="${d.projectName()}"></td>
+                            <td data-label="Billed to" th:text="${d.billedTo()}"></td>
+                            <td data-label="Total (INR)" class="num" th:text="${#numbers.formatDecimal(d.totalAmount(), 1, 'COMMA', 2, 'POINT')}"></td>
+                            <td data-label="Generated by" th:text="${d.generatedBy()}"></td>
+                            <td data-label="Deleted by" th:text="${d.deletedBy()}"></td>
+                            <td data-label="Deleted on" class="ti-nowrap" th:text="${#temporals.format(d.deletedOn(), 'dd/MM/yyyy HH:mm')}"></td>
+                            <td data-label="Reason" th:text="${d.reason()}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="ti-card-foot" th:if="${deletedInvoices.totalPages > 1}">
+                    <span th:text="${'Page ' + (deletedInvoices.number + 1) + ' of ' + deletedInvoices.totalPages}"></span>
+                    <nav class="ti-pager" aria-label="Deleted invoice pages">
+                        <a th:if="${deletedInvoices.hasPrevious()}" th:href="@{/invoice/tax-invoices/generate/invoices(deleted=true,page=${deletedInvoices.number - 1})}">Previous</a>
+                        <a th:if="${deletedInvoices.hasNext()}" th:href="@{/invoice/tax-invoices/generate/invoices(deleted=true,page=${deletedInvoices.number + 1})}">Next</a>
+                    </nav>
+                </div>
+            </div>
+
+            <form th:unless="${showDeleted}" method="get" th:action="@{/invoice/tax-invoices/generate/invoices}" class="ti-filters row g-2 align-items-end">
+                <input type="hidden" name="status" th:value="${status != null ? status.name() : ''}">
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="invoiceDepartment" class="form-label">Department</label>
                     <select id="invoiceDepartment" name="departmentId" class="form-select">
                         <option value="">All Departments</option>
                         <option th:each="department : ${departments}" th:value="${department.id}"
                                 th:text="${department.name}" th:selected="${department.id == departmentId}">Department</option>
                     </select>
                 </div>
-                <div class="col-6 col-md-2">
-                    <label for="invoiceMonth" class="form-label small text-muted mb-1">Generated Month</label>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <label for="invoiceMonth" class="form-label">Generated month</label>
                     <select id="invoiceMonth" name="month" class="form-select">
                         <option value="">All Months</option>
                         <option th:each="entry : ${months}" th:value="${entry.key}" th:text="${entry.value}"
                                 th:selected="${entry.key == month}">Month</option>
                     </select>
                 </div>
-                <div class="col-6 col-md-2">
-                    <label for="invoiceYear" class="form-label small text-muted mb-1">Generated Year</label>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <label for="invoiceYear" class="form-label">Generated year</label>
                     <select id="invoiceYear" name="year" class="form-select">
                         <option value="">All Years</option>
                         <option th:each="value : ${years}" th:value="${value}" th:text="${value}"
                                 th:selected="${value == year}">Year</option>
                     </select>
                 </div>
-                <div class="col-12 col-md-3">
-                    <label for="invoiceSearch" class="form-label small text-muted mb-1">Search</label>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="invoiceSearch" class="form-label">Search</label>
                     <input id="invoiceSearch" type="search" name="search" th:value="${search}" class="form-control"
-                           placeholder="Invoice number, request, project or recipient" maxlength="255">
+                           placeholder="Invoice no., request, project or recipient" maxlength="255">
                 </div>
-                <div class="col-12 col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-outline-primary flex-fill">Search</button>
-                    <a class="btn btn-light flex-fill" th:href="@{/invoice/tax-invoices/generate/invoices}">Clear</a>
+                <div class="col-12 col-md-6 col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill">Search</button>
+                    <a class="btn btn-outline-secondary flex-fill" th:href="@{/invoice/tax-invoices/generate/invoices(status=${status != null ? status.name() : ''})}">Clear</a>
                 </div>
             </form>
-            <div class="card border-0 shadow-sm">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr><th>Invoice Number</th><th>Invoice Date</th><th>Request / Project</th><th>Billed To</th>
-                                <th>Billing Period</th><th class="text-end">Total (INR)</th><th class="text-end">Action</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr th:if="${invoices.empty}">
-                                <td colspan="7" class="text-center text-muted py-5"
-                                    th:text="${#strings.isEmpty(search) and departmentId == null and month == null and year == null ? 'No tax invoices have been generated yet.' : 'No invoices match your filters.'}"></td>
-                            </tr>
-                            <tr th:each="invoice : ${invoices.content}">
-                                <td class="fw-semibold" th:text="${invoice.tiNumber}"></td>
-                                <td th:text="${#temporals.format(invoice.tiDate, 'dd-MMM-yyyy')}"></td>
-                                <td><div th:text="${invoice.requestId}"></div><div class="text-muted small" th:text="${invoice.projectName}"></div></td>
-                                <td th:text="${invoice.billedTo}"></td>
-                                <td><span th:text="${#temporals.format(invoice.periodStart, 'dd-MMM-yyyy')}"></span>
-                                    to <span th:text="${#temporals.format(invoice.periodEnd, 'dd-MMM-yyyy')}"></span></td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 2, 'POINT')}"></td>
-                                <td class="text-end"><a class="btn btn-sm btn-outline-primary"
-                                    th:href="@{/invoice/tax-invoices/generate/invoices/{id}(id=${invoice.id})}">View / Print</a></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-                    <span class="text-muted small" th:text="${invoices.totalElements + ' invoice(s)'}"></span>
-                    <nav aria-label="Invoice pages" class="d-flex align-items-center gap-3">
-                        <a th:if="${invoices.hasPrevious()}" th:href="@{/invoice/tax-invoices/generate/invoices(page=${invoices.number - 1},search=${search},departmentId=${departmentId},month=${month},year=${year})}">Previous</a>
-                        <span th:if="${invoices.totalPages > 0}" th:text="${'Page ' + (invoices.number + 1) + ' of ' + invoices.totalPages}"></span>
-                        <a th:if="${invoices.hasNext()}" th:href="@{/invoice/tax-invoices/generate/invoices(page=${invoices.number + 1},search=${search},departmentId=${departmentId},month=${month},year=${year})}">Next</a>
+
+            <div class="ti-card" th:unless="${showDeleted}">
+                <table class="ti-table">
+                    <thead>
+                        <tr><th>Invoice No.</th><th>Date</th><th>Request / Project</th><th>Billed to</th>
+                            <th>Billing period</th><th class="num">Total (INR)</th><th>Status</th><th class="num">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${invoices.empty}">
+                            <td colspan="8" class="empty"
+                                th:text="${#strings.isEmpty(search) and departmentId == null and month == null and year == null ? 'No tax invoices have been generated yet.' : 'No invoices match your filters.'}"></td>
+                        </tr>
+                        <tr th:each="invoice : ${invoices.content}">
+                            <td data-label="Invoice No." class="ti-no" th:text="${invoice.tiNumber}"></td>
+                            <td data-label="Date" class="ti-nowrap" th:text="${#temporals.format(invoice.tiDate, 'dd/MM/yyyy')}"></td>
+                            <td data-label="Request / Project"><div th:text="${invoice.requestId}"></div><div class="ti-proj" th:text="${invoice.projectName}"></div></td>
+                            <td data-label="Billed to" class="ti-party" th:text="${invoice.billedTo}"></td>
+                            <td data-label="Billing period" class="ti-nowrap"
+                                th:text="${#temporals.format(invoice.periodStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(invoice.periodEnd, 'dd/MM/yyyy')}"></td>
+                            <td data-label="Total (INR)" class="num" th:text="${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 2, 'POINT')}"></td>
+                            <td data-label="Status"><span class="ti-badge" th:classappend="${invoice.status().badge}" th:text="${invoice.status().label}">Status</span></td>
+                            <td data-label="Actions" class="num"><div class="ti-actions">
+                                <a class="ti-icon" title="View" aria-label="View tax invoice"
+                                   th:href="@{/invoice/tax-invoices/generate/invoices/{id}(id=${invoice.id})}"><i class="fa-solid fa-eye"></i></a>
+                                <button type="button" class="ti-icon del" title="Delete" aria-label="Delete tax invoice" th:if="${canDelete}"
+                                        th:attr="data-delete-url=@{/invoice/tax-invoices/generate/invoices/{id}/delete(id=${invoice.id})},data-delete-label=${invoice.tiNumber}"><i class="fa-solid fa-trash"></i></button>
+                            </div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="ti-card-foot">
+                    <span th:text="${invoices.totalElements + ' invoice(s)'}"></span>
+                    <nav class="ti-pager" aria-label="Invoice pages" th:if="${invoices.totalPages > 1}">
+                        <a th:if="${invoices.hasPrevious()}" th:href="@{/invoice/tax-invoices/generate/invoices(page=${invoices.number - 1},search=${search},departmentId=${departmentId},month=${month},year=${year},status=${status != null ? status.name() : ''})}">Previous</a>
+                        <span th:text="${'Page ' + (invoices.number + 1) + ' of ' + invoices.totalPages}"></span>
+                        <a th:if="${invoices.hasNext()}" th:href="@{/invoice/tax-invoices/generate/invoices(page=${invoices.number + 1},search=${search},departmentId=${departmentId},month=${month},year=${year},status=${status != null ? status.name() : ''})}">Next</a>
                     </nav>
                 </div>
             </div>
+            <dialog id="deleteDialog" class="ti-dialog" th:if="${canDelete}">
+                <form method="post" id="deleteForm" action="">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <h5 class="mb-2">Delete tax invoice <span id="deleteLabel"></span>?</h5>
+                    <p class="text-muted small mb-2">Enter the remark for deleting it. It is kept in the deleted log.</p>
+                    <textarea name="reason" id="deleteReason" rows="3" maxlength="1000" required class="form-control mb-3" placeholder="Remark / reason (required)"></textarea>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light" id="deleteCancel">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </div>
+                </form>
+            </dialog>
+            <script th:if="${canDelete}">
+                (function () {
+                    var dialog = document.getElementById('deleteDialog');
+                    if (!dialog) { return; }
+                    document.addEventListener('click', function (event) {
+                        var button = event.target.closest('[data-delete-url]');
+                        if (button) {
+                            document.getElementById('deleteForm').setAttribute('action', button.getAttribute('data-delete-url'));
+                            document.getElementById('deleteLabel').textContent = button.getAttribute('data-delete-label') || '';
+                            document.getElementById('deleteReason').value = '';
+                            dialog.showModal();
+                            document.getElementById('deleteReason').focus();
+                        }
+                    });
+                    document.getElementById('deleteCancel').addEventListener('click', function () { dialog.close(); });
+                })();
+            </script>
         </section>
     </th:block>
 </body>

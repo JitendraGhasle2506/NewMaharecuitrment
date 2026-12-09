@@ -18,7 +18,7 @@ class TaxInvoiceNumberGeneratorTest {
     void initializesMissingFinancialYearThenAllocatesFromLockedRow() {
         DepartmentTaxInvoiceSequenceEntity row = new DepartmentTaxInvoiceSequenceEntity(1L, "2026-27", 0);
         when(repository.findForUpdate("2026-27")).thenReturn(Optional.empty(), Optional.of(row));
-        assertThat(generator.generate(LocalDate.of(2026, 9, 22))).isEqualTo("TI-2026-27-00001");
+        assertThat(generator.generate(LocalDate.of(2026, 9, 22))).isEqualTo("TI-0926-00001");
         verify(repository).initializeIfAbsent("2026-27");
         verify(repository).save(row);
     }
@@ -27,7 +27,7 @@ class TaxInvoiceNumberGeneratorTest {
     void usesExistingSequenceAndPreviousFinancialYearBeforeApril() {
         DepartmentTaxInvoiceSequenceEntity row = new DepartmentTaxInvoiceSequenceEntity(1L, "2025-26", 9);
         when(repository.findForUpdate("2025-26")).thenReturn(Optional.of(row));
-        assertThat(generator.generate(LocalDate.of(2026, 3, 31))).isEqualTo("TI-2025-26-00010");
+        assertThat(generator.generate(LocalDate.of(2026, 3, 31))).isEqualTo("TI-0326-00010");
         verify(repository, never()).initializeIfAbsent(any());
     }
 

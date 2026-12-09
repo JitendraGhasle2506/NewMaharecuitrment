@@ -18,6 +18,8 @@ import com.maharecruitment.gov.in.invoice.dto.EmployeeTaxInvoiceListItem;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceGenerationFilter;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceLineItemView;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActionView;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaStatus;
 
 @Repository
 public class EmployeeTaxInvoiceRepository {
@@ -53,10 +55,10 @@ public class EmployeeTaxInvoiceRepository {
         List<Long> inserted = jdbc.query("""
                 insert into employee_tax_invoice (generation_token, department_id, sub_department_id, project_id,
                     period_start, period_end, ti_number, ti_date, request_id, project_name, billed_to,
-                    total_amount, generated_on, generated_by, invoice_snapshot)
+                    total_amount, generated_on, generated_by, invoice_snapshot, status)
                 values (:token, :departmentId, :subDepartmentId, :projectId, :periodStart, :periodEnd,
                     :tiNumber, :tiDate, :requestId, :projectName, :billedTo, :totalAmount,
-                    :generatedOn, :generatedBy, :snapshot)
+                    :generatedOn, :generatedBy, :snapshot, 'PENDING_REVIEW')
                 on conflict (generation_token) do nothing
                 returning id
                 """, params, (rs, row) -> rs.getLong("id"));
@@ -100,7 +102,7 @@ public class EmployeeTaxInvoiceRepository {
                 select line.employee_id, invoice.ti_number, line.billed_from, line.billed_to
                 from employee_tax_invoice_line line
                 join employee_tax_invoice invoice on invoice.id = line.employee_tax_invoice_id
-                where line.employee_id in (:employeeIds) and line.billed_from <= :to and line.billed_to >= :from
+                where invoice.deleted_on is null and line.employee_id in (:employeeIds) and line.billed_from <= :to and line.billed_to >= :from
                 order by line.billed_from, invoice.id
                 """, new MapSqlParameterSource("employeeIds", employeeIds).addValue("from", from).addValue("to", to),
                 (rs, row) -> new InvoicedEmployee(rs.getLong("employee_id"), rs.getString("ti_number"),
@@ -117,13 +119,111 @@ public class EmployeeTaxInvoiceRepository {
     public record InvoicedEmployee(long employeeId, String tiNumber, LocalDate billedFrom, LocalDate billedTo) { }
 
     public Optional<String> findSnapshotById(long id) {
-        return jdbc.query("select invoice_snapshot from employee_tax_invoice where id = :id",
+        return jdbc.query("select invoice_snapshot from employee_tax_invoice where id = :id and deleted_on is null",
                 Map.of("id", id), (rs, row) -> rs.getString("invoice_snapshot")).stream().findFirst();
     }
 
     public Page<EmployeeTaxInvoiceListItem> findAll(String search, Long departmentId, Integer month, Integer year,
             Pageable pageable) {
+        return findAll(search, departmentId, month, year, null, null, pageable);
+    }
+
+    /** Workflow state of one invoice, or empty when it does not exist. */
+    public Optional<WorkflowRecord> findWorkflow(long id) {
+        return jdbc.query("select status, generated_by, last_remark from employee_tax_invoice where id = :id and deleted_on is null",
+                Map.of("id", id), (rs, row) -> new WorkflowRecord(id, ProformaStatus.valueOf(rs.getString("status")),
+                        rs.getString("generated_by"), rs.getString("last_remark"))).stream().findFirst();
+    }
+
+    public record WorkflowRecord(long id, ProformaStatus status, String generatedBy, String lastRemark) { }
+
+    /** Moves the invoice only if it is still in the expected status; false means someone else acted first. */
+    public boolean transition(long id, ProformaStatus from, ProformaStatus to, String remark) {
+        return jdbc.update("""
+                update employee_tax_invoice set status = :to, last_remark = :remark
+                where id = :id and status = :from
+                """, new MapSqlParameterSource().addValue("id", id).addValue("from", from.name())
+                .addValue("to", to.name()).addValue("remark", remark)) == 1;
+    }
+
+    public void addAction(long id, String action, ProformaStatus toStatus, String actor, Integer level,
+            String remark) {
+        jdbc.update("""
+                insert into employee_tax_invoice_action (employee_tax_invoice_id, action, to_status, actor,
+                    actor_level, remark)
+                values (:id, :action, :toStatus, :actor, :level, :remark)
+                """, new MapSqlParameterSource().addValue("id", id).addValue("action", action)
+                .addValue("toStatus", toStatus.name()).addValue("actor", actor).addValue("level", level)
+                .addValue("remark", remark));
+    }
+
+    public List<ProformaActionView> history(long id) {
+        return jdbc.query("""
+                select action, to_status, actor, actor_level, remark, acted_on
+                from employee_tax_invoice_action where employee_tax_invoice_id = :id order by id desc
+                """, Map.of("id", id), (rs, row) -> {
+            java.sql.Timestamp at = rs.getTimestamp("acted_on");
+            return new ProformaActionView(rs.getString("action"), rs.getString("actor"),
+                    (Integer) rs.getObject("actor_level"), rs.getString("remark"),
+                    at == null ? null : at.toLocalDateTime(), ProformaStatus.valueOf(rs.getString("to_status")));
+        });
+    }
+
+    /**
+     * Deletes softly: the invoice disappears from every list and frees its employees for billing again, and the
+     * generation token is renamed so the same proforma invoice can produce a new tax invoice. Also unlinks it from
+     * the proforma invoice it came from. False means it was already deleted.
+     */
+    public boolean softDelete(long id, String deletedBy, String reason) {
+        boolean deleted = jdbc.update("""
+                update employee_tax_invoice set deleted_on = current_timestamp, deleted_by = :by,
+                    delete_reason = :reason, generation_token = generation_token || '-deleted-' || id
+                where id = :id and deleted_on is null
+                """, new MapSqlParameterSource().addValue("id", id).addValue("by", deletedBy)
+                .addValue("reason", reason)) == 1;
+        if (deleted) {
+            jdbc.update("update employee_proforma_invoice set tax_invoice_id = null where tax_invoice_id = :id",
+                    Map.of("id", id));
+        }
+        return deleted;
+    }
+
+    /** The deletion log, newest first. */
+    public Page<DeletedInvoice> findDeleted(Pageable pageable) {
+        Long count = jdbc.queryForObject("select count(*) from employee_tax_invoice where deleted_on is not null",
+                Map.of(), Long.class);
+        List<DeletedInvoice> rows = jdbc.query("""
+                select id, ti_number, project_name, billed_to, total_amount, generated_by, deleted_on, deleted_by,
+                    delete_reason from employee_tax_invoice where deleted_on is not null
+                order by deleted_on desc, id desc limit :limit offset :offset
+                """, new MapSqlParameterSource("limit", pageable.getPageSize()).addValue("offset", pageable.getOffset()),
+                (rs, row) -> new DeletedInvoice(rs.getLong("id"), rs.getString("ti_number"),
+                        rs.getString("project_name"), rs.getString("billed_to"), rs.getBigDecimal("total_amount"),
+                        rs.getString("generated_by"), rs.getTimestamp("deleted_on").toLocalDateTime(),
+                        rs.getString("deleted_by"), rs.getString("delete_reason")));
+        return new PageImpl<>(rows, pageable, count == null ? 0 : count);
+    }
+
+    public record DeletedInvoice(long id, String tiNumber, String projectName, String billedTo,
+            java.math.BigDecimal totalAmount, String generatedBy, java.time.LocalDateTime deletedOn, String deletedBy,
+            String reason) { }
+
+    public long countByStatus(ProformaStatus status) {
+        Long count = jdbc.queryForObject("select count(*) from employee_tax_invoice where status = :status and deleted_on is null",
+                Map.of("status", status.name()), Long.class);
+        return count == null ? 0 : count;
+    }
+
+    public Page<EmployeeTaxInvoiceListItem> findAll(String search, Long departmentId, Integer month, Integer year,
+            ProformaStatus status, String generatedBy, Pageable pageable) {
         List<String> conditions = new ArrayList<>();
+        conditions.add("deleted_on is null");
+        if (status != null) {
+            conditions.add("status = :status");
+        }
+        if (generatedBy != null) {
+            conditions.add("generated_by = :generatedBy");
+        }
         if (!search.isBlank()) {
             conditions.add("""
                     (lower(ti_number) like :search or lower(request_id) like :search
@@ -143,19 +243,21 @@ public class EmployeeTaxInvoiceRepository {
         String escapedSearch = search.toLowerCase(java.util.Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         MapSqlParameterSource params = new MapSqlParameterSource("search", "%" + escapedSearch + "%")
+                .addValue("status", status == null ? null : status.name()).addValue("generatedBy", generatedBy)
                 .addValue("departmentId", departmentId).addValue("month", month).addValue("year", year)
                 .addValue("limit", pageable.getPageSize()).addValue("offset", pageable.getOffset());
         Long count = jdbc.queryForObject("select count(*) from employee_tax_invoice" + where, params, Long.class);
         // List only summary columns; large employee snapshots are loaded only when opening an invoice.
         List<EmployeeTaxInvoiceListItem> rows = jdbc.query("""
                 select id, ti_number, ti_date, request_id, project_name, billed_to, period_start, period_end,
-                    total_amount, generated_on from employee_tax_invoice
+                    total_amount, generated_on, status, generated_by from employee_tax_invoice
                 """ + where + " order by generated_on desc, id desc limit :limit offset :offset", params,
                 (rs, row) -> new EmployeeTaxInvoiceListItem(rs.getLong("id"), rs.getString("ti_number"),
                         rs.getDate("ti_date").toLocalDate(), rs.getString("request_id"), rs.getString("project_name"),
                         rs.getString("billed_to"), rs.getDate("period_start").toLocalDate(),
                         rs.getDate("period_end").toLocalDate(), rs.getBigDecimal("total_amount"),
-                        rs.getTimestamp("generated_on").toLocalDateTime()));
+                        rs.getTimestamp("generated_on").toLocalDateTime(),
+                        ProformaStatus.valueOf(rs.getString("status")), rs.getString("generated_by")));
         return new PageImpl<>(rows, pageable, count == null ? 0 : count);
     }
 }

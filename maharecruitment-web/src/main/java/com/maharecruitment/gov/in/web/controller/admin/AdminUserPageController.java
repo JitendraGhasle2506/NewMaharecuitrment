@@ -29,7 +29,6 @@ import com.maharecruitment.gov.in.auth.constant.RoleLevels;
 import com.maharecruitment.gov.in.auth.dto.UserUpsertRequest;
 import com.maharecruitment.gov.in.auth.entity.User;
 import com.maharecruitment.gov.in.auth.repository.DepartmentRegistrationRepository;
-import com.maharecruitment.gov.in.auth.service.RoleLevelMenuMappingService;
 import com.maharecruitment.gov.in.auth.service.RoleManagementService;
 import com.maharecruitment.gov.in.auth.service.UserAffiliationService;
 import com.maharecruitment.gov.in.auth.service.UserManagementService;
@@ -52,21 +51,18 @@ public class AdminUserPageController {
     private final DepartmentRegistrationRepository departmentRegistrationRepository;
     private final AgencyMasterRepository agencyMasterRepository;
     private final UserAffiliationService userAffiliationService;
-    private final RoleLevelMenuMappingService roleLevelMenuMappingService;
 
     public AdminUserPageController(
             UserManagementService userManagementService,
             RoleManagementService roleManagementService,
             DepartmentRegistrationRepository departmentRegistrationRepository,
             AgencyMasterRepository agencyMasterRepository,
-            UserAffiliationService userAffiliationService,
-            RoleLevelMenuMappingService roleLevelMenuMappingService) {
+            UserAffiliationService userAffiliationService) {
         this.userManagementService = userManagementService;
         this.roleManagementService = roleManagementService;
         this.departmentRegistrationRepository = departmentRegistrationRepository;
         this.agencyMasterRepository = agencyMasterRepository;
         this.userAffiliationService = userAffiliationService;
-        this.roleLevelMenuMappingService = roleLevelMenuMappingService;
     }
 
     @GetMapping
@@ -207,7 +203,7 @@ public class AdminUserPageController {
         model.addAttribute("departmentRoleName", ROLE_DEPARTMENT);
         model.addAttribute("agencyRoleName", ROLE_AGENCY);
         model.addAttribute("auditorRoleName", RoleLevels.AUDITOR_ROLE);
-        model.addAttribute("auditorLevels", roleLevelMenuMappingService.getLevels());
+        model.addAttribute("auditorLevels", java.util.stream.IntStream.rangeClosed(1, RoleLevels.MAX_LEVEL).boxed().toList());
         model.addAttribute("departments", departmentRegistrationRepository.findAll(
                 Sort.by(Sort.Direction.ASC, "departmentName")));
         model.addAttribute("agencies", agencyMasterRepository.findAll(

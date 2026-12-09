@@ -310,6 +310,16 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V164__mahait_admin_attendance(),
                 new db.postmigration.V165__mahait_admin_dashboard_menu(),
                 new db.postmigration.V166__employee_previous_designation(),
+                new db.postmigration.V167__auditor_proforma_invoice(),
+                new db.postmigration.V168__proforma_invoice_tax_invoice_link(),
+                new db.postmigration.V169__proforma_level_stage(),
+                new db.postmigration.V170__auditor_level_support(),
+                new db.postmigration.V171__proforma_level_tax_invoice(),
+                new db.postmigration.V172__proforma_number_prefix(),
+                new db.postmigration.V173__proforma_list_indexes(),
+                new db.postmigration.V174__employee_tax_invoice_workflow(),
+                new db.postmigration.V175__finance_management_menu(),
+                new db.postmigration.V176__employee_tax_invoice_delete_log(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 

@@ -24,6 +24,10 @@ import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceException;
 import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceNotFoundException;
 import com.maharecruitment.gov.in.invoice.repository.EmployeeTaxInvoiceRepository;
 import com.maharecruitment.gov.in.invoice.repository.EmployeeTaxInvoiceRepository.InvoicedEmployee;
+import com.maharecruitment.gov.in.invoice.repository.EmployeeTaxInvoiceRepository.WorkflowRecord;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActionView;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActor;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaStatus;
 
 @Service
 @Transactional(readOnly = true)
@@ -73,7 +77,12 @@ public class EmployeeTaxInvoiceService {
         invoice.setGeneratedByLoginId(actor == null || actor.isBlank() ? "SYSTEM" : actor);
         invoice.setQrCodeDataUrl(null); // Regenerated from the saved document when it is opened.
         try {
-            return repository.save(token, selection, invoice, objectMapper.writeValueAsString(invoice));
+            long id = repository.save(token, selection, invoice, objectMapper.writeValueAsString(invoice));
+            if (repository.history(id).isEmpty()) {
+                repository.addAction(id, "SUBMITTED", ProformaStatus.PENDING_REVIEW, invoice.getGeneratedByLoginId(),
+                        null, null);
+            }
+            return id;
         } catch (JsonProcessingException ex) {
             throw new TaxInvoiceException("Unable to save the invoice document. Please try again.", ex);
         }
@@ -114,7 +123,107 @@ public class EmployeeTaxInvoiceService {
 
     public Page<EmployeeTaxInvoiceListItem> list(String search, Long departmentId, Integer month, Integer year,
             int page) {
-        return repository.findAll(search == null ? "" : search.trim(), departmentId, month, year,
+        return list(search, departmentId, month, year, null, null, page);
+    }
+
+    /** Status and generator are optional; a generator passes their own login so they see only their invoices. */
+    public Page<EmployeeTaxInvoiceListItem> list(String search, Long departmentId, Integer month, Integer year,
+            ProformaStatus status, String generatedBy, int page) {
+        return repository.findAll(search == null ? "" : search.trim(), departmentId, month, year, status, generatedBy,
                 PageRequest.of(Math.max(0, page), 20));
+    }
+
+    public long countAwaiting(ProformaStatus status) {
+        return repository.countByStatus(status);
+    }
+
+    public WorkflowRecord workflow(long id) {
+        return repository.findWorkflow(id)
+                .orElseThrow(() -> new TaxInvoiceNotFoundException("Generated tax invoice was not found."));
+    }
+
+    public List<ProformaActionView> history(long id) {
+        return repository.history(id);
+    }
+
+    /** A generator sees only their own invoices; reviewers, approvers and other roles see all of them. */
+    public boolean canView(ProformaActor actor, WorkflowRecord record) {
+        return actor == null || !actor.canGenerate() || actor.loginId().equalsIgnoreCase(record.generatedBy());
+    }
+
+    @Transactional
+    public void forward(long id, ProformaActor actor, String remark) {
+        requireRole(actor != null && actor.canReview(), "Only the reviewer can forward a tax invoice for approval.");
+        move(id, ProformaStatus.PENDING_REVIEW, ProformaStatus.PENDING_APPROVAL, "FORWARDED", actor, trim(remark));
+    }
+
+    @Transactional
+    public void approve(long id, ProformaActor actor, String remark) {
+        requireRole(actor != null && actor.canApprove(), "Only the approver can approve a tax invoice.");
+        move(id, ProformaStatus.PENDING_APPROVAL, ProformaStatus.APPROVED, "APPROVED", actor, trim(remark));
+    }
+
+    @Transactional
+    public void returnToGenerator(long id, ProformaActor actor, String remark) {
+        String text = trim(remark);
+        if (text == null) {
+            throw new TaxInvoiceException("Enter a remark so the generator knows what to correct.");
+        }
+        if (actor != null && actor.canReview()) {
+            move(id, ProformaStatus.PENDING_REVIEW, ProformaStatus.RETURNED, "RETURNED", actor, text);
+        } else if (actor != null && actor.canApprove()) {
+            move(id, ProformaStatus.PENDING_APPROVAL, ProformaStatus.RETURNED, "RETURNED", actor, text);
+        } else {
+            throw new TaxInvoiceException("Only the reviewer or approver can return a tax invoice.");
+        }
+    }
+
+    /** The generator sends a returned invoice back for review, with a note about what was corrected. */
+    @Transactional
+    public void resubmit(long id, ProformaActor actor, String remark) {
+        WorkflowRecord record = workflow(id);
+        if (actor == null || !actor.canGenerate() || !actor.loginId().equalsIgnoreCase(record.generatedBy())) {
+            throw new TaxInvoiceException("Only the auditor who generated this tax invoice can resubmit it.");
+        }
+        move(id, ProformaStatus.RETURNED, ProformaStatus.PENDING_REVIEW, "RESUBMITTED", actor, trim(remark));
+    }
+
+    /** Only the approver (Level 1) may delete, and must give a reason; the deletion is kept in the log. */
+    @Transactional
+    public void delete(long id, ProformaActor actor, String reason) {
+        requireRole(actor != null && actor.canApprove(), "Only the approver can delete a tax invoice.");
+        String text = trim(reason);
+        if (text == null) {
+            throw new TaxInvoiceException("Enter the reason for deleting this tax invoice.");
+        }
+        WorkflowRecord record = workflow(id);
+        if (!repository.softDelete(id, actor.loginId(), text)) {
+            throw new TaxInvoiceException("This tax invoice was already deleted.");
+        }
+        repository.addAction(id, "DELETED", record.status(), actor.loginId(), actor.level(), text);
+    }
+
+    public Page<EmployeeTaxInvoiceRepository.DeletedInvoice> deleted(int page) {
+        return repository.findDeleted(PageRequest.of(Math.max(0, page), 20));
+    }
+
+    private void move(long id, ProformaStatus from, ProformaStatus to, String action, ProformaActor actor,
+            String remark) {
+        workflow(id);
+        if (!repository.transition(id, from, to, remark)) {
+            throw new TaxInvoiceException("This tax invoice is no longer " + from.getLabel().toLowerCase(
+                    java.util.Locale.ROOT) + ". Refresh the page to see its current status.");
+        }
+        repository.addAction(id, action, to, actor.loginId(), actor.level(), remark);
+    }
+
+    private static void requireRole(boolean allowed, String message) {
+        if (!allowed) {
+            throw new TaxInvoiceException(message);
+        }
+    }
+
+    private static String trim(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

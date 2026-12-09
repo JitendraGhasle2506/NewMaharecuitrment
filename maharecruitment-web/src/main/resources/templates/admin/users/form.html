@@ -45,9 +45,6 @@
 						<a class="admin-quick-link" th:href="@{/admin/role-menu-mappings}">
 							<i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Role menu mapping
 						</a>
-						<a class="admin-quick-link" th:href="@{/admin/auditor-level-menus}">
-							<i class="fa-solid fa-layer-group" aria-hidden="true"></i> Auditor level menus
-						</a>
 					</nav>
 
 					<div class="alert alert-danger user-form-alert" role="alert" th:if="${errorMessage}">
@@ -219,7 +216,7 @@
 												<option th:each="lvl : ${auditorLevels}" th:value="${lvl}"
 													th:text="${lvl == 1} ? 'Level 1 (Highest)' : 'Level ' + ${lvl}"></option>
 											</select>
-											<div class="form-text">Level 1 is the highest. The menu shown to this auditor is mapped per level.</div>
+											<div class="form-text">Level 1 is the highest. The Level 1 auditor decides what each level can do in proforma and tax invoices.</div>
 											<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('auditorLevel')}" th:errors="*{auditorLevel}"></div>
 										</div>
 

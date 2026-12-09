@@ -467,6 +467,9 @@
         }
 
         @media print {
+            body.print-invoice-only.print-fast * { visibility: visible !important; }
+            body.print-invoice-only .print-hide { display: none !important; }
+            body.print-invoice-only .print-keep { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; background: #fff !important; transform: none !important; }
             body.print-invoice-only * {
                 visibility: hidden !important;
             }
@@ -544,7 +547,7 @@
         <div th:if="${#bools.isTrue(employeeInvoiceDocument) and !#bools.isTrue(employeeBillingPreview) and !#bools.isTrue(embeddedPreviewMode)}"
              class="preview-actions saved-invoice-actions no-print">
             <a class="btn btn-outline-secondary" th:href="@{/invoice/tax-invoices/generate/invoices}">Back</a>
-            <button type="button" id="printBtn" class="btn btn-primary" onclick="printContent('print-content')">Print</button>
+            <button type="button" id="printBtn" class="btn btn-primary" data-print-target="print-content">Print</button>
         </div>
         <div th:if="${successMessage}" class="preview-banner no-print" role="status" th:text="${successMessage}"></div>
         <div th:if="${errorMessage}" class="preview-banner no-print" role="alert" th:text="${errorMessage}"></div>
@@ -805,21 +808,42 @@
             <a th:if="${#bools.isTrue(employeeInvoiceDocument)}" class="btn btn-outline-secondary"
                th:href="@{/invoice/tax-invoices/generate/invoices}">View Generated Invoices</a>
             <button th:if="${#bools.isTrue(employeeBillingPreview)}" type="submit" form="billingDetailsForm" class="btn btn-primary">Generate Tax Invoice</button>
-            <button th:unless="${#bools.isTrue(employeeBillingPreview)}" id="printBtn" class="btn" onclick="printContent('print-content')">Print</button>
+            <button th:unless="${#bools.isTrue(employeeBillingPreview)}" id="printBtn" class="btn" data-print-target="print-content">Print</button>
         </div>
     </div>
 
     <script>
-        function printContent(id) {
-            if (!document.getElementById(id)) {
-                return;
-            }
-            document.body.classList.add('print-invoice-only');
-            window.addEventListener('afterprint', function () {
-                document.body.classList.remove('print-invoice-only');
-            }, { once: true });
-            window.print();
-        }
+        document.addEventListener('click', function (event) {
+                    var button = event.target.closest('[data-print-target]');
+                    if (button) { printContent(button.getAttribute('data-print-target')); }
+                });
+                function printContent(id) {
+                    var target = document.getElementById(id);
+                    if (!target) { return; }
+                    var marked = [];
+                    for (var node = target; node && node !== document.body; node = node.parentElement) {
+                        node.classList.add('print-keep');
+                        marked.push(node);
+                        Array.prototype.forEach.call(node.parentElement.children, function (sibling) {
+                            if (sibling !== node && !sibling.classList.contains('print-keep')) {
+                                sibling.classList.add('print-hide');
+                                marked.push(sibling);
+                            }
+                        });
+                    }
+                    target.classList.remove('print-keep');
+                    Array.prototype.forEach.call(document.body.children, function (child) {
+                        if (!child.classList.contains('print-keep')) { child.classList.add('print-hide'); marked.push(child); }
+                    });
+                    document.body.classList.add('print-invoice-only', 'print-fast');
+                    window.addEventListener('afterprint', function () {
+                        document.body.classList.remove('print-invoice-only', 'print-fast');
+                        marked.forEach(function (el) { el.classList.remove('print-keep', 'print-hide'); });
+                    }, { once: true });
+                    var logo = target.querySelector('img');
+                    var go = function () { window.print(); };
+                    if (logo && !logo.complete) { logo.addEventListener('load', go, { once: true }); logo.addEventListener('error', go, { once: true }); } else { go(); }
+                }
     </script>
 </body>
 

@@ -68,8 +68,11 @@ class DepartmentTaxInvoiceGenerationControllerTest {
             return 42L;
         });
         when(savedInvoices.findSnapshotById(42L)).thenAnswer(call -> Optional.ofNullable(savedSnapshot));
+        when(savedInvoices.findWorkflow(42L)).thenReturn(Optional.of(new EmployeeTaxInvoiceRepository.WorkflowRecord(
+                42L, com.maharecruitment.gov.in.invoice.proforma.ProformaStatus.APPROVED, "auditor@example.com", null)));
         mvc = MockMvcBuilders.standaloneSetup(new DepartmentTaxInvoiceGenerationController(service,
-                new TaxInvoiceQrCodeGenerator(), employeeInvoices), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()))
+                new TaxInvoiceQrCodeGenerator(), employeeInvoices,
+                mock(com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver.class)), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()))
                 .setControllerAdvice(new TaxInvoiceExceptionHandler())
                 .setViewResolvers(views).build();
         session = new MockHttpSession();
@@ -278,13 +281,13 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         EmployeeTaxInvoiceListItem item = new EmployeeTaxInvoiceListItem(42L, "TI-2026-27-00001",
                 LocalDate.now(), "REQ-NEW", "Test Project", "Entered recipient", LocalDate.of(2026, 9, 1),
                 LocalDate.of(2026, 9, 30), new BigDecimal("1180"), java.time.LocalDateTime.now());
-        when(savedInvoices.findAll(eq("Test"), isNull(), isNull(), isNull(), any()))
+        when(savedInvoices.findAll(eq("Test"), isNull(), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(item), PageRequest.of(0, 20), 21));
         MvcResult result = mvc.perform(get(URL + "/invoices").param("search", " Test "))
                 .andExpect(status().isOk()).andReturn();
         assertThat(result.getResponse().getContentAsString()).contains("Generated Tax Invoices", "TI-2026-27-00001",
                 URL + "/invoices/42", "1,180.00", "Next", "page=1", "search=Test");
-        when(savedInvoices.findAll(eq(""), isNull(), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of()));
+        when(savedInvoices.findAll(eq(""), isNull(), isNull(), isNull(), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of()));
         mvc.perform(get(URL + "/invoices")).andExpect(content().string(
                 org.hamcrest.Matchers.containsString("No tax invoices have been generated yet.")));
     }
@@ -296,7 +299,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 LocalDate.now(), "REQ-NEW", "Test Project", "Entered recipient", LocalDate.of(2026, 9, 1),
                 LocalDate.of(2026, 9, 30), new BigDecimal("1180"), java.time.LocalDateTime.now());
         when(service.getDepartmentOptions()).thenReturn(List.of(new TaxInvoiceGenerationOptionView(7L, "Finance", null, null, null)));
-        when(savedInvoices.findAll(eq(""), eq(7L), eq(9), eq(year), any()))
+        when(savedInvoices.findAll(eq(""), eq(7L), eq(9), eq(year), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(item), PageRequest.of(0, 20), 21));
         String html = mvc.perform(get(URL + "/invoices").param("departmentId", "7").param("month", "9")
                 .param("year", String.valueOf(year))).andExpect(status().isOk())
@@ -304,9 +307,9 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         assertThat(html).contains("TI-2026-27-00001", "Finance", "September",
                 "departmentId=7", "month=9", "year=" + year);
         // Out-of-range month and year are ignored rather than failing the page.
-        when(savedInvoices.findAll(eq(""), isNull(), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of()));
+        when(savedInvoices.findAll(eq(""), isNull(), isNull(), isNull(), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of()));
         mvc.perform(get(URL + "/invoices").param("month", "13").param("year", "1900")).andExpect(status().isOk());
-        verify(savedInvoices).findAll(eq(""), isNull(), isNull(), isNull(), any());
+        verify(savedInvoices).findAll(eq(""), isNull(), isNull(), isNull(), isNull(), isNull(), any());
     }
 
     @Test

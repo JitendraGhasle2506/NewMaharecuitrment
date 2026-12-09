@@ -202,7 +202,7 @@
 </head>
 
 <body>
-    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'Generate Tax Invoices', ~{::section})}">
+    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', ${activeMenu ?: 'Generate Tax Invoices'}, ~{::section})}">
         <section class="tax-generation-shell">
             <div class="tax-generation-header">
                 <div class="tax-generation-title">
@@ -210,12 +210,12 @@
                         <i class="fa-solid fa-file-invoice-dollar"></i>
                     </div>
                     <div>
-                        <h2 class="fw-bold text-dark mb-1">Generate Tax Invoices</h2>
-                        <p class="text-muted mb-0">Department, project, employee and invoice generation workspace.</p>
+                        <h2 class="fw-bold text-dark mb-1" th:text="${pageTitle ?: 'Generate Tax Invoices'}">Generate Tax Invoices</h2>
+                        <p class="text-muted mb-0" th:text="${pageSubtitle ?: 'Department, project, employee and invoice generation workspace.'}">Department, project, employee and invoice generation workspace.</p>
                     </div>
                 </div>
-                <a class="btn btn-outline-primary" th:href="@{/invoice/tax-invoices/generate/invoices}">
-                    View Generated Invoices
+                <a class="btn btn-outline-primary" th:href="@{${listUrl ?: '/invoice/tax-invoices/generate/invoices'}}">
+                    <span th:text="${listLabel ?: 'View Generated Invoices'}">View Generated Invoices</span>
                 </a>
             </div>
 
@@ -226,7 +226,7 @@
             <div class="card tax-generation-panel">
                 <div class="card-body p-4">
                     <form id="taxInvoiceGenerationForm" th:object="${invoiceFilter}" method="post"
-                        th:action="@{/invoice/tax-invoices/generate/load}">
+                        th:action="@{${loadAction ?: '/invoice/tax-invoices/generate/load'}}">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <input type="hidden" name="loadToken" th:value="${loadToken}">
                         <div class="tax-generation-form">
@@ -279,11 +279,11 @@
                             <button id="previewEmployeeInvoiceButton" type="submit"
                                 class="btn btn-primary rounded-pill px-4 fw-semibold"
                                 th:if="${employeesLoaded != null and employeesLoaded and !#lists.isEmpty(employees.?[billable])}"
-                                th:formaction="@{/invoice/tax-invoices/generate/employee-preview}">
-                                <i class="fa-solid fa-file-invoice me-1"></i> Preview Tax Invoice
+                                th:formaction="@{${previewAction ?: '/invoice/tax-invoices/generate/employee-preview'}}">
+                                <i class="fa-solid fa-file-invoice me-1"></i> <span th:text="${previewLabel ?: 'Preview Tax Invoice'}">Preview Tax Invoice</span>
                             </button>
                         </div>
-                        <div class="tax-generation-note">
+                        <div class="tax-generation-note" th:text="${selectionNote ?: 'Select a department and project, then Load employees and Preview Tax Invoice. Enter billing details in the preview before generating the invoice.'}">
                             Select a department and project, then Load employees and Preview Tax Invoice.
                             Enter billing details in the preview before generating the invoice.
                         </div>

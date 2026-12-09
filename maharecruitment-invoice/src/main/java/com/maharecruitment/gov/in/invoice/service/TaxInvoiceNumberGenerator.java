@@ -39,7 +39,9 @@ public class TaxInvoiceNumberGenerator {
         sequenceEntity.setLastSequence(nextSequence);
         sequenceRepository.save(sequenceEntity);
 
-        return String.format(Locale.ROOT, "TI-%s-%05d", financialYearCode, nextSequence);
+        // TI-MMYY-NNNNN from the invoice date; the sequence itself still runs per financial year.
+        return String.format(Locale.ROOT, "TI-%02d%02d-%05d", effectiveDate.getMonthValue(),
+                effectiveDate.getYear() % 100, nextSequence);
     }
 
     private DepartmentTaxInvoiceSequenceEntity createSequenceRow(String financialYearCode) {

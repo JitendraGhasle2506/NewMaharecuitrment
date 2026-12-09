@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Proforma Invoice Level Settings</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .ps-table td, .ps-table th { vertical-align: middle; font-size: 14px; }
+        .ps-choice { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+        .ps-choice label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+        .ps-lock { color: #6b7a8d; font-size: 12px; }
+        .ps-help { color: #4a6482; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'Proforma Invoices', ~{::section})}">
+        <section>
+            <div class="card add-emp-card">
+                <div class="header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h2 class="mb-1">Proforma Invoice Level Settings</h2>
+                        <div class="ps-help">Choose what each auditor level does. Level 1 is the highest.</div>
+                    </div>
+                    <a class="btn btn-outline-secondary" th:href="@{/invoice/proforma}">Back to Proforma Invoices</a>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+                    <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+                    <form method="post" th:action="@{/invoice/proforma/settings}" autocomplete="off">
+                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <div class="table-responsive">
+                            <table class="table table-bordered ps-table">
+                                <thead><tr><th style="width:180px">Auditor level</th><th>Proforma invoice (PI) action</th><th style="width:210px">Tax invoice (TI)</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="entry : ${settings}">
+                                        <td><b th:text="${entry.key == 1 ? 'Level 1 (Highest)' : 'Level ' + entry.key}">Level 1</b></td>
+                                        <td>
+                                            <div class="ps-choice" th:if="${entry.key != settingsLevel}">
+                                                <label th:each="option : ${stageOptions}">
+                                                    <input type="radio" th:name="${'stage_' + entry.key}" th:value="${option.name()}"
+                                                        th:checked="${entry.value.stage == option}">
+                                                    <span th:text="${option.label}">Generate</span>
+                                                </label>
+                                            </div>
+                                            <div th:if="${entry.key == settingsLevel}">
+                                                <input type="hidden" th:name="${'stage_' + entry.key}" value="APPROVE">
+                                                <b>Approve</b>
+                                                <span class="ps-lock">Level 1 always approves and manages these settings.</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <label class="ps-choice mb-0">
+                                                <input type="checkbox" th:name="${'tax_' + entry.key}" value="true" th:checked="${entry.value.taxInvoice}">
+                                                <span>Can generate Tax Invoice</span>
+                                            </label>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h5 class="mt-4">Auditor users</h5>
+                        <div class="ps-help mb-2">Assign each auditor user to a level. Their buttons follow the settings above.</div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered ps-table">
+                                <thead><tr><th>Name</th><th>Email</th><th style="width:200px">Level</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="auditor : ${auditors}">
+                                        <td th:text="${auditor.name}">Name</td>
+                                        <td th:text="${auditor.email}">email</td>
+                                        <td>
+                                            <select class="form-select form-select-sm" th:name="${'user_' + auditor.id}">
+                                                <option value="" th:if="${auditor.level == null}" selected>Not assigned</option>
+                                                <option th:each="lvl : ${levels}" th:value="${lvl}"
+                                                    th:selected="${auditor.level != null and auditor.level == lvl}"
+                                                    th:text="${lvl == 1 ? 'Level 1 (Highest)' : 'Level ' + lvl}">Level</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(auditors)}"><td colspan="3" class="text-muted">No active auditor users.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <ul class="ps-help">
+                            <li><b>Generate</b>: creates proforma invoices, sees only their own, and corrects and resubmits returned ones.</li>
+                            <li><b>Review</b>: sees all proforma invoices, forwards them for approval or returns them with a remark.</li>
+                            <li><b>Approve</b>: approves or returns them with a remark.</li>
+                            <li>Users listed as "Not assigned" cannot open these screens until you give them a level.</li>
+                            <li><b>No access</b>: the level cannot open proforma invoices.</li>
+                            <li><b>Can generate Tax Invoice</b>: shows the Generate Tax Invoice buttons and screens (direct, or from an approved proforma invoice) to that level only.</li>
+                            <li>At least one level must generate, review and approve. Changes apply immediately, including to
+                                proforma invoices already in progress.</li>
+                        </ul>
+                        <button type="submit" class="btn btn-primary">Save settings</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

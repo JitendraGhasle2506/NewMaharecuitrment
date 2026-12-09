@@ -1,0 +1,231 @@
+package com.maharecruitment.gov.in.invoice.proforma;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceBillingDetails;
+import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceGenerationFilter;
+import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
+import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceException;
+import com.maharecruitment.gov.in.invoice.service.EmployeeTaxInvoiceService;
+
+/**
+ * Proforma invoice workflow. A generator (level 3 and below) submits it, the reviewer (level 2) forwards it for
+ * approval or returns it, and the approver (level 1) approves or returns it. A returned invoice goes back to its
+ * generator with the remark, who corrects the billing details and resubmits it for review.
+ */
+@Service
+public class ProformaInvoiceService {
+
+    private static final int MAX_SEQUENCE_PER_YEAR = 99_999;
+    private static final String TITLE = "PROFORMA INVOICE";
+
+    private final ProformaInvoiceRepository repository;
+    private final ObjectMapper objectMapper;
+    private final EmployeeTaxInvoiceService taxInvoiceService;
+
+    public ProformaInvoiceService(ProformaInvoiceRepository repository, ObjectMapper objectMapper,
+            EmployeeTaxInvoiceService taxInvoiceService) {
+        this.repository = repository;
+        this.objectMapper = objectMapper;
+        this.taxInvoiceService = taxInvoiceService;
+    }
+
+    /** PI-MMYY-NNNNN: month and year of the invoice date, sequence restarting at 1 every year. */
+    static String formatNumber(LocalDate date, int sequence) {
+        return String.format(Locale.ROOT, "PI-%02d%02d-%05d", date.getMonthValue(), date.getYear() % 100, sequence);
+    }
+
+    @Transactional
+    public long create(String token, TaxInvoiceGenerationFilter selection, TaxInvoiceView preview,
+            TaxInvoiceBillingDetails details, ProformaActor actor) {
+        if (!actor.canGenerate()) {
+            throw new TaxInvoiceException("Only a generator level auditor can generate a proforma invoice.");
+        }
+        Long existing = repository.findIdByToken(token).orElse(null);
+        if (existing != null) {
+            return existing;
+        }
+        if (preview == null || preview.getLineItems() == null || preview.getLineItems().isEmpty()
+                || preview.getTotalAmount() == null || preview.getTotalAmount().signum() <= 0) {
+            throw new TaxInvoiceException("Preview an invoice with billable employees before generating it.");
+        }
+        TaxInvoiceView invoice = objectMapper.convertValue(preview, TaxInvoiceView.class);
+        details.applyTo(invoice);
+        invoice.setDocumentTitle(TITLE);
+        invoice.setQrCodeDataUrl(null);
+        int year = invoice.getTiDate().getYear();
+        int sequence = repository.nextSequence(year);
+        if (sequence > MAX_SEQUENCE_PER_YEAR) {
+            throw new TaxInvoiceException("Proforma invoice sequence limit reached for " + year + ".");
+        }
+        invoice.setTiNumber(formatNumber(invoice.getTiDate(), sequence));
+        long id = repository.insert(token, selection, invoice, year, sequence, actor.loginId(), toJson(invoice));
+        repository.addAction(id, "SUBMITTED", ProformaStatus.PENDING_REVIEW, actor.loginId(), actor.level(), null);
+        return id;
+    }
+
+    @Transactional(readOnly = true)
+    public TaxInvoiceView getInvoice(long id) {
+        return read(find(id).snapshot());
+    }
+
+    @Transactional(readOnly = true)
+    public ProformaInvoiceRecord get(long id) {
+        return find(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProformaActionView> history(long id) {
+        return repository.history(id);
+    }
+
+    public static final int EXPORT_LIMIT = 10_000;
+
+    /** Generators see only their own invoices; reviewers and approvers see all of them. One page at a time. */
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<ProformaInvoiceListItem> list(ProformaActor actor,
+            ProformaInvoiceFilter filter, org.springframework.data.domain.Pageable pageable) {
+        String owner = actor.canGenerate() ? actor.loginId() : null;
+        long total = repository.count(owner, filter);
+        List<ProformaInvoiceListItem> items = total == 0 ? List.of()
+                : repository.list(owner, filter, pageable.getPageSize(), (int) pageable.getOffset());
+        return new org.springframework.data.domain.PageImpl<>(items, pageable, total);
+    }
+
+    /** Everything matching the filter, up to the export limit, for download. */
+    @Transactional(readOnly = true)
+    public List<ProformaInvoiceListItem> export(ProformaActor actor, ProformaInvoiceFilter filter) {
+        return repository.list(actor.canGenerate() ? actor.loginId() : null, filter, EXPORT_LIMIT, 0);
+    }
+
+    /** Whether this actor may open the invoice. */
+    public boolean canView(ProformaActor actor, ProformaInvoiceRecord record) {
+        return !actor.canGenerate() || actor.loginId().equalsIgnoreCase(record.generatedBy());
+    }
+
+    @Transactional
+    public void forward(long id, ProformaActor actor, String remark) {
+        requireRole(actor.canReview(), "Only the reviewer can forward a proforma invoice for approval.");
+        move(id, ProformaStatus.PENDING_REVIEW, ProformaStatus.PENDING_APPROVAL, "FORWARDED", actor, trim(remark));
+    }
+
+    @Transactional
+    public void approve(long id, ProformaActor actor, String remark) {
+        requireRole(actor.canApprove(), "Only the approver can approve a proforma invoice.");
+        move(id, ProformaStatus.PENDING_APPROVAL, ProformaStatus.APPROVED, "APPROVED", actor, trim(remark));
+    }
+
+    @Transactional
+    public void returnToGenerator(long id, ProformaActor actor, String remark) {
+        String text = trim(remark);
+        if (text == null) {
+            throw new TaxInvoiceException("Enter a remark so the generator knows what to correct.");
+        }
+        ProformaStatus from;
+        if (actor.canReview()) {
+            from = ProformaStatus.PENDING_REVIEW;
+        } else if (actor.canApprove()) {
+            from = ProformaStatus.PENDING_APPROVAL;
+        } else {
+            throw new TaxInvoiceException("Only the reviewer or approver can return a proforma invoice.");
+        }
+        move(id, from, ProformaStatus.RETURNED, "RETURNED", actor, text);
+    }
+
+    @Transactional
+    public void resubmit(long id, TaxInvoiceBillingDetails details, ProformaActor actor, String remark) {
+        ProformaInvoiceRecord record = find(id);
+        if (!actor.canGenerate() || !actor.loginId().equalsIgnoreCase(record.generatedBy())) {
+            throw new TaxInvoiceException("Only the auditor who generated this proforma invoice can resubmit it.");
+        }
+        TaxInvoiceView invoice = read(record.snapshot());
+        details.applyTo(invoice);
+        invoice.setDocumentTitle(TITLE);
+        invoice.setQrCodeDataUrl(null);
+        if (!repository.resubmit(id, invoice, toJson(invoice))) {
+            throw new TaxInvoiceException("This proforma invoice is no longer waiting for correction.");
+        }
+        repository.addAction(id, "RESUBMITTED", ProformaStatus.PENDING_REVIEW, actor.loginId(), actor.level(),
+                trim(remark));
+    }
+
+    /**
+     * Generates the tax invoice from an approved proforma invoice, with the same employees, amounts and billing
+     * details that were approved. Repeating the call returns the tax invoice already created.
+     */
+    @Transactional
+    public long generateTaxInvoice(long id, ProformaActor actor) {
+        ProformaInvoiceRecord record = find(id);
+        if (!actor.canGenerateTaxInvoice()) {
+            throw new TaxInvoiceException("Your auditor level is not allowed to generate tax invoices.");
+        }
+        if (record.taxInvoiceId() != null) {
+            return record.taxInvoiceId();
+        }
+        if (record.status() != ProformaStatus.APPROVED) {
+            throw new TaxInvoiceException(
+                    "The tax invoice can be generated only after the proforma invoice is approved.");
+        }
+        TaxInvoiceGenerationFilter selection = repository.findSelection(id)
+                .orElseThrow(() -> new TaxInvoiceException("Proforma invoice was not found."));
+        TaxInvoiceView invoice = read(record.snapshot());
+        TaxInvoiceBillingDetails details = TaxInvoiceBillingDetails.from(invoice);
+        details.setInvoiceDate(LocalDate.now());
+        invoice.setDocumentTitle("TAX INVOICE");
+        invoice.setQrCodeDataUrl(null);
+        long taxInvoiceId = taxInvoiceService.generate("PI-" + id, selection, invoice, details, actor.loginId());
+        if (repository.linkTaxInvoice(id, taxInvoiceId)) {
+            repository.addAction(id, "TAX_INVOICE_GENERATED", ProformaStatus.APPROVED, actor.loginId(), actor.level(),
+                    null);
+        }
+        return taxInvoiceId;
+    }
+
+    private void move(long id, ProformaStatus from, ProformaStatus to, String action, ProformaActor actor,
+            String remark) {
+        find(id);
+        if (!repository.transition(id, from, to, remark)) {
+            throw new TaxInvoiceException("This proforma invoice is no longer " + from.getLabel().toLowerCase(Locale.ROOT)
+                    + ". Refresh the page to see its current status.");
+        }
+        repository.addAction(id, action, to, actor.loginId(), actor.level(), remark);
+    }
+
+    private ProformaInvoiceRecord find(long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new TaxInvoiceException("Proforma invoice was not found."));
+    }
+
+    private static void requireRole(boolean allowed, String message) {
+        if (!allowed) {
+            throw new TaxInvoiceException(message);
+        }
+    }
+
+    private static String trim(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String toJson(TaxInvoiceView invoice) {
+        try {
+            return objectMapper.writeValueAsString(invoice);
+        } catch (JsonProcessingException ex) {
+            throw new TaxInvoiceException("Unable to save the invoice document. Please try again.", ex);
+        }
+    }
+
+    private TaxInvoiceView read(String snapshot) {
+        try {
+            return objectMapper.readValue(snapshot, TaxInvoiceView.class);
+        } catch (JsonProcessingException ex) {
+            throw new TaxInvoiceException("The saved proforma invoice could not be read.", ex);
+        }
+    }
+}

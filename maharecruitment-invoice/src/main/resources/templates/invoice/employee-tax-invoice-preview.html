@@ -11,13 +11,31 @@
         .mi-banner { max-width: 190mm; margin: 0 auto 10px; padding: 10px 14px; border: 1px solid #b9cfe6; border-radius: 8px; background: #eef5fc; font-size: 13px; }
         .mi-banner.error { border-color: #f1b5b0; background: #fef3f2; color: #b42318; }
         .mi-banner.success { border-color: #b7e0c2; background: #effaf2; color: #1b6b35; }
+        .mi-workflow { max-width: 190mm; margin: 0 auto 10px; border: 1px solid #c9d6e4; border-radius: 8px; background: #fff; padding: 12px 14px; font-size: 13px; }
+        .mi-workflow h4 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+        .mi-workflow .wf-status { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+        .mi-workflow .wf-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; }
+        .mi-workflow .wf-badge.warning { background: #b7791f; } .mi-workflow .wf-badge.info { background: #1f6fa5; }
+        .mi-workflow .wf-badge.danger { background: #b42318; } .mi-workflow .wf-badge.success { background: #1b6b35; }
+        .mi-workflow .wf-remark { border-left: 3px solid #b42318; background: #fef3f2; padding: 6px 10px; margin-bottom: 8px; }
+        .mi-workflow form.wf-actions { display: grid; gap: 8px; margin-bottom: 8px; }
+        .mi-workflow textarea { width: 100%; border: 1px solid #8a8a8a; border-radius: 4px; padding: 4px 8px; font-size: 13px; }
+        .mi-workflow .wf-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .mi-workflow table.wf-history { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .mi-workflow table.wf-history th, .mi-workflow table.wf-history td { border-top: 1px solid #e1e8f0; padding: 4px 6px; text-align: left; vertical-align: top; }
+        .mi-banner textarea.wf-note { width: 100%; margin-top: 6px; border: 1px solid #8a8a8a; border-radius: 4px; padding: 4px 8px; font-size: 13px; }
         .mi-banner ul { margin: 4px 0 0; padding-left: 18px; }
         .mi-banner-link { display: inline-block; margin-top: 4px; font-size: 12px; }
 
         .mi-invoice { width: 190mm; min-height: 277mm; margin: 0 auto; padding: 3mm 2mm 2mm; background: #fff; color: #000;
             box-shadow: 0 1px 8px #aaa; font-size: 9.2pt; line-height: 1.08; }
         .mi-invoice table { border-collapse: collapse; width: 100%; margin: 0; }
-        .mi-invoice .header { display: grid; grid-template-columns: 25mm 1fr; align-items: center; padding: 0 0 2mm; margin-bottom: 7mm; }
+        .pf-fixed { display: none; }
+        .mi-invoice table.pf, .mi-invoice table.pf > thead > tr > td, .mi-invoice table.pf > tbody > tr > td, .mi-invoice table.pf > tfoot > tr > td { border: 0; padding: 0; vertical-align: top; }
+        .mi-invoice table.pf > thead { display: table-header-group; }
+        .mi-invoice table.pf > tfoot { display: table-footer-group; }
+        .mi-invoice table.pf > tbody > tr > td table, .mi-invoice table.pf > tbody > tr > td tr { break-inside: avoid; }
+        .mi-invoice .mi-head { display: grid; grid-template-columns: 25mm 1fr; align-items: center; padding: 0 0 2mm; margin-bottom: 7mm; }
         .mi-invoice .logo img { width: 80px; }
         .mi-invoice .company-heading { text-align: center; }
         .mi-invoice .company-heading h1 { font: bold 14pt Arial, sans-serif; margin: 0 0 1mm; }
@@ -90,7 +108,7 @@
         @media screen and (max-width: 820px) {
             .mi-page { padding: 6px 4px 10px; }
             .mi-invoice { min-height: 0; padding: 8px; }
-            .mi-invoice .header { grid-template-columns: 18mm 1fr; margin-bottom: 4mm; }
+            .mi-invoice .mi-head { grid-template-columns: 18mm 1fr; margin-bottom: 4mm; }
             .mi-invoice .logo img { width: 56px; }
             .mi-invoice .company-heading h1 { font-size: 11pt; }
             .mi-invoice .company-heading .address { font-size: 7pt; }
@@ -110,10 +128,13 @@
         }
         @page { size: A4 portrait; margin: 4mm; }
         @media print {
+            body.print-invoice-only.print-fast * { visibility: visible !important; }
+            body.print-invoice-only .print-hide { display: none !important; }
+            body.print-invoice-only .print-keep { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; background: #fff !important; transform: none !important; }
             body.print-invoice-only * { visibility: hidden !important; }
             body.print-invoice-only #print-content, body.print-invoice-only #print-content * { visibility: visible !important; }
             body.print-invoice-only #print-content { position: absolute; top: 0; left: 0; width: 202mm; min-height: 0; margin: 0 !important; padding: 0; box-shadow: none; font-size: 8.1pt; }
-            .mi-invoice .header { margin-bottom: .5mm; }
+            .mi-invoice .mi-head { margin-bottom: .5mm; }
             .mi-invoice .invoice-title { margin-bottom: 2mm; }
             .mi-invoice .meta td { padding: .4mm 1mm; }
             .mi-invoice .meta .recipient { height: 22mm; }
@@ -121,6 +142,11 @@
             .mi-invoice .payment { margin-top: 2.5mm; }
             .mi-invoice .signatures { height: 20mm; }
             .mi-invoice .registered, .mi-invoice .cin { font-size: 7.5pt; margin-top: 1.2mm; }
+            @page { size: A4; margin: 5mm 4mm; }
+            body.print-invoice-only .pf-fixed { display: block !important; position: fixed; left: 0; width: 202mm; background: #fff; }
+            body.print-invoice-only .pf-fixed-head { top: 0; }
+            body.print-invoice-only .pf-fixed-foot { bottom: 0; }
+            body.print-invoice-only .pf-spacer, body.print-invoice-only .pf-spacer td, body.print-invoice-only .pf-spacer td * { opacity: 0 !important; color: transparent !important; border-color: transparent !important; }
             .no-print { display: none !important; }
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
@@ -128,31 +154,129 @@
 </head>
 <body class="tax-invoice employee-invoice-document"
     th:classappend="${#bools.isTrue(employeeBillingPreview) ? ' employee-billing-preview' : ''}">
-    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'Preview Tax Invoice', ~{::section})}">
+    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', ${activeMenu ?: 'Preview Tax Invoice'}, ~{::section})}">
         <section class="mi-page tax-invoice employee-invoice-document employee-billing-preview">
             <div th:if="${successMessage}" class="mi-banner success no-print" role="status" th:text="${successMessage}"></div>
             <div th:if="${errorMessage}" class="mi-banner error no-print" role="alert" th:text="${errorMessage}"></div>
 
             <div th:if="${!#bools.isTrue(employeeBillingPreview)}" class="mi-actions saved-invoice-actions no-print">
-                <a class="btn btn-outline-secondary" th:href="@{/invoice/tax-invoices/generate/invoices}">Back</a>
-                <button type="button" id="printBtn" class="btn btn-primary" onclick="printContent('print-content')">Print</button>
+                <a class="btn btn-outline-secondary" th:href="@{${backUrl ?: '/invoice/tax-invoices/generate/invoices'}}" th:text="${backLabel ?: 'Back'}">Back</a>
+                <button type="button" id="printBtn" class="btn btn-primary" data-print-target="print-content"
+                        th:if="${taxStatus == null or taxStatus.name() == 'APPROVED'}">Print</button>
             </div>
 
             <form th:if="${#bools.isTrue(employeeBillingPreview)}" id="billingDetailsForm"
-                  th:action="@{/invoice/tax-invoices/generate/invoice}" th:object="${billingDetails}" method="post"
+                  th:action="@{${billingAction ?: '/invoice/tax-invoices/generate/invoice'}}" th:object="${billingDetails}" method="post"
                   class="mi-banner no-print">
                 <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <input type="hidden" name="loadToken" th:value="${loadToken}">
-                <strong>Preview Tax Invoice</strong>
-                <div>Enter the billing details in the invoice below, then generate it. Leave GST blank for an unregistered client. The date defaults to today.</div>
+                <input type="hidden" name="loadToken" th:value="${loadToken}" th:if="${loadToken != null}">
+                <strong th:text="${previewTitle ?: 'Preview Tax Invoice'}">Preview Tax Invoice</strong>
+                <div th:text="${previewText ?: 'Enter the billing details in the invoice below, then generate it. Leave GST blank for an unregistered client. The date defaults to today.'}">Enter the billing details in the invoice below, then generate it.</div>
                 <ul th:if="${#fields.hasErrors('*')}" role="alert">
                     <li th:each="error : ${#fields.errors('*')}" th:text="${error}"></li>
                 </ul>
-                <a class="mi-banner-link" th:href="@{/invoice/tax-invoices/generate}">&larr; Change selection / Load again</a>
+                <textarea class="wf-note" name="remark" rows="2" maxlength="1000" th:if="${canResubmit}"
+                    placeholder="Note to the reviewer about what you corrected (optional)"></textarea>
+                <a class="mi-banner-link" th:if="${showChangeSelection != false}" th:href="@{${changeSelectionUrl ?: '/invoice/tax-invoices/generate'}}">&larr; Change selection / Load again</a>
             </form>
 
+            <section class="mi-workflow no-print" th:if="${taxWorkflow != null}" aria-label="Tax invoice workflow">
+                <h4>Workflow</h4>
+                <div class="wf-status">
+                    <span>Status:</span>
+                    <span class="wf-badge" th:classappend="${taxStatus.badge}" th:text="${taxStatus.label}">Available for review</span>
+                    <span>Generated by <b th:text="${taxWorkflow.generatedBy()}">user</b></span>
+                    <span class="text-muted" th:if="${taxStatus.name() != 'APPROVED'}">Printing is available once the tax invoice is approved.</span>
+                </div>
+                <div class="wf-remark" th:if="${taxStatus.name() == 'RETURNED' and taxWorkflow.lastRemark() != null}">
+                    <b>Returned with remark:</b> <span th:text="${taxWorkflow.lastRemark()}">Please correct the GST number.</span>
+                </div>
+                <form class="wf-actions" method="post" th:if="${canForward or canApprove or canReturn or canResubmit}">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <textarea name="remark" rows="2" maxlength="1000" aria-label="Remark"
+                        placeholder="Remark (required when returning to the generator)"></textarea>
+                    <div class="wf-buttons">
+                        <button type="submit" class="btn btn-primary" th:if="${canForward}"
+                            th:formaction="@{/invoice/tax-invoices/generate/invoices/{id}/forward(id=${taxWorkflow.id()})}">Forward for approval</button>
+                        <button type="submit" class="btn btn-success" th:if="${canApprove}"
+                            th:formaction="@{/invoice/tax-invoices/generate/invoices/{id}/approve(id=${taxWorkflow.id()})}">Approve</button>
+                        <button type="submit" class="btn btn-outline-danger" th:if="${canReturn}"
+                            th:formaction="@{/invoice/tax-invoices/generate/invoices/{id}/return(id=${taxWorkflow.id()})}">Return to generator</button>
+                        <button type="submit" class="btn btn-primary" th:if="${canResubmit}"
+                            th:formaction="@{/invoice/tax-invoices/generate/invoices/{id}/resubmit(id=${taxWorkflow.id()})}">Resubmit for review</button>
+                    </div>
+                </form>
+                <form class="wf-actions" method="post" th:if="${canDelete}"
+                    th:action="@{/invoice/tax-invoices/generate/invoices/{id}/delete(id=${taxWorkflow.id()})}">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <textarea name="reason" rows="2" maxlength="1000" required aria-label="Reason for deleting"
+                        placeholder="Reason for deleting this tax invoice (required, kept in the log)"></textarea>
+                    <div class="wf-buttons"><button type="submit" class="btn btn-outline-danger">Delete tax invoice</button></div>
+                </form>
+                <table class="wf-history" th:if="${!#lists.isEmpty(taxHistory)}">
+                    <thead><tr><th>When</th><th>Action</th><th>By</th><th>Remark</th></tr></thead>
+                    <tbody>
+                        <tr th:each="entry : ${taxHistory}">
+                            <td th:text="${#temporals.format(entry.actedOn(), 'dd/MM/yyyy HH:mm')}">08/12/2026 18:00</td>
+                            <td th:text="${entry.action()}">SUBMITTED</td>
+                            <td th:text="${entry.actor() + (entry.actorLevel() != null ? ' (Level ' + entry.actorLevel() + ')' : '')}">user</td>
+                            <td th:text="${entry.remark() != null ? entry.remark() : '-'}">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="mi-workflow no-print" th:if="${proforma != null}" aria-label="Proforma invoice workflow">
+                <h4>Workflow</h4>
+                <div class="wf-status">
+                    <span>Status:</span>
+                    <span class="wf-badge" th:classappend="${proforma.status().badge}" th:text="${proforma.status().label}">Available for review</span>
+                    <span>Generated by <b th:text="${proforma.generatedBy()}">user</b></span>
+                </div>
+                <div class="wf-remark" th:if="${proforma.status().name() == 'RETURNED' and proforma.lastRemark() != null}">
+                    <b>Returned with remark:</b> <span th:text="${proforma.lastRemark()}">Please correct the GST number.</span>
+                </div>
+                <form class="wf-actions" method="post" th:if="${canForward or canApprove or canReturn}">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <textarea name="remark" rows="2" maxlength="1000" aria-label="Remark"
+                        placeholder="Remark (required when returning to the generator)"></textarea>
+                    <div class="wf-buttons">
+                        <button type="submit" class="btn btn-primary" th:if="${canForward}"
+                            th:formaction="@{/invoice/proforma/{id}/forward(id=${proforma.id()})}">Forward for approval</button>
+                        <button type="submit" class="btn btn-success" th:if="${canApprove}"
+                            th:formaction="@{/invoice/proforma/{id}/approve(id=${proforma.id()})}">Approve</button>
+                        <button type="submit" class="btn btn-outline-danger" th:if="${canReturn}"
+                            th:formaction="@{/invoice/proforma/{id}/return(id=${proforma.id()})}">Return to generator</button>
+                    </div>
+                </form>
+                <div class="wf-remark" style="border-left-color:#1b6b35;background:#effaf2" th:if="${taxInvoiceUrl != null}">
+                    A tax invoice was generated from this proforma invoice.
+                    <a th:href="@{${taxInvoiceUrl}}">View tax invoice</a>
+                </div>
+                <form class="wf-actions" method="post" th:if="${canGenerateTaxInvoice}"
+                    th:action="@{/invoice/proforma/{id}/tax-invoice(id=${proforma.id()})}">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div>This proforma invoice is approved. You can now generate the tax invoice from it, with the same
+                        employees, amounts and billing details. You can also generate a tax invoice directly from
+                        <i>Generate Tax Invoices</i> without a proforma invoice.</div>
+                    <div class="wf-buttons"><button type="submit" class="btn btn-success">Generate Tax Invoice</button></div>
+                </form>
+                <table class="wf-history" th:if="${!#lists.isEmpty(history)}">
+                    <thead><tr><th>When</th><th>Action</th><th>By</th><th>Remark</th></tr></thead>
+                    <tbody>
+                        <tr th:each="entry : ${history}">
+                            <td th:text="${#temporals.format(entry.actedOn(), 'dd/MM/yyyy HH:mm')}">08/12/2026 18:00</td>
+                            <td th:text="${entry.action()}">SUBMITTED</td>
+                            <td th:text="${entry.actor() + (entry.actorLevel() != null ? ' (Level ' + entry.actorLevel() + ')' : '')}">user</td>
+                            <td th:text="${entry.remark() != null ? entry.remark() : '-'}">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
             <main class="mi-invoice" id="print-content">
-                <header class="header">
+                <div class="pf-fixed pf-fixed-head" aria-hidden="true">
+                <header class="mi-head">
                     <div class="logo"><img th:src="@{/img/mahait_logo.png}" alt="MahaIT Logo"></div>
                     <div class="company-heading">
                         <h1>Maharashtra Information Technology Corporation Limited.</h1>
@@ -160,12 +284,35 @@
                         <div class="address">Office Address : 3rd Floor, Apeejay House, Dinshaw Vacha Road, Near K. C. College, Churchgate, Mumbai - 400020.</div>
                     </div>
                 </header>
+                </div>
+                <div class="pf-fixed pf-fixed-foot" aria-hidden="true">
+                    <div class="registered">Registered Address : 5th Floor, Room No. 514, Annex Building, Madame Cama Road, Mantralaya, Mumbai City, Maharashtra - 400 032.</div>
+                    <div class="cin">CIN : <span th:text="${invoice.cinNumber}">U74999MH2016SGC286591</span> &nbsp;|&nbsp; GSTIN : <span th:text="${invoice.gstNumber}">27AAKCM6988L1ZG</span></div>
+                
+                </div>
+                <table class="pf">
+                <thead class="pf-spacer"><tr><td>
+                <header class="mi-head">
+                    <div class="logo"><img th:src="@{/img/mahait_logo.png}" alt="MahaIT Logo"></div>
+                    <div class="company-heading">
+                        <h1>Maharashtra Information Technology Corporation Limited.</h1>
+                        <div class="sub">(A Government of Maharashtra Enterprise)</div>
+                        <div class="address">Office Address : 3rd Floor, Apeejay House, Dinshaw Vacha Road, Near K. C. College, Churchgate, Mumbai - 400020.</div>
+                    </div>
+                </header>
+                </td></tr></thead>
+                <tfoot class="pf-spacer"><tr><td>
+                    <div class="registered">Registered Address : 5th Floor, Room No. 514, Annex Building, Madame Cama Road, Mantralaya, Mumbai City, Maharashtra - 400 032.</div>
+                    <div class="cin">CIN : <span th:text="${invoice.cinNumber}">U74999MH2016SGC286591</span> &nbsp;|&nbsp; GSTIN : <span th:text="${invoice.gstNumber}">27AAKCM6988L1ZG</span></div>
+                </td></tr></tfoot>
+                <tbody><tr><td>
 
-                <h3 class="invoice-title">TAX INVOICE</h3>
+
+                <h3 class="invoice-title" th:text="${docTitle ?: 'TAX INVOICE'}">TAX INVOICE</h3>
 
                 <table class="meta">
                     <tr>
-                        <td class="left pi"><b>TI No.:</b> <span th:text="${invoice.tiNumber}">TI-2026-27-00001</span></td>
+                        <td class="left pi"><b th:text="${(docNoLabel ?: 'TI No') + (docNoLabel == null ? '.' : '') + ':'}">TI No.:</b> <span th:text="${docNumber ?: invoice.tiNumber}">TI-2026-27-00001</span></td>
                         <td class="right" rowspan="2">
                             <table>
                                 <tr>
@@ -319,23 +466,46 @@
                     </tr>
                 </table>
 
-                <div class="registered">Registered Address : 5th Floor, Room No. 514, Annex Building, Madame Cama Road, Mantralaya, Mumbai City, Maharashtra - 400 032.</div>
-                <div class="cin">CIN : <span th:text="${invoice.cinNumber}">U74999MH2016SGC286591</span> &nbsp;|&nbsp; GSTIN : <span th:text="${invoice.gstNumber}">27AAKCM6988L1ZG</span></div>
+                </td></tr></tbody>
+                </table>
             </main>
 
             <div th:if="${#bools.isTrue(employeeBillingPreview)}" class="mi-actions no-print">
-                <a class="btn btn-outline-secondary" th:href="@{/invoice/tax-invoices/generate/invoices}">View Generated Invoices</a>
-                <button type="submit" form="billingDetailsForm" class="btn btn-primary">Generate Tax Invoice</button>
+                <a class="btn btn-outline-secondary" th:href="@{${backUrl ?: '/invoice/tax-invoices/generate/invoices'}}" th:text="${backLabel ?: 'View Generated Invoices'}">View Generated Invoices</a>
+                <button type="submit" form="billingDetailsForm" class="btn btn-primary" th:text="${submitLabel ?: 'Generate Tax Invoice'}">Generate Tax Invoice</button>
             </div>
 
             <script>
+                document.addEventListener('click', function (event) {
+                    var button = event.target.closest('[data-print-target]');
+                    if (button) { printContent(button.getAttribute('data-print-target')); }
+                });
                 function printContent(id) {
-                    if (!document.getElementById(id)) { return; }
-                    document.body.classList.add('print-invoice-only');
+                    var target = document.getElementById(id);
+                    if (!target) { return; }
+                    var marked = [];
+                    for (var node = target; node && node !== document.body; node = node.parentElement) {
+                        node.classList.add('print-keep');
+                        marked.push(node);
+                        Array.prototype.forEach.call(node.parentElement.children, function (sibling) {
+                            if (sibling !== node && !sibling.classList.contains('print-keep')) {
+                                sibling.classList.add('print-hide');
+                                marked.push(sibling);
+                            }
+                        });
+                    }
+                    target.classList.remove('print-keep');
+                    Array.prototype.forEach.call(document.body.children, function (child) {
+                        if (!child.classList.contains('print-keep')) { child.classList.add('print-hide'); marked.push(child); }
+                    });
+                    document.body.classList.add('print-invoice-only', 'print-fast');
                     window.addEventListener('afterprint', function () {
-                        document.body.classList.remove('print-invoice-only');
+                        document.body.classList.remove('print-invoice-only', 'print-fast');
+                        marked.forEach(function (el) { el.classList.remove('print-keep', 'print-hide'); });
                     }, { once: true });
-                    window.print();
+                    var logo = target.querySelector('img');
+                    var go = function () { window.print(); };
+                    if (logo && !logo.complete) { logo.addEventListener('load', go, { once: true }); logo.addEventListener('error', go, { once: true }); } else { go(); }
                 }
             </script>
         </section>

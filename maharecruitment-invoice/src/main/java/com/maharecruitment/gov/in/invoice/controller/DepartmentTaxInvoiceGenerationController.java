@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +34,10 @@ import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceBillingDetails;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceGenerationFilter;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
 import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceException;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActor;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaStatus;
+import com.maharecruitment.gov.in.invoice.repository.EmployeeTaxInvoiceRepository.WorkflowRecord;
 import com.maharecruitment.gov.in.invoice.service.DepartmentTaxInvoiceGenerationService;
 import com.maharecruitment.gov.in.invoice.service.EmployeeTaxInvoiceService;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceQrCodeGenerator;
@@ -53,16 +58,20 @@ public class DepartmentTaxInvoiceGenerationController {
     private final DepartmentTaxInvoiceGenerationService generationService;
     private final TaxInvoiceQrCodeGenerator qrCodeGenerator;
     private final EmployeeTaxInvoiceService employeeInvoiceService;
+    private final ProformaActorResolver actorResolver;
 
     public DepartmentTaxInvoiceGenerationController(DepartmentTaxInvoiceGenerationService generationService,
-            TaxInvoiceQrCodeGenerator qrCodeGenerator, EmployeeTaxInvoiceService employeeInvoiceService) {
+            TaxInvoiceQrCodeGenerator qrCodeGenerator, EmployeeTaxInvoiceService employeeInvoiceService,
+            ProformaActorResolver actorResolver) {
+        this.actorResolver = actorResolver;
         this.generationService = generationService;
         this.qrCodeGenerator = qrCodeGenerator;
         this.employeeInvoiceService = employeeInvoiceService;
     }
 
     @GetMapping
-    public String form(Model model) {
+    public String form(Authentication authentication, Model model) {
+        actorResolver.requireTaxInvoiceAccess(authentication);
         TaxInvoiceGenerationFilter filter = new TaxInvoiceGenerationFilter();
         LocalDate today = LocalDate.now();
         filter.setStartDate(today.withDayOfMonth(1));
@@ -74,7 +83,8 @@ public class DepartmentTaxInvoiceGenerationController {
     @PostMapping("/preview")
     public String preview(
             @ModelAttribute("invoiceFilter") TaxInvoiceGenerationFilter filter,
-            Model model) {
+            Authentication authentication, Model model) {
+        actorResolver.requireTaxInvoiceAccess(authentication);
         try {
             model.addAttribute("preview", generationService.preview(filter));
             model.addAttribute("previewReady", true);
@@ -89,7 +99,8 @@ public class DepartmentTaxInvoiceGenerationController {
     public String load(
             @ModelAttribute("invoiceFilter") TaxInvoiceGenerationFilter filter,
             BindingResult bindingResult, HttpSession session,
-            Model model) {
+            Authentication authentication, Model model) {
+        actorResolver.requireTaxInvoiceAccess(authentication);
         session.removeAttribute(DRAFT_SESSION_KEY);
         try {
             if (bindingResult.hasErrors()) {
@@ -112,7 +123,8 @@ public class DepartmentTaxInvoiceGenerationController {
             @ModelAttribute("invoiceFilter") TaxInvoiceGenerationFilter filter,
             BindingResult bindingResult,
             @RequestParam(required = false) String loadToken, HttpSession session,
-            Model model) {
+            Authentication authentication, Model model) {
+        actorResolver.requireTaxInvoiceAccess(authentication);
         try {
             Draft draft = (Draft) session.getAttribute(DRAFT_SESSION_KEY);
             if (bindingResult.hasErrors() || draft == null || !Objects.equals(loadToken, draft.token())
@@ -141,6 +153,8 @@ public class DepartmentTaxInvoiceGenerationController {
             BindingResult bindingResult,
             @RequestParam(required = false) String loadToken, HttpSession session, Model model,
             Principal principal, RedirectAttributes redirectAttributes) {
+        Authentication authentication = principal instanceof Authentication auth ? auth : null;
+        actorResolver.requireTaxInvoiceAccess(authentication);
         Draft draft = (Draft) session.getAttribute(DRAFT_SESSION_KEY);
         if (draft == null || draft.invoice() == null || !Objects.equals(loadToken, draft.token())) {
             model.addAttribute("errorMessage", "Load employees and preview the invoice before generating it.");
@@ -175,12 +189,30 @@ public class DepartmentTaxInvoiceGenerationController {
             @RequestParam(required = false) Long departmentId,
             @RequestParam(required = false) Integer month,
             @RequestParam(required = false) Integer year,
-            @RequestParam(defaultValue = "0") int page, Model model) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) ProformaStatus status,
+            @RequestParam(defaultValue = "false") boolean deleted,
+            Authentication authentication, Model model, jakarta.servlet.http.HttpServletRequest request) {
+        model.addAttribute("canCreateInvoice", actorResolver.canGenerateTaxInvoice(authentication));
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        ProformaStatus awaiting = actor == null ? null : actor.canApprove() ? ProformaStatus.PENDING_APPROVAL
+                : actor.canReview() ? ProformaStatus.PENDING_REVIEW : null;
+        if (status == null && request.getParameter("status") == null && awaiting != null) {
+            status = awaiting;
+        }
+        String owner = actor != null && actor.canGenerate() ? actor.loginId() : null;
+        model.addAttribute("canDelete", actor != null && actor.canApprove());
+        model.addAttribute("showDeleted", deleted);
+        if (deleted) {
+            model.addAttribute("deletedInvoices", employeeInvoiceService.deleted(page));
+        }
+        model.addAttribute("status", status);
+        model.addAttribute("awaiting", awaiting);
+        model.addAttribute("awaitingCount", awaiting == null ? 0L : employeeInvoiceService.countAwaiting(awaiting));
         Integer validMonth = month != null && month >= 1 && month <= 12 ? month : null;
         int currentYear = LocalDate.now().getYear();
         List<Integer> years = IntStream.rangeClosed(0, 5).mapToObj(offset -> currentYear - offset).toList();
         Integer validYear = years.contains(year) ? year : null;
-        model.addAttribute("invoices", employeeInvoiceService.list(search, departmentId, validMonth, validYear, page));
+        model.addAttribute("invoices", employeeInvoiceService.list(search, departmentId, validMonth, validYear, status, owner, page));
         model.addAttribute("search", search.trim());
         model.addAttribute("departmentId", departmentId);
         model.addAttribute("month", validMonth);
@@ -194,12 +226,84 @@ public class DepartmentTaxInvoiceGenerationController {
     }
 
     @GetMapping("/invoices/{invoiceId}")
-    public String savedInvoice(@PathVariable long invoiceId, Model model) {
+    public String savedInvoice(@PathVariable long invoiceId, Authentication authentication, Model model) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        WorkflowRecord record = employeeInvoiceService.workflow(invoiceId);
+        if (!employeeInvoiceService.canView(actor, record)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can open only the tax invoices you generated.");
+        }
+        model.addAttribute("taxWorkflow", record);
+        model.addAttribute("taxStatus", record.status());
+        model.addAttribute("taxHistory", employeeInvoiceService.history(invoiceId));
+        model.addAttribute("canForward", actor != null && actor.canReview() && record.status() == ProformaStatus.PENDING_REVIEW);
+        model.addAttribute("canApprove", actor != null && actor.canApprove() && record.status() == ProformaStatus.PENDING_APPROVAL);
+        model.addAttribute("canReturn", actor != null && ((actor.canReview() && record.status() == ProformaStatus.PENDING_REVIEW)
+                || (actor.canApprove() && record.status() == ProformaStatus.PENDING_APPROVAL)));
+        model.addAttribute("canDelete", actor != null && actor.canApprove());
+        model.addAttribute("canResubmit", actor != null && actor.canGenerate() && record.status() == ProformaStatus.RETURNED
+                && actor.loginId().equalsIgnoreCase(record.generatedBy()));
         TaxInvoiceView invoice = employeeInvoiceService.getInvoice(invoiceId);
         invoice.setQrCodeDataUrl(qrCodeGenerator.generateDataUrl(invoice));
         model.addAttribute("invoice", invoice);
         model.addAttribute("employeeInvoiceDocument", true);
         return INVOICE_VIEW_NAME;
+    }
+
+    @PostMapping("/invoices/{invoiceId}/forward")
+    public String forward(@PathVariable long invoiceId, @RequestParam(required = false) String remark,
+            Authentication authentication, RedirectAttributes redirectAttributes) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        return act(invoiceId, redirectAttributes, "Tax invoice forwarded for approval.",
+                () -> employeeInvoiceService.forward(invoiceId, actor, remark));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/approve")
+    public String approve(@PathVariable long invoiceId, @RequestParam(required = false) String remark,
+            Authentication authentication, RedirectAttributes redirectAttributes) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        return act(invoiceId, redirectAttributes, "Tax invoice approved.",
+                () -> employeeInvoiceService.approve(invoiceId, actor, remark));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/return")
+    public String returnInvoice(@PathVariable long invoiceId, @RequestParam(required = false) String remark,
+            Authentication authentication, RedirectAttributes redirectAttributes) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        return act(invoiceId, redirectAttributes, "Tax invoice returned to the generator with your remark.",
+                () -> employeeInvoiceService.returnToGenerator(invoiceId, actor, remark));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/resubmit")
+    public String resubmit(@PathVariable long invoiceId, @RequestParam(required = false) String remark,
+            Authentication authentication, RedirectAttributes redirectAttributes) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        return act(invoiceId, redirectAttributes, "Tax invoice sent for review again.",
+                () -> employeeInvoiceService.resubmit(invoiceId, actor, remark));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/delete")
+    public String delete(@PathVariable long invoiceId, @RequestParam(required = false) String reason,
+            Authentication authentication, RedirectAttributes redirectAttributes) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        try {
+            employeeInvoiceService.delete(invoiceId, actor, reason);
+            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice deleted. The deletion is recorded in the log.");
+            return "redirect:/invoice/tax-invoices/generate/invoices?status=";
+        } catch (TaxInvoiceException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return savedInvoiceRedirect(invoiceId);
+        }
+    }
+
+    private String act(long invoiceId, RedirectAttributes redirectAttributes, String success, Runnable action) {
+        try {
+            action.run();
+            redirectAttributes.addFlashAttribute("successMessage", success);
+        } catch (TaxInvoiceException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return savedInvoiceRedirect(invoiceId);
     }
 
     private String savedInvoiceRedirect(long id) {
