@@ -1,7 +1,10 @@
 package com.maharecruitment.gov.in.payroll.service;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -264,79 +267,115 @@ public class PayrollSeedService implements ApplicationRunner {
         }
     }
 
-    /** Sidebar entries live in mst_menu / menu_role like every other screen. Skipped quietly if the tables differ. */
-    private void seedMenus() {
-        // earlier versions named this entry just "Payroll"
-        jdbcTemplate.update("update mst_menu set menu_name_english = ?, menu_name_marathi = ? "
-                + "where upper(url) = '/PAYROLL' and menu_name_english = 'Payroll'",
-                "MahaIT Payroll Management", "MahaIT Payroll Management");
-        menu("MahaIT Payroll Management", "fa-solid fa-indian-rupee-sign", "/payroll", List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN", "ROLE_HR"));
-        menu("My Payslips", "fa-solid fa-file-invoice-dollar", "/payroll/my-payslips", List.of("ROLE_EMPLOYEE"));
+    private static final String MASTERS_MENU = "/payroll/menu/masters";
+    private static final String SETUP_MENU = "/payroll/menu/employee-setup";
+    private static final String TRANSACTIONS_MENU = "/payroll/menu/transactions";
+    private static final String REPORTS_MENU = "/payroll/menu/reports";
+    private static final String ADMIN_MENU = "/payroll/menu/administration";
 
-        // the payroll entry becomes a parent menu (is_sub_menu = 0) holding the screens as submenus
-        jdbcTemplate.update("update mst_menu set is_sub_menu = 0 where upper(url) = '/PAYROLL'");
+    /**
+     * Sidebar entries live in mst_menu / menu_role like every other screen. Skipped quietly if the tables differ.
+     * Payroll is grouped as Dashboard, Masters, Employee setup, Transactions, Reports and Administration; the step
+     * numbers run 1..20 across the groups in the order the work is done.
+     */
+    private void seedMenus() {
         List<String> roles = List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN", "ROLE_HR");
-        // The sidebar lists submenus by id, so Dashboard must hold the lowest id. A database seeded before the
-        // dashboard existed has it last: drop the payroll submenus once so they are re-created in the right order.
-        Integer misplaced = jdbcTemplate.queryForObject("""
-                select count(*) from sub_menu_mst o
-                join mst_menu m on m.menu_id = o.menu_id and upper(m.url) = '/PAYROLL'
-                where upper(o.url) <> '/PAYROLL/DASHBOARD'
-                  and (not exists (select 1 from sub_menu_mst d where upper(d.url) = '/PAYROLL/DASHBOARD')
-                       or o.sub_menu_id < (select min(d.sub_menu_id) from sub_menu_mst d
-                                           where upper(d.url) = '/PAYROLL/DASHBOARD'))
-                """, Integer.class);
-        if (misplaced != null && misplaced > 0) {
-            jdbcTemplate.update("delete from sub_menu_role where sub_menu_id in (select s.sub_menu_id from sub_menu_mst s "
-                    + "join mst_menu m on m.menu_id = s.menu_id where upper(m.url) = '/PAYROLL')");
-            jdbcTemplate.update("delete from sub_menu_mst where menu_id in (select menu_id from mst_menu where upper(url) = '/PAYROLL')");
+        List<String> adminOnly = List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN");
+
+        // One-time move from the old single "MahaIT Payroll Management" parent. The sidebar orders submenus by id, so
+        // the submenus are re-created in the new order; the roles an admin gave each screen are kept.
+        Integer migrated = jdbcTemplate.queryForObject(
+                "select count(*) from mst_menu where upper(url) = upper(?)", Integer.class, MASTERS_MENU);
+        if (migrated == null || migrated == 0) {
+            Map<String, List<String>> kept = new HashMap<>();
+            jdbcTemplate.query("""
+                    select s.url, r.name from sub_menu_mst s
+                    join sub_menu_role sr on sr.sub_menu_id = s.sub_menu_id
+                    join roles r on r.id = sr.id
+                    where s.menu_id in (select menu_id from mst_menu where upper(url) = '/PAYROLL')
+                    """, rs -> {
+                kept.computeIfAbsent(rs.getString(1).toUpperCase(), k -> new ArrayList<>()).add(rs.getString(2));
+            });
+            String legacy = "(select menu_id from mst_menu where upper(url) = '/PAYROLL')";
+            jdbcTemplate.update("delete from sub_menu_role where sub_menu_id in "
+                    + "(select sub_menu_id from sub_menu_mst where menu_id in " + legacy + ")");
+            jdbcTemplate.update("delete from sub_menu_mst where menu_id in " + legacy);
+            // the old parent becomes the direct-link Dashboard entry
+            jdbcTemplate.update("update mst_menu set menu_name_english = ?, menu_name_marathi = ?, icon = ?, url = ?, "
+                    + "is_sub_menu = 1 where upper(url) = '/PAYROLL'",
+                    "Payroll Dashboard", "Payroll Dashboard", "fa-solid fa-chart-line", "/payroll/dashboard");
+            savedRoles = kept;
         }
-        // Slabs is no longer a menu entry (the page is still reachable from the rules); remove it from databases that have it
+
+        menu("Payroll Dashboard", "fa-solid fa-chart-line", "/payroll/dashboard", roles);
+        menu("Payroll Masters", "fa-solid fa-database", MASTERS_MENU, roles);
+        menu("Employee Payroll Setup", "fa-solid fa-user-gear", SETUP_MENU, roles);
+        menu("Payroll Transactions", "fa-solid fa-money-check-dollar", TRANSACTIONS_MENU, roles);
+        menu("Payroll Reports", "fa-solid fa-file-lines", REPORTS_MENU, roles);
+        menu("Payroll Administration", "fa-solid fa-user-shield", ADMIN_MENU, roles);
+        menu("My Payslips", "fa-solid fa-file-invoice-dollar", "/payroll/my-payslips", List.of("ROLE_EMPLOYEE"));
+        // the five group entries are parents (is_sub_menu = 0) holding the screens; the dashboard is a direct link
+        jdbcTemplate.update("update mst_menu set is_sub_menu = 0 where upper(url) in (?, ?, ?, ?, ?)",
+                MASTERS_MENU.toUpperCase(), SETUP_MENU.toUpperCase(), TRANSACTIONS_MENU.toUpperCase(),
+                REPORTS_MENU.toUpperCase(), ADMIN_MENU.toUpperCase());
+
+        // Slabs is no longer a menu entry (the page is still reachable from the rules)
         jdbcTemplate.update("delete from sub_menu_role where sub_menu_id in (select sub_menu_id from sub_menu_mst "
                 + "where upper(url) = '/PAYROLL/MASTERS/SLABS')");
         jdbcTemplate.update("delete from sub_menu_mst where upper(url) = '/PAYROLL/MASTERS/SLABS'");
-        subMenu(0, "Dashboard", "fa-solid fa-chart-line", "/payroll/dashboard", roles);
-        subMenu(1, "Components", "fa-solid fa-puzzle-piece", "/payroll/masters/components", roles);
-        subMenu(2, "Structures", "fa-solid fa-sitemap", "/payroll/masters/structures", roles);
-        subMenu(3, "Structure rules", "fa-solid fa-list-check", "/payroll/masters/rules", roles);
-        subMenu(4, "Leave types", "fa-solid fa-calendar-minus", "/payroll/masters/leave-types", roles);
-        subMenu(5, "Leave policies", "fa-solid fa-scale-balanced", "/payroll/masters/leave-policies", roles);
-        subMenu(6, "Pay rules", "fa-solid fa-gears", "/payroll/masters/settings", roles);
-        subMenu(7, "Bill groups", "fa-solid fa-users-rectangle", "/payroll/bill-groups", roles);
-        subMenu(8, "Assign components", "fa-solid fa-user-plus", "/payroll/masters/employee-components/assign", roles);
-        subMenu(9, "Component grid", "fa-solid fa-table-cells", "/payroll/masters/employee-components/grid", roles);
-        subMenu(10, "Leave balances", "fa-solid fa-calendar-check", "/payroll/masters/leave-balances", roles);
-        subMenu(11, "Arrears", "fa-solid fa-clock-rotate-left", "/payroll/arrears", roles);
-        subMenu(12, "Payroll runs", "fa-solid fa-money-check-dollar", "/payroll/runs", roles);
-        subMenu(13, "Salary change", "fa-solid fa-arrow-trend-up", "/payroll/salary-change", roles);
-        subMenu(14, "Roles & permissions", "fa-solid fa-user-shield", "/payroll/permissions", List.of("ROLE_ADMIN", "ROLE_MAHAIT_ADMIN"));
-        subMenu(15, "Leave register", "fa-solid fa-table-list", "/payroll/leave-register", roles);
-        subMenu(16, "Audit log", "fa-solid fa-clipboard-list", "/payroll/audit-log", roles);
-        subMenu(17, "Bank master", "fa-solid fa-building-columns", "/payroll/masters/banks", roles);
-        subMenu(18, "Bank branches", "fa-solid fa-location-dot", "/payroll/masters/bank-branches", roles);
-        subMenu(19, "Employee bank accounts", "fa-solid fa-money-check", "/payroll/masters/employee-bank-accounts", roles);
-        subMenu(20, "Bank advice (CSV)", "fa-solid fa-file-csv", "/payroll/bank-advice", roles);
+
+        // 1. Masters: the rules, set up once
+        subMenu(MASTERS_MENU, 1, "Components", "fa-solid fa-puzzle-piece", "/payroll/masters/components", roles);
+        subMenu(MASTERS_MENU, 2, "Structures", "fa-solid fa-sitemap", "/payroll/masters/structures", roles);
+        subMenu(MASTERS_MENU, 3, "Structure rules", "fa-solid fa-list-check", "/payroll/masters/rules", roles);
+        subMenu(MASTERS_MENU, 4, "Pay rules", "fa-solid fa-gears", "/payroll/masters/settings", roles);
+        subMenu(MASTERS_MENU, 5, "Leave types", "fa-solid fa-calendar-minus", "/payroll/masters/leave-types", roles);
+        subMenu(MASTERS_MENU, 6, "Leave policies", "fa-solid fa-scale-balanced", "/payroll/masters/leave-policies", roles);
+        subMenu(MASTERS_MENU, 7, "Bank master", "fa-solid fa-building-columns", "/payroll/masters/banks", roles);
+        subMenu(MASTERS_MENU, 8, "Bank branches", "fa-solid fa-location-dot", "/payroll/masters/bank-branches", roles);
+        // 2. Employee setup: who is paid, how and into which account
+        subMenu(SETUP_MENU, 9, "Bill groups", "fa-solid fa-users-rectangle", "/payroll/bill-groups", roles);
+        subMenu(SETUP_MENU, 10, "Employee bank accounts", "fa-solid fa-money-check", "/payroll/masters/employee-bank-accounts", roles);
+        subMenu(SETUP_MENU, 11, "Assign components", "fa-solid fa-user-plus", "/payroll/masters/employee-components/assign", roles);
+        subMenu(SETUP_MENU, 12, "Component grid", "fa-solid fa-table-cells", "/payroll/masters/employee-components/grid", roles);
+        subMenu(SETUP_MENU, 13, "Leave balances", "fa-solid fa-calendar-check", "/payroll/masters/leave-balances", roles);
+        // 3. Transactions: the monthly work
+        subMenu(TRANSACTIONS_MENU, 14, "Arrears", "fa-solid fa-clock-rotate-left", "/payroll/arrears", roles);
+        subMenu(TRANSACTIONS_MENU, 15, "Payroll runs", "fa-solid fa-money-check-dollar", "/payroll/runs", roles);
+        // 4. Reports: read-only output
+        subMenu(REPORTS_MENU, 16, "Salary change", "fa-solid fa-arrow-trend-up", "/payroll/salary-change", roles);
+        subMenu(REPORTS_MENU, 17, "Leave register", "fa-solid fa-table-list", "/payroll/leave-register", roles);
+        subMenu(REPORTS_MENU, 18, "Bank advice (CSV)", "fa-solid fa-file-csv", "/payroll/bank-advice", roles);
+        // 5. Administration
+        subMenu(ADMIN_MENU, 19, "Roles & permissions", "fa-solid fa-user-shield", "/payroll/permissions", adminOnly);
+        subMenu(ADMIN_MENU, 20, "Audit log", "fa-solid fa-clipboard-list", "/payroll/audit-log", roles);
+        savedRoles = null;
     }
 
-    private void subMenu(int seq, String label, String icon, String url, List<String> roles) {
-        // the sequence number is part of the name so the entries list in the order the work is done
+    /** Roles of the old payroll submenus, kept for the one-time move so an admin's changes are not lost. */
+    private Map<String, List<String>> savedRoles;
+
+    private void subMenu(String parentUrl, int seq, String label, String icon, String url, List<String> defaultRoles) {
+        // the step number is part of the name so the entries list in the order the work is done
         String name = seq + ". " + label;
-        jdbcTemplate.update("update sub_menu_mst set sub_menu_name_english = ?, sub_menu_name_marathi = ? where upper(url) = upper(?)",
-                name, name, url);
+        jdbcTemplate.update("update sub_menu_mst set sub_menu_name_english = ?, sub_menu_name_marathi = ?, "
+                + "menu_id = (select menu_id from mst_menu where upper(url) = upper(?)) where upper(url) = upper(?)",
+                name, name, parentUrl, url);
         jdbcTemplate.update("""
                 insert into sub_menu_mst (sub_menu_id, sub_menu_name_english, sub_menu_name_marathi, controller_name,
                                           url, icon, is_active, menu_id)
                 select nextval('mstsubmenu_seq'), ?, ?, ?, ?, ?, 'Y', m.menu_id
                 from mst_menu m
-                where upper(m.url) = '/PAYROLL'
+                where upper(m.url) = upper(?)
                   and not exists (select 1 from sub_menu_mst x where upper(x.url) = upper(?))
-                """, name, name, name, url, icon, url);
-        for (String role : roles) {
+                """, name, name, name, url, icon, parentUrl, url);
+        List<String> kept = savedRoles != null ? savedRoles.get(url.toUpperCase()) : null;
+        for (String role : kept != null ? kept : defaultRoles) {
             jdbcTemplate.update("""
                     insert into sub_menu_role (sub_menu_id, id)
                     select s.sub_menu_id, r.id
                     from sub_menu_mst s
-                    join roles r on upper(r.name) = ?
+                    join roles r on upper(r.name) = upper(?)
                     where upper(s.url) = upper(?)
                       and not exists (select 1 from sub_menu_role x where x.sub_menu_id = s.sub_menu_id and x.id = r.id)
                     """, role, url);
