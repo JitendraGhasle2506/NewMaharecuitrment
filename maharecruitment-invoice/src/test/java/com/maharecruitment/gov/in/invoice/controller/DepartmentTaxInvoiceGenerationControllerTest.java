@@ -329,7 +329,8 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         MvcResult result = mvc.perform(get(URL + "/invoices").param("search", " Test "))
                 .andExpect(status().isOk()).andReturn();
         assertThat(result.getResponse().getContentAsString()).contains("Generated Tax Invoices", "TI-2026-27-00001",
-                URL + "/invoices/42", URL + "/invoices/42/pdf", "1,180.00", "Next", "page=1", "search=Test");
+                URL + "/invoices/42", URL + "/invoices/42/pdf", "1,180.00", "Next", "page=1", "search=Test",
+                "aria-label=\"Download tax invoice PDF\" data-app-loader=\"off\"");
         when(savedInvoices.findAll(eq(""), isNull(), isNull(), isNull(), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of()));
         mvc.perform(get(URL + "/invoices")).andExpect(content().string(
                 org.hamcrest.Matchers.containsString("No tax invoices have been generated yet.")));
