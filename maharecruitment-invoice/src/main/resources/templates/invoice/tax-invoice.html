@@ -204,12 +204,17 @@
                                         <td class="text-center">10.00</td>
                                         <td class="text-right" th:text="${invoice.mahaItCommissionAmountDisplay}">0.00</td>
                                     </tr>
-                                    <tr>
+                                    <tr th:if="${invoice.igstRate != null}">
+                                        <td>Integrated Goods and Services Tax</td>
+                                        <td class="text-center" th:text="${invoice.igstRateDisplay}">9.0000</td>
+                                        <td class="text-right" th:text="${invoice.igstAmountDisplay}">86,400.00</td>
+                                    </tr>
+                                    <tr th:if="${invoice.igstRate == null}">
                                         <td>Central Goods and Services Tax</td>
                                         <td class="text-center" th:text="${invoice.cgstRateDisplay}">9.0000</td>
                                         <td class="text-right" th:text="${invoice.cgstAmountDisplay}">86,400.00</td>
                                     </tr>
-                                    <tr>
+                                    <tr th:if="${invoice.igstRate == null}">
                                         <td>State Goods and Services Tax</td>
                                         <td class="text-center" th:text="${invoice.sgstRateDisplay}">9.0000</td>
                                         <td class="text-right" th:text="${invoice.sgstAmountDisplay}">86,400.00</td>

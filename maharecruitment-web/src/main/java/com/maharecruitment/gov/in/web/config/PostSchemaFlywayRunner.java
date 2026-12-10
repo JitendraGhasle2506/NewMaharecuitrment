@@ -320,6 +320,9 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V174__employee_tax_invoice_workflow(),
                 new db.postmigration.V175__finance_management_menu(),
                 new db.postmigration.V176__employee_tax_invoice_delete_log(),
+                new db.postmigration.V177__invoice_igst_amounts(),
+                new db.postmigration.V178__preserve_proforma_tax_invoice_link(),
+                new db.postmigration.V179__employee_tax_invoice_deletion_token_length(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 

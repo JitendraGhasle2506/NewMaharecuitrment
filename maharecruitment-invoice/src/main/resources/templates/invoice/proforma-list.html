@@ -47,6 +47,8 @@
                             <span th:if="${actor.canApprove()}">you approve invoices or return them to the generator.</span>
                         </div>
                     </div>
+                    <a class="btn btn-outline-secondary" th:if="${actor.canConfigure()}"
+                       th:href="@{/auditor/gst-master}">GST Master</a>
                     <a class="btn btn-outline-secondary" th:if="${actor.canConfigure()}" th:href="@{/invoice/proforma/settings}">
                         <i class="fa-solid fa-sliders"></i> Level settings</a>
                     <a class="btn btn-primary" th:if="${actor.canGenerate()}" th:href="@{/invoice/proforma/generate}">

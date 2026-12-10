@@ -14,7 +14,7 @@ public class TaxInvoiceDisplayFormatter {
     private static final DecimalFormatSymbols SYMBOLS = DecimalFormatSymbols.getInstance(Locale.US);
 
     public String formatAmount(BigDecimal amount) {
-        return format(amount, "#,##0.00");
+        return com.maharecruitment.gov.in.invoice.dto.IndianAmount.format(amount);
     }
 
     public String formatRate(BigDecimal rate) {

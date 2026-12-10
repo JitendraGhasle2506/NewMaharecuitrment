@@ -130,12 +130,23 @@ public class EmployeeTaxInvoiceRepository {
 
     /** Workflow state of one invoice, or empty when it does not exist. */
     public Optional<WorkflowRecord> findWorkflow(long id) {
-        return jdbc.query("select status, generated_by, last_remark from employee_tax_invoice where id = :id and deleted_on is null",
+        return jdbc.query("""
+                select t.status, t.generated_by, t.last_remark, p.pi_number
+                from employee_tax_invoice t
+                left join employee_proforma_invoice p on p.tax_invoice_id = t.id
+                where t.id = :id and t.deleted_on is null
+                """,
                 Map.of("id", id), (rs, row) -> new WorkflowRecord(id, ProformaStatus.valueOf(rs.getString("status")),
-                        rs.getString("generated_by"), rs.getString("last_remark"))).stream().findFirst();
+                        rs.getString("generated_by"), rs.getString("last_remark"), rs.getString("pi_number")))
+                .stream().findFirst();
     }
 
-    public record WorkflowRecord(long id, ProformaStatus status, String generatedBy, String lastRemark) { }
+    public record WorkflowRecord(long id, ProformaStatus status, String generatedBy, String lastRemark,
+            String proformaNumber) {
+        public WorkflowRecord(long id, ProformaStatus status, String generatedBy, String lastRemark) {
+            this(id, status, generatedBy, lastRemark, null);
+        }
+    }
 
     /** Moves the invoice only if it is still in the expected status; false means someone else acted first. */
     public boolean transition(long id, ProformaStatus from, ProformaStatus to, String remark) {
@@ -169,23 +180,14 @@ public class EmployeeTaxInvoiceRepository {
         });
     }
 
-    /**
-     * Deletes softly: the invoice disappears from every list and frees its employees for billing again, and the
-     * generation token is renamed so the same proforma invoice can produce a new tax invoice. Also unlinks it from
-     * the proforma invoice it came from. False means it was already deleted.
-     */
+    /** Soft deletion retains the proforma link until a replacement is issued. */
     public boolean softDelete(long id, String deletedBy, String reason) {
-        boolean deleted = jdbc.update("""
+        return jdbc.update("""
                 update employee_tax_invoice set deleted_on = current_timestamp, deleted_by = :by,
                     delete_reason = :reason, generation_token = generation_token || '-deleted-' || id
                 where id = :id and deleted_on is null
                 """, new MapSqlParameterSource().addValue("id", id).addValue("by", deletedBy)
                 .addValue("reason", reason)) == 1;
-        if (deleted) {
-            jdbc.update("update employee_proforma_invoice set tax_invoice_id = null where tax_invoice_id = :id",
-                    Map.of("id", id));
-        }
-        return deleted;
     }
 
     /** The deletion log, newest first. */
@@ -250,14 +252,18 @@ public class EmployeeTaxInvoiceRepository {
         // List only summary columns; large employee snapshots are loaded only when opening an invoice.
         List<EmployeeTaxInvoiceListItem> rows = jdbc.query("""
                 select id, ti_number, ti_date, request_id, project_name, billed_to, period_start, period_end,
-                    total_amount, generated_on, status, generated_by from employee_tax_invoice
+                    total_amount, generated_on, status, generated_by,
+                    (select p.pi_number from employee_proforma_invoice p where p.tax_invoice_id = t.id)
+                        as proforma_number
+                from employee_tax_invoice t
                 """ + where + " order by generated_on desc, id desc limit :limit offset :offset", params,
                 (rs, row) -> new EmployeeTaxInvoiceListItem(rs.getLong("id"), rs.getString("ti_number"),
                         rs.getDate("ti_date").toLocalDate(), rs.getString("request_id"), rs.getString("project_name"),
                         rs.getString("billed_to"), rs.getDate("period_start").toLocalDate(),
                         rs.getDate("period_end").toLocalDate(), rs.getBigDecimal("total_amount"),
                         rs.getTimestamp("generated_on").toLocalDateTime(),
-                        ProformaStatus.valueOf(rs.getString("status")), rs.getString("generated_by")));
+                        ProformaStatus.valueOf(rs.getString("status")), rs.getString("generated_by"),
+                        rs.getString("proforma_number")));
         return new PageImpl<>(rows, pageable, count == null ? 0 : count);
     }
 }

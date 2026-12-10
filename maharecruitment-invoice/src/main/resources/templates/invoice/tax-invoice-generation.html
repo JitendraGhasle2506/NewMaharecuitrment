@@ -6,197 +6,78 @@
     <title>Generate Tax Invoices</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <style>
-        .tax-generation-shell {
-            display: grid;
-            gap: 1.25rem;
-        }
-
-        .tax-generation-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-
-        .tax-generation-title {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .tax-generation-icon {
-            width: 3rem;
-            height: 3rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 0.75rem;
-            color: #0f766e;
-            background: #ccfbf1;
-            box-shadow: 0 10px 24px rgba(15, 118, 110, 0.12);
-        }
-
-        .tax-generation-panel {
-            border: 0;
-            border-radius: 0.75rem;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-        }
-
-        .tax-generation-form {
-            display: grid;
-            gap: 1rem;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
-        }
-
-        .tax-generation-field {
-            min-width: 0;
-        }
-
-        .tax-generation-field.department,
-        .tax-generation-field.project {
-            grid-column: span 2;
-        }
-
-        .tax-generation-field.subdepartment,
-        .tax-generation-field.date {
-            grid-column: span 1;
-        }
-
-        .tax-generation-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-            margin-top: 1rem;
-        }
-
-        .tax-generation-summary {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 1rem;
-        }
-
-        .tax-generation-stat {
-            border: 1px solid #e2e8f0;
-            border-radius: 0.75rem;
-            padding: 1rem;
-            background: #ffffff;
-            min-height: 5.25rem;
-        }
-
-        .tax-generation-stat-label {
-            color: #64748b;
-            font-size: 0.82rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            font-weight: 700;
-        }
-
-        .tax-generation-stat-value {
-            color: #0f172a;
-            font-size: 1.45rem;
-            font-weight: 800;
-            margin-top: 0.25rem;
-        }
-
-        .tax-generation-table {
-            table-layout: fixed;
-        }
-
-        .tax-generation-table th {
-            background: #f8fafc;
-            color: #334155;
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            white-space: nowrap;
-        }
-
-        .tax-generation-table td,
-        .tax-generation-table th {
-            vertical-align: middle;
-            padding: 0.85rem 1rem;
-        }
-
-        .tax-generation-main-text {
-            font-weight: 700;
-            color: #0f172a;
-            word-break: break-word;
-        }
-
-        .tax-generation-muted {
-            color: #64748b;
-            font-size: 0.84rem;
-            word-break: break-word;
-        }
-
-        .tax-status {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 7.5rem;
-            padding: 0.35rem 0.65rem;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            background: #e0f2fe;
-            color: #0369a1;
-        }
-
-        .tax-status.generated {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .tax-status.failed {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .tax-generation-empty {
-            padding: 2.5rem 1rem;
-            text-align: center;
-            color: #64748b;
-        }
-
-        .tax-generation-note {
-            margin-top: 0.75rem;
-            color: #64748b;
-            font-size: 0.88rem;
-            text-align: right;
-        }
-
+        .tax-generation-shell { display: grid; gap: 10px; font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 12px; color: #1c2b3a; min-width: 0; max-width: 100%; }
+        .tax-generation-shell h2 { font-size: 17px; font-weight: 700; color: #17365d; margin: 0 0 2px; }
+        .tax-generation-shell h3, .tax-generation-shell .h5 { font-size: 13.5px; font-weight: 700; color: #17365d; margin: 0 0 6px; }
+        .tax-generation-shell h5 { font-size: 13px; }
+        .tax-generation-shell p, .tax-generation-shell .text-muted { font-size: 12px; margin-bottom: 0; }
+        .tax-generation-shell .form-label { font-size: 11px; font-weight: 600; color: #5b6b7c; margin-bottom: 3px; }
+        .tax-generation-shell .form-control, .tax-generation-shell .form-select { font-size: 12px; padding: .28rem .55rem; min-height: 0; }
+        .tax-generation-shell .btn { font-size: 12px; padding: .28rem .75rem; line-height: 1.4; }
+        .tax-generation-shell .alert { font-size: 12px; padding: .45rem .75rem; margin: 0; }
+        .tax-generation-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .tax-generation-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .tax-generation-icon { width: 34px; height: 34px; flex: 0 0 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 15px; color: #17365d; background: #e6eef8; }
+        .tax-generation-panel, .tax-generation-shell .card { border: 1px solid #dde6f0; border-radius: 10px; box-shadow: none; background: #fff; }
+        .tax-generation-shell .card.border-0 { border: 1px solid #dde6f0 !important; }
+        .tax-generation-shell .card-body { padding: 10px 12px !important; }
+        .tax-generation-shell .card-header { padding: 10px 12px 2px !important; background: #fff; border: 0; }
+        .tax-generation-form { display: grid; gap: 8px 10px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+        .tax-generation-field { min-width: 0; grid-column: span 3; }
+        .tax-generation-field.department { grid-column: span 4; }
+        .tax-generation-field.project { grid-column: span 5; }
+        .tax-generation-field.subdepartment { grid-column: span 3; }
+        .tax-generation-field.date { grid-column: span 2; }
+        .tax-generation-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .tax-generation-note { margin-top: 6px; color: #5b6b7c; font-size: 11px; text-align: right; }
+        .tax-generation-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .tax-generation-stat { border: 1px solid #dde6f0; border-radius: 10px; padding: 8px 12px; background: #fff; }
+        .tax-generation-stat-label { color: #5b6b7c; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+        .tax-generation-stat-value { color: #17365d; font-size: 17px; font-weight: 700; margin-top: 0; }
+        .tax-generation-table { table-layout: fixed; width: 100%; margin: 0; }
+        .tax-generation-table th { background: #f1f5fa; color: #3b5675; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+        .tax-generation-table td, .tax-generation-table th { vertical-align: middle; padding: 6px 10px; font-size: 12px; }
+        .tax-generation-main-text { font-weight: 600; color: #17365d; word-break: break-word; }
+        .tax-generation-muted { color: #5b6b7c; font-size: 11px; word-break: break-word; }
+        .tax-generation-shell .badge { font-size: 10.5px; font-weight: 600; }
+        .tax-status { display: inline-flex; align-items: center; justify-content: center; min-width: 6.5rem; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
+        .tax-status.generated { background: #dcfce7; color: #166534; }
+        .tax-status.failed { background: #fee2e2; color: #991b1b; }
+        .tax-generation-shell .mb-4, .tax-generation-shell .mb-3 { margin-bottom: 0 !important; }
+        .tax-generation-shell .tax-generation-header { margin-bottom: 2px; }
+        .tg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        .tg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tg-chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #f1f5fa; color: #3b5675; border: 1px solid #dde6f0; }
+        .tg-chip.ok { background: #effaf2; color: #1b6b35; border-color: #b9dcc4; } .tg-chip.warn { background: #fff7e6; color: #8a5a00; border-color: #f0d9a6; }
+        .tg-help { font-size: 11px; color: #5b6b7c; line-height: 1.45; }
+        #loadedEmployeesPanel .table-responsive { max-height: 60vh; overflow: auto; }
+        #loadedEmployeesPanel thead th { position: sticky; top: 0; z-index: 1; }
+        .tax-generation-empty { padding: 28px 12px; text-align: center; color: #5b6b7c; }
         @media (max-width: 1199.98px) {
-            .tax-generation-form {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .tax-generation-field.department,
-            .tax-generation-field.project,
-            .tax-generation-field.subdepartment,
-            .tax-generation-field.date {
-                grid-column: span 1;
-            }
-
-            .tax-generation-summary {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+            .tax-generation-form { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+            .tax-generation-field, .tax-generation-field.department, .tax-generation-field.project { grid-column: span 3; }
+            .tax-generation-field.subdepartment { grid-column: span 3; }
+            .tax-generation-field.date { grid-column: span 3; }
+            .tax-generation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-
-        @media (max-width: 575.98px) {
-            .tax-generation-form,
-            .tax-generation-summary {
-                grid-template-columns: 1fr;
-            }
-
-            .tax-generation-actions {
-                justify-content: stretch;
-            }
-
-            .tax-generation-actions .btn {
-                width: 100%;
-            }
+        @media (max-width: 767.98px) {
+            .tax-generation-shell h2 { font-size: 16px; }
+            .tax-generation-form, .tax-generation-summary { grid-template-columns: 1fr; }
+            .tax-generation-field, .tax-generation-field.department, .tax-generation-field.project,
+            .tax-generation-field.subdepartment, .tax-generation-field.date { grid-column: auto; }
+            .tax-generation-actions { justify-content: stretch; }
+            .tax-generation-actions .btn { width: 100%; }
+            .tax-generation-note { text-align: left; }
+            .tax-generation-header > .btn { width: 100%; }
+            .tax-generation-table { table-layout: auto; }
+            .tax-generation-table thead { display: none; }
+            .tax-generation-table, .tax-generation-table tbody, .tax-generation-table tr, .tax-generation-table td { display: block; width: 100%; }
+            .tax-generation-table tr { padding: 8px 14px; border-bottom: 8px solid #f1f5fa; }
+            .tax-generation-table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; border: 0; text-align: right; }
+            .tax-generation-table td::before { content: attr(data-label); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #5b6b7c; text-align: left; flex: 0 0 38%; }
+            .tax-generation-table td.tax-generation-empty { display: block; text-align: center; }
+            .tax-generation-table td.tax-generation-empty::before { content: none; }
+            .tax-generation-table colgroup { display: none; }
         }
     </style>
 </head>
@@ -222,6 +103,29 @@
             <div th:if="${successMessage}" class="alert alert-success border-0 shadow-sm" th:text="${successMessage}">
             </div>
             <div th:if="${errorMessage}" class="alert alert-danger border-0 shadow-sm" th:text="${errorMessage}"></div>
+
+            <div class="card border-0 shadow-sm mb-4" th:if="${approvedProformas != null}">
+                <div class="card-body">
+                    <h3 class="h5">Generate from an approved proforma invoice</h3>
+                    <p class="text-muted mb-0" th:if="${#lists.isEmpty(approvedProformas)}">
+                        No approved proforma invoices are available for conversion.
+                    </p>
+                    <form method="post" th:action="@{/invoice/tax-invoices/generate/from-proforma/preview}"
+                          th:unless="${#lists.isEmpty(approvedProformas)}">
+                        <label class="form-label" for="proformaId">Approved proforma invoice</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <select class="form-select w-auto" id="proformaId" name="proformaId" required>
+                                <option value="">Select a proforma invoice</option>
+                                <option th:each="proforma : ${approvedProformas}" th:value="${proforma.id()}"
+                                        th:text="${proforma.number() + ' / ' + proforma.projectName() + ' / ' + proforma.billedTo()}"></option>
+                            </select>
+                            <button class="btn btn-primary" type="submit">Preview Tax Invoice</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <h3 class="h5 mb-3" th:if="${approvedProformas != null}">Generate a tax invoice directly</h3>
 
             <div class="card tax-generation-panel">
                 <div class="card-body p-4">
@@ -292,12 +196,16 @@
             </div>
 
             <div id="loadedEmployeesPanel" class="card tax-generation-panel" th:if="${employeesLoaded}">
-                <div class="card-header bg-white border-0 pt-4 px-4">
-                    <h5 class="fw-bold mb-1">
-                        Project Employees
-                        <span class="badge bg-primary-subtle text-primary ms-1" th:text="${#lists.size(employees)}">0</span>
-                    </h5>
-                    <div class="text-muted small">
+                <div class="card-header">
+                    <div class="tg-head">
+                        <h5 class="fw-bold mb-0">Project Employees</h5>
+                        <div class="tg-chips">
+                            <span class="tg-chip">Total <b th:text="${#lists.size(employees)}">0</b></span>
+                            <span class="tg-chip ok">Will be billed <b th:text="${#lists.size(employees.?[billable])}">0</b></span>
+                            <span class="tg-chip warn" th:if="${#lists.size(employees.?[!billable])} > 0">Not billable <b th:text="${#lists.size(employees.?[!billable])}">0</b></span>
+                        </div>
+                    </div>
+                    <div class="tg-help">
                         Active employees mapped to the selected project and their days on the project between the
                         selected start and end dates. Each employee is one row on the invoice. Employees already
                         invoiced for any of these days are not billed again.
@@ -311,18 +219,18 @@
                 <div class="table-responsive">
                     <table class="table table-hover tax-generation-table mb-0">
                         <colgroup>
-                            <col style="width: 8%;">
-                            <col style="width: 30%;">
-                            <col style="width: 22%;">
+                            <col style="width: 7%;">
+                            <col style="width: 29%;">
+                            <col style="width: 24%;">
                             <col style="width: 12%;">
                             <col style="width: 28%;">
                         </colgroup>
                         <thead>
                             <tr>
-                                <th>Sr No.</th>
+                                <th class="text-center">Sr</th>
                                 <th>Employee Name</th>
                                 <th>Designation</th>
-                                <th class="text-end">No. of Days</th>
+                                <th class="text-end">Days</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -334,11 +242,11 @@
                             </tr>
                             <tr th:each="employee, stat : ${employees}"
                                 th:classappend="${employee.billable} ? '' : 'text-muted'">
-                                <td th:text="${stat.count}">1</td>
-                                <td class="tax-generation-main-text" th:text="${employee.fullName}">Employee</td>
-                                <td th:text="${employee.designationName}">Designation</td>
-                                <td class="text-end fw-semibold" th:text="${employee.numberOfDays}">0</td>
-                                <td>
+                                <td data-label="Sr No." class="text-center" th:text="${stat.count}">1</td>
+                                <td data-label="Employee Name" class="tax-generation-main-text" th:text="${employee.fullName}">Employee</td>
+                                <td data-label="Designation" th:text="${employee.designationName}">Designation</td>
+                                <td data-label="No. of Days" class="text-end fw-semibold" th:text="${employee.numberOfDays}">0</td>
+                                <td data-label="Status">
                                     <span th:if="${employee.alreadyInvoicedIn != null}"
                                           class="badge bg-warning-subtle text-warning-emphasis text-wrap text-start"
                                           th:text="${'Already invoiced: ' + employee.alreadyInvoicedIn}">Already invoiced</span>
@@ -402,23 +310,23 @@
                                 <td colspan="6" class="tax-generation-empty">No completed applications found for the selected filter.</td>
                             </tr>
                             <tr th:each="application : ${preview.applications}">
-                                <td>
+                                <td data-label="Request">
                                     <div class="tax-generation-main-text" th:text="${application.requestId}">REQ</div>
                                     <div class="tax-generation-muted" th:text="${application.tiNumber ?: 'Ready'}">Ready</div>
                                 </td>
-                                <td th:text="${application.departmentTaxInvoiceId ?: '-'}">-</td>
-                                <td>
+                                <td data-label="Invoice ID" th:text="${application.departmentTaxInvoiceId ?: '-'}">-</td>
+                                <td data-label="Project">
                                     <div class="tax-generation-main-text" th:text="${application.projectName}">Project</div>
                                     <div class="tax-generation-muted" th:text="${application.projectCode}">Code</div>
                                 </td>
-                                <td>
+                                <td data-label="Department">
                                     <div class="tax-generation-main-text" th:text="${application.departmentName}">Department</div>
                                     <div class="tax-generation-muted" th:text="${application.subDepartmentName}">Subdepartment</div>
                                 </td>
-                                <td th:text="${application.issueDate != null ? #temporals.format(application.issueDate, 'dd-MMM-yyyy') : '-'}">
+                                <td data-label="Date" th:text="${application.issueDate != null ? #temporals.format(application.issueDate, 'dd-MMM-yyyy') : '-'}">
                                     -
                                 </td>
-                                <td class="text-end">
+                                <td data-label="Action" class="text-end">
                                     <a th:if="${application.generated}" class="btn btn-light btn-sm border rounded-pill px-3 fw-semibold"
                                         th:href="@{/invoice/tax-invoices/application/{applicationId}(applicationId=${application.applicationId})}">
                                         View
@@ -462,20 +370,20 @@
                                 <td colspan="5" class="tax-generation-empty">No active mapped employees found for the selected filter.</td>
                             </tr>
                             <tr th:each="employee : ${preview.employees}">
-                                <td>
+                                <td data-label="Employee">
                                     <div class="tax-generation-main-text" th:text="${employee.fullName}">Employee</div>
                                     <div class="tax-generation-muted">
                                         <span th:text="${employee.employeeCode}">Code</span>
                                         <span th:text="${' | ' + employee.email}"> | email</span>
                                     </div>
                                 </td>
-                                <td th:text="${employee.designationName}">Designation</td>
-                                <td th:text="${employee.recruitmentType}">Type</td>
-                                <td>
+                                <td data-label="Designation" th:text="${employee.designationName}">Designation</td>
+                                <td data-label="Type" th:text="${employee.recruitmentType}">Type</td>
+                                <td data-label="Department">
                                     <div class="tax-generation-main-text" th:text="${employee.departmentName}">Department</div>
                                     <div class="tax-generation-muted" th:text="${employee.subDepartmentName}">Subdepartment</div>
                                 </td>
-                                <td th:text="${employee.projectName}">Project</td>
+                                <td data-label="Project" th:text="${employee.projectName}">Project</td>
                             </tr>
                         </tbody>
                     </table>

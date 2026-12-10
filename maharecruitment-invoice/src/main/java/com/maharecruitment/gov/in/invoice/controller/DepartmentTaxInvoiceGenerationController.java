@@ -14,12 +14,16 @@ import java.util.stream.IntStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -37,6 +41,8 @@ import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceException;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaActor;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaStatus;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceService;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaPdfWriter;
 import com.maharecruitment.gov.in.invoice.repository.EmployeeTaxInvoiceRepository.WorkflowRecord;
 import com.maharecruitment.gov.in.invoice.service.DepartmentTaxInvoiceGenerationService;
 import com.maharecruitment.gov.in.invoice.service.EmployeeTaxInvoiceService;
@@ -55,15 +61,19 @@ public class DepartmentTaxInvoiceGenerationController {
 
     private static final String DRAFT_SESSION_KEY = DepartmentTaxInvoiceGenerationController.class.getName() + ".draft";
 
+    private static final String PROFORMA_PREVIEW_SESSION_KEY = DRAFT_SESSION_KEY + ".proforma";
+
     private final DepartmentTaxInvoiceGenerationService generationService;
     private final TaxInvoiceQrCodeGenerator qrCodeGenerator;
     private final EmployeeTaxInvoiceService employeeInvoiceService;
     private final ProformaActorResolver actorResolver;
+    private final ProformaInvoiceService proformaInvoiceService;
 
     public DepartmentTaxInvoiceGenerationController(DepartmentTaxInvoiceGenerationService generationService,
             TaxInvoiceQrCodeGenerator qrCodeGenerator, EmployeeTaxInvoiceService employeeInvoiceService,
-            ProformaActorResolver actorResolver) {
+            ProformaActorResolver actorResolver, ProformaInvoiceService proformaInvoiceService) {
         this.actorResolver = actorResolver;
+        this.proformaInvoiceService = proformaInvoiceService;
         this.generationService = generationService;
         this.qrCodeGenerator = qrCodeGenerator;
         this.employeeInvoiceService = employeeInvoiceService;
@@ -76,9 +86,53 @@ public class DepartmentTaxInvoiceGenerationController {
         LocalDate today = LocalDate.now();
         filter.setStartDate(today.withDayOfMonth(1));
         filter.setEndDate(today);
-        populateForm(model, filter);
+        populateForm(model, filter, authentication);
         return VIEW_NAME;
     }
+
+    @PostMapping("/from-proforma/preview")
+    public String previewFromProforma(@RequestParam long proformaId, Authentication authentication,
+            HttpSession session, Model model, RedirectAttributes redirectAttributes) {
+        actorResolver.requireTaxInvoiceAccess(authentication);
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        session.removeAttribute(PROFORMA_PREVIEW_SESSION_KEY);
+        try {
+            TaxInvoiceView invoice = proformaInvoiceService.previewTaxInvoice(proformaId, actor);
+            String token = UUID.randomUUID().toString();
+            session.setAttribute(PROFORMA_PREVIEW_SESSION_KEY,
+                    new ProformaPreview(token, proformaId, actor.loginId(), invoice.getTiDate()));
+            model.addAttribute("invoice", invoice);
+            model.addAttribute("conversionPreviewToken", token);
+            model.addAttribute("docNumber", "Assigned on generation");
+            return INVOICE_VIEW_NAME;
+        } catch (TaxInvoiceException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/invoice/tax-invoices/generate";
+        }
+    }
+
+    @PostMapping("/from-proforma")
+    public String generateFromProforma(@RequestParam String previewToken, Authentication authentication,
+            HttpSession session, RedirectAttributes redirectAttributes) {
+        actorResolver.requireTaxInvoiceAccess(authentication);
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        var preview = (ProformaPreview) session.getAttribute(PROFORMA_PREVIEW_SESSION_KEY);
+        if (preview == null || !preview.token().equals(previewToken)
+                || actor == null || !preview.loginId().equals(actor.loginId())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Preview the proforma tax invoice before generating it.");
+            return "redirect:/invoice/tax-invoices/generate";
+        }
+        try {
+            long id = proformaInvoiceService.generateTaxInvoice(preview.proformaId(), actor, preview.invoiceDate());
+            redirectAttributes.addFlashAttribute("successMessage", "Opened the tax invoice for the approved proforma.");
+            return savedInvoiceRedirect(id);
+        } catch (TaxInvoiceException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/invoice/tax-invoices/generate";
+        }
+    }
+
+    private record ProformaPreview(String token, long proformaId, String loginId, LocalDate invoiceDate) { }
 
     @PostMapping("/preview")
     public String preview(
@@ -91,7 +145,7 @@ public class DepartmentTaxInvoiceGenerationController {
         } catch (RuntimeException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
         }
-        populateForm(model, filter);
+        populateForm(model, filter, authentication);
         return VIEW_NAME;
     }
 
@@ -114,7 +168,7 @@ public class DepartmentTaxInvoiceGenerationController {
         } catch (RuntimeException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
         }
-        populateForm(model, filter);
+        populateForm(model, filter, authentication);
         return VIEW_NAME;
     }
 
@@ -143,7 +197,7 @@ public class DepartmentTaxInvoiceGenerationController {
         } catch (RuntimeException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
         }
-        populateForm(model, filter);
+        populateForm(model, filter, authentication);
         return VIEW_NAME;
     }
 
@@ -158,7 +212,7 @@ public class DepartmentTaxInvoiceGenerationController {
         Draft draft = (Draft) session.getAttribute(DRAFT_SESSION_KEY);
         if (draft == null || draft.invoice() == null || !Objects.equals(loadToken, draft.token())) {
             model.addAttribute("errorMessage", "Load employees and preview the invoice before generating it.");
-            populateForm(model, new TaxInvoiceGenerationFilter());
+            populateForm(model, new TaxInvoiceGenerationFilter(), authentication);
             return VIEW_NAME;
         }
         if (draft.savedInvoiceId() != null) {
@@ -192,6 +246,9 @@ public class DepartmentTaxInvoiceGenerationController {
             @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) ProformaStatus status,
             @RequestParam(defaultValue = "false") boolean deleted,
             Authentication authentication, Model model, jakarta.servlet.http.HttpServletRequest request) {
+        if (deleted) {
+            return "redirect:/invoice/tax-invoices/generate/invoices";
+        }
         model.addAttribute("canCreateInvoice", actorResolver.canGenerateTaxInvoice(authentication));
         ProformaActor actor = actorResolver.tryResolve(authentication);
         ProformaStatus awaiting = actor == null ? null : actor.canApprove() ? ProformaStatus.PENDING_APPROVAL
@@ -201,10 +258,6 @@ public class DepartmentTaxInvoiceGenerationController {
         }
         String owner = actor != null && actor.canGenerate() ? actor.loginId() : null;
         model.addAttribute("canDelete", actor != null && actor.canApprove());
-        model.addAttribute("showDeleted", deleted);
-        if (deleted) {
-            model.addAttribute("deletedInvoices", employeeInvoiceService.deleted(page));
-        }
         model.addAttribute("status", status);
         model.addAttribute("awaiting", awaiting);
         model.addAttribute("awaitingCount", awaiting == null ? 0L : employeeInvoiceService.countAwaiting(awaiting));
@@ -228,11 +281,7 @@ public class DepartmentTaxInvoiceGenerationController {
     @GetMapping("/invoices/{invoiceId}")
     public String savedInvoice(@PathVariable long invoiceId, Authentication authentication, Model model) {
         ProformaActor actor = actorResolver.tryResolve(authentication);
-        WorkflowRecord record = employeeInvoiceService.workflow(invoiceId);
-        if (!employeeInvoiceService.canView(actor, record)) {
-            throw new org.springframework.security.access.AccessDeniedException(
-                    "You can open only the tax invoices you generated.");
-        }
+        WorkflowRecord record = requireInvoiceView(invoiceId, actor);
         model.addAttribute("taxWorkflow", record);
         model.addAttribute("taxStatus", record.status());
         model.addAttribute("taxHistory", employeeInvoiceService.history(invoiceId));
@@ -248,6 +297,28 @@ public class DepartmentTaxInvoiceGenerationController {
         model.addAttribute("invoice", invoice);
         model.addAttribute("employeeInvoiceDocument", true);
         return INVOICE_VIEW_NAME;
+    }
+
+    @GetMapping("/invoices/{invoiceId}/pdf")
+    public ResponseEntity<byte[]> downloadPdf(@PathVariable long invoiceId, Authentication authentication) {
+        WorkflowRecord record = requireInvoiceView(invoiceId, actorResolver.tryResolve(authentication));
+        if (record.status() != ProformaStatus.APPROVED) {
+            throw new AccessDeniedException("Only approved tax invoices can be downloaded.");
+        }
+        TaxInvoiceView invoice = employeeInvoiceService.getInvoice(invoiceId);
+        invoice.setQrCodeDataUrl(qrCodeGenerator.generateDataUrl(invoice));
+        String filename = invoice.getTiNumber().replaceAll("[^A-Za-z0-9._-]", "_") + ".pdf";
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .body(ProformaPdfWriter.writeTaxInvoice(invoice));
+    }
+
+    private WorkflowRecord requireInvoiceView(long invoiceId, ProformaActor actor) {
+        WorkflowRecord record = employeeInvoiceService.workflow(invoiceId);
+        if (!employeeInvoiceService.canView(actor, record)) {
+            throw new AccessDeniedException("You can open only the tax invoices you generated.");
+        }
+        return record;
     }
 
     @PostMapping("/invoices/{invoiceId}/forward")
@@ -288,12 +359,14 @@ public class DepartmentTaxInvoiceGenerationController {
         ProformaActor actor = actorResolver.tryResolve(authentication);
         try {
             employeeInvoiceService.delete(invoiceId, actor, reason);
-            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice deleted. The deletion is recorded in the log.");
-            return "redirect:/invoice/tax-invoices/generate/invoices?status=";
+            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice deleted.");
         } catch (TaxInvoiceException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return savedInvoiceRedirect(invoiceId);
+        } catch (DataAccessException ex) {
+            log.error("Failed to delete tax invoice {}", invoiceId, ex);
+            redirectAttributes.addFlashAttribute("errorMessage", "Unable to delete the tax invoice. Please try again.");
         }
+        return "redirect:/invoice/tax-invoices/generate/invoices?status=";
     }
 
     private String act(long invoiceId, RedirectAttributes redirectAttributes, String success, Runnable action) {
@@ -376,7 +449,11 @@ public class DepartmentTaxInvoiceGenerationController {
                 .body(Map.of("message", message));
     }
 
-    private void populateForm(Model model, TaxInvoiceGenerationFilter filter) {
+    private void populateForm(Model model, TaxInvoiceGenerationFilter filter, Authentication authentication) {
+        ProformaActor actor = actorResolver.tryResolve(authentication);
+        if (actor != null && actor.canGenerateTaxInvoice()) {
+            model.addAttribute("approvedProformas", proformaInvoiceService.availableForTaxInvoice(actor));
+        }
         TaxInvoiceGenerationFilter resolvedFilter = filter == null ? new TaxInvoiceGenerationFilter() : filter;
         Long departmentId = resolvedFilter.getDepartmentId();
         model.addAttribute("invoiceFilter", resolvedFilter);

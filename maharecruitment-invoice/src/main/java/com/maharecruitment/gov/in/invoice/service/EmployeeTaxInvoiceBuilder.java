@@ -18,7 +18,6 @@ import com.maharecruitment.gov.in.auth.repository.DepartmentRegistrationReposito
 import com.maharecruitment.gov.in.common.mahaitprofile.entity.MahaItProfile;
 import com.maharecruitment.gov.in.common.mahaitprofile.repository.MahaItProfileRepository;
 import com.maharecruitment.gov.in.department.entity.DepartmentProjectApplicationEntity;
-import com.maharecruitment.gov.in.department.entity.DepartmentTaxRateMasterEntity;
 import com.maharecruitment.gov.in.department.repository.DepartmentProjectApplicationRepository;
 import com.maharecruitment.gov.in.department.repository.DepartmentTaxRateMasterRepository;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceLineItemView;
@@ -127,13 +126,12 @@ public class EmployeeTaxInvoiceBuilder {
             throw new TaxInvoiceException("Tax invoice base amount must be greater than zero.");
         }
 
-        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculate(
-                taxableBase,
-                resolveTaxRate(issueDate, "CGST"),
-                resolveTaxRate(issueDate, "SGST"));
         DepartmentProjectApplicationEntity application = resolveProjectApplication(project);
         DepartmentRegistrationEntity registration = resolveRegistration(
                 project, departmentId, subDepartmentId, application, mappings);
+        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
+                taxableBase, registration == null ? null : registration.getGstNo(),
+                taxRateMasterRepository.findApplicableTaxRates(issueDate));
         MahaItProfile profile = resolveActiveProfile();
 
         // Built only to reuse the shared view mapping (masking, amount formatting, QR); never persisted.
@@ -163,6 +161,8 @@ public class EmployeeTaxInvoiceBuilder {
                 .cgstAmount(breakdown.cgstAmount())
                 .sgstRate(breakdown.sgstRate())
                 .sgstAmount(breakdown.sgstAmount())
+                .igstRate(breakdown.igstRate())
+                .igstAmount(breakdown.igstAmount())
                 .taxAmount(breakdown.taxAmount())
                 .totalAmount(breakdown.totalAmount())
                 .companyName(requireText(profile.getCompanyName(), "MahaIT company name"))
@@ -377,17 +377,6 @@ public class EmployeeTaxInvoiceBuilder {
                 .map(RateMaster::getRate)
                 .orElse(new BigDecimal("10.00"));
         return percentage.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal resolveTaxRate(LocalDate issueDate, String taxCode) {
-        return taxRateMasterRepository.findApplicableTaxRates(issueDate)
-                .stream()
-                .filter(taxRate -> taxCode.equalsIgnoreCase(taxRate.getTaxCode()))
-                .map(DepartmentTaxRateMasterEntity::getRatePercentage)
-                .filter(rate -> rate != null && rate.compareTo(BigDecimal.ZERO) > 0)
-                .findFirst()
-                .map(rate -> rate.setScale(4, RoundingMode.HALF_UP))
-                .orElse(BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP));
     }
 
     private MahaItProfile resolveActiveProfile() {

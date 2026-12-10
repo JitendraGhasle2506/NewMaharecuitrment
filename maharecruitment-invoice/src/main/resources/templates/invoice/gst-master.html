@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>GST Master</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+<body>
+    <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'GST Master', ~{::section})}">
+        <section>
+            <div class="card add-emp-card">
+                <div class="header d-flex justify-content-between align-items-center">
+                    <h2>GST Master</h2>
+                    <a class="btn btn-outline-secondary" th:href="@{/invoice/proforma}">Back to Proforma Invoices</a>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success" role="status" th:if="${successMessage}" th:text="${successMessage}"></div>
+                    <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+                    <form method="post" th:action="@{/auditor/gst-master}">
+                        <div class="mb-3">
+                            <label class="form-label" for="rate">Total GST rate (%)</label>
+                            <input class="form-control w-auto" type="number" id="rate" name="rate"
+                                   required min="0" max="100" step="0.001" th:value="${gstRate}" aria-describedby="rate-help">
+                            <div class="form-text" id="rate-help">Maharashtra GSTINs use half for SGST and half for CGST. Other state GSTINs use the full rate for IGST.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="effectiveFrom">Effective start date</label>
+                            <input class="form-control w-auto" type="date" id="effectiveFrom" name="effectiveFrom"
+                                   required th:value="${effectiveFrom}" aria-describedby="date-help">
+                            <div class="form-text" id="date-help">Invoices dated on or after this date use this rate until the next scheduled rate starts.</div>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Save GST rate</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>

@@ -28,7 +28,6 @@ import com.maharecruitment.gov.in.department.entity.DepartmentApplicationStatus;
 import com.maharecruitment.gov.in.department.entity.DepartmentProjectApplicationActivityEntity;
 import com.maharecruitment.gov.in.department.entity.DepartmentProjectApplicationEntity;
 import com.maharecruitment.gov.in.department.entity.DepartmentProjectResourceRequirementEntity;
-import com.maharecruitment.gov.in.department.entity.DepartmentTaxRateMasterEntity;
 import com.maharecruitment.gov.in.department.repository.DepartmentProjectApplicationRepository;
 import com.maharecruitment.gov.in.department.repository.DepartmentProjectApplicationActivityRepository;
 import com.maharecruitment.gov.in.department.repository.DepartmentTaxRateMasterRepository;
@@ -316,9 +315,8 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
             throw new TaxInvoiceException("Tax invoice base amount must be greater than zero.");
         }
 
-        BigDecimal cgstRate = resolveTaxRate(issueDate, "CGST");
-        BigDecimal sgstRate = resolveTaxRate(issueDate, "SGST");
-        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculate(taxableBase, cgstRate, sgstRate);
+        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
+                taxableBase, registration.getGstNo(), taxRateMasterRepository.findApplicableTaxRates(issueDate));
         MahaItProfile profile = resolveActiveProfile();
 
         String requestId = requireText(application.getRequestId(), "Request id");
@@ -345,6 +343,8 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
                 .cgstAmount(breakdown.cgstAmount())
                 .sgstRate(breakdown.sgstRate())
                 .sgstAmount(breakdown.sgstAmount())
+                .igstRate(breakdown.igstRate())
+                .igstAmount(breakdown.igstAmount())
                 .taxAmount(breakdown.taxAmount())
                 .totalAmount(breakdown.totalAmount())
                 .companyName(requireText(profile.getCompanyName(), "MahaIT company name"))
@@ -459,17 +459,6 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
                 .map(RateMaster::getRate)
                 .orElse(new BigDecimal("10.00"));
         return percentage.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal resolveTaxRate(LocalDate issueDate, String taxCode) {
-        return taxRateMasterRepository.findApplicableTaxRates(issueDate)
-                .stream()
-                .filter(taxRate -> taxCode.equalsIgnoreCase(taxRate.getTaxCode()))
-                .map(DepartmentTaxRateMasterEntity::getRatePercentage)
-                .filter(rate -> rate != null && rate.compareTo(BigDecimal.ZERO) > 0)
-                .findFirst()
-                .map(rate -> rate.setScale(4, RoundingMode.HALF_UP))
-                .orElse(BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP));
     }
 
     private MahaItProfile resolveActiveProfile() {

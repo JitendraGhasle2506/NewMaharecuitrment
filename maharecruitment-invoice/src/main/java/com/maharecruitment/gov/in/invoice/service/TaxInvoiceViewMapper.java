@@ -76,6 +76,8 @@ public class TaxInvoiceViewMapper {
                 .cgstAmount(entity.getCgstAmount())
                 .sgstRate(entity.getSgstRate())
                 .sgstAmount(entity.getSgstAmount())
+                .igstRate(entity.getIgstRate())
+                .igstAmount(entity.getIgstAmount())
                 .taxAmount(entity.getTaxAmount())
                 .totalAmount(entity.getTotalAmount())
                 .companyName(entity.getCompanyName())
@@ -99,6 +101,10 @@ public class TaxInvoiceViewMapper {
         view.setCgstAmountDisplay(displayFormatter.formatAmount(entity.getCgstAmount()));
         view.setSgstRateDisplay(displayFormatter.formatRate(entity.getSgstRate()));
         view.setSgstAmountDisplay(displayFormatter.formatAmount(entity.getSgstAmount()));
+        if (entity.getIgstRate() != null) {
+            view.setIgstRateDisplay(displayFormatter.formatRate(entity.getIgstRate()));
+            view.setIgstAmountDisplay(displayFormatter.formatAmount(entity.getIgstAmount()));
+        }
         view.setTaxAmountDisplay(displayFormatter.formatAmount(entity.getTaxAmount()));
         view.setTotalAmountDisplay(displayFormatter.formatAmount(entity.getTotalAmount()));
         applyLegacySummary(view, lineItems, entity);

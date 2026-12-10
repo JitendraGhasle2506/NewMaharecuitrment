@@ -122,6 +122,12 @@ public class DepartmentTaxInvoiceEntity extends Auditable {
     @Column(name = "sgst_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal sgstAmount;
 
+    @Column(name = "igst_rate", precision = 8, scale = 4)
+    private BigDecimal igstRate;
+
+    @Column(name = "igst_amount", precision = 14, scale = 2)
+    private BigDecimal igstAmount;
+
     @Column(name = "tax_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal taxAmount;
 

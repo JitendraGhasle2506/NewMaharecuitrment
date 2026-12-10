@@ -2,8 +2,10 @@ package com.maharecruitment.gov.in.invoice.proforma;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Base64;
 
 import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.Chunk;
@@ -29,7 +31,7 @@ import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
  * Renders a proforma invoice as an A4 PDF. The company header and the registered address / CIN footer are drawn on
  * every page, with the invoice content between them.
  */
-final class ProformaPdfWriter {
+public final class ProformaPdfWriter {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Font NORMAL = FontFactory.getFont(FontFactory.HELVETICA, 8);
@@ -37,27 +39,35 @@ final class ProformaPdfWriter {
     private static final Font SMALL_BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7);
     private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13);
     private static final float HEADER_HEIGHT = 74f;
-    private static final float FOOTER_HEIGHT = 30f;
+    private static final float FOOTER_HEIGHT = 40f;
 
     private ProformaPdfWriter() {
     }
 
     static byte[] write(TaxInvoiceView invoice, String piNumber) {
+        return write(invoice, "PROFORMA INVOICE", "PI No.", piNumber);
+    }
+
+    public static byte[] writeTaxInvoice(TaxInvoiceView invoice) {
+        return write(invoice, "TAX INVOICE", "TI No.", invoice.getTiNumber());
+    }
+
+    private static byte[] write(TaxInvoiceView invoice, String title, String numberLabel, String number) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 24, 24, 24 + HEADER_HEIGHT, 20 + FOOTER_HEIGHT);
         try {
             PdfWriter writer = PdfWriter.getInstance(document, out);
             writer.setPageEvent(new Frame(invoice));
             document.open();
-            document.add(centered("PROFORMA INVOICE", TITLE, 4));
-            document.add(meta(invoice, piNumber));
+            document.add(centered(invoice.getDocumentTitle() == null ? title : invoice.getDocumentTitle(), TITLE, 4));
+            document.add(meta(invoice, numberLabel, number));
             document.add(items(invoice));
             document.add(payment(invoice));
             document.add(terms());
             document.add(signatures(invoice));
             document.close();
-        } catch (DocumentException ex) {
-            throw new IllegalStateException("Could not create the proforma invoice PDF.", ex);
+        } catch (DocumentException | IOException ex) {
+            throw new IllegalStateException("Could not create the invoice PDF.", ex);
         }
         return out.toByteArray();
     }
@@ -81,11 +91,20 @@ final class ProformaPdfWriter {
         return cell(new Phrase(text == null ? "" : text, font), Rectangle.BOX, align);
     }
 
+    private static String branch(TaxInvoiceView invoice) {
+        String bank = invoice.getBankName();
+        String branch = invoice.getBranchName();
+        if (bank != null && !bank.isBlank() && branch != null && !branch.isBlank()) {
+            return bank + ", " + branch;
+        }
+        return value(branch != null && !branch.isBlank() ? branch : bank);
+    }
+
     private static String value(String text) {
         return text == null || text.isBlank() ? "-" : text;
     }
 
-    private static PdfPTable meta(TaxInvoiceView invoice, String piNumber) throws DocumentException {
+    private static PdfPTable meta(TaxInvoiceView invoice, String numberLabel, String number) throws DocumentException {
         PdfPTable details = new PdfPTable(new float[] {34, 3, 63});
         details.setWidthPercentage(100);
         String[][] rows = {
@@ -104,7 +123,7 @@ final class ProformaPdfWriter {
         }
         PdfPTable left = new PdfPTable(1);
         left.setWidthPercentage(100);
-        left.addCell(cell(new Phrase("PI No.: " + piNumber, BOLD), Rectangle.NO_BORDER, Element.ALIGN_LEFT));
+        left.addCell(cell(new Phrase(numberLabel + ": " + number, BOLD), Rectangle.NO_BORDER, Element.ALIGN_LEFT));
         Phrase recipient = new Phrase("\nTo,\n", NORMAL);
         recipient.add(new Chunk(value(invoice.getBilledTo()) + "\n", BOLD));
         recipient.add(new Chunk(invoice.getBillingAddress() == null ? "" : invoice.getBillingAddress(), NORMAL));
@@ -123,11 +142,12 @@ final class ProformaPdfWriter {
     }
 
     private static PdfPTable items(TaxInvoiceView invoice) throws DocumentException {
-        PdfPTable table = new PdfPTable(new float[] {7, 43, 11, 7, 16, 16});
+        PdfPTable table = new PdfPTable(new float[] {6, 25, 11, 19, 9, 6, 12, 12});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         table.setSpacingAfter(4);
-        for (String head : new String[] {"Sr No.", "Description", "SAC/HSN", "Qty", "Rate/Month", "Total Amount"}) {
+        for (String head : new String[] {"Sr No.", "Description", "GR Rate", "Required Period", "SAC/HSN", "Qty",
+                "Rate/Month", "Total Amount"}) {
             PdfPCell cell = cell(head, BOLD, Element.ALIGN_CENTER);
             cell.setBackgroundColor(new BaseColor(238, 242, 247));
             table.addCell(cell);
@@ -136,19 +156,23 @@ final class ProformaPdfWriter {
         int number = 1;
         for (TaxInvoiceLineItemView line : lines) {
             table.addCell(cell(String.valueOf(number++), NORMAL, Element.ALIGN_CENTER));
-            Phrase description = new Phrase(value(line.getDescription()) + "\n", NORMAL);
-            description.add(new Chunk("Manpower services for the period " + line.getRequiredPeriodDisplay(), NORMAL));
-            table.addCell(cell(description, Rectangle.BOX, Element.ALIGN_LEFT));
+            table.addCell(cell(value(line.getDescription()), NORMAL, Element.ALIGN_LEFT));
+            table.addCell(cell(line.getGrossRateDisplay(), NORMAL, Element.ALIGN_CENTER));
+            table.addCell(cell(line.getRequiredPeriodDisplay(), NORMAL, Element.ALIGN_CENTER));
             table.addCell(cell(line.getSacHsn(), NORMAL, Element.ALIGN_CENTER));
-            table.addCell(cell(String.valueOf(line.getQuantity()), NORMAL, Element.ALIGN_CENTER));
+            table.addCell(cell(line.getQuantity() + ".00", NORMAL, Element.ALIGN_CENTER));
             table.addCell(cell(line.getRatePerMonthDisplay(), NORMAL, Element.ALIGN_RIGHT));
             table.addCell(cell(line.getTotalAmountDisplay(), NORMAL, Element.ALIGN_RIGHT));
         }
         summary(table, "BASIC Amount", invoice.getBaseAmountDisplay());
-        summary(table, "SGST @ " + invoice.getSgstRateDisplay() + "%", invoice.getSgstAmountDisplay());
-        summary(table, "CGST @ " + invoice.getCgstRateDisplay() + "%", invoice.getCgstAmountDisplay());
+        if (invoice.getIgstRate() != null) {
+            summary(table, "IGST @ " + invoice.getIgstRateDisplay() + "%", invoice.getIgstAmountDisplay());
+        } else {
+            summary(table, "SGST @ " + invoice.getSgstRateDisplay() + "%", invoice.getSgstAmountDisplay());
+            summary(table, "CGST @ " + invoice.getCgstRateDisplay() + "%", invoice.getCgstAmountDisplay());
+        }
         PdfPCell words = cell("Total (In words): " + invoice.getAmountInWords(), BOLD, Element.ALIGN_LEFT);
-        words.setColspan(5);
+        words.setColspan(7);
         table.addCell(words);
         table.addCell(cell("Rs. " + invoice.getTotalAmountDisplay(), BOLD, Element.ALIGN_RIGHT));
         return table;
@@ -156,7 +180,7 @@ final class ProformaPdfWriter {
 
     private static void summary(PdfPTable table, String label, String amount) {
         PdfPCell labelCell = cell(label, BOLD, Element.ALIGN_RIGHT);
-        labelCell.setColspan(5);
+        labelCell.setColspan(7);
         table.addCell(labelCell);
         table.addCell(cell(amount, BOLD, Element.ALIGN_RIGHT));
     }
@@ -167,8 +191,8 @@ final class ProformaPdfWriter {
         table.setSpacingAfter(4);
         table.setKeepTogether(true);
         Phrase bank = new Phrase("Bank Account Details for Payment\n", BOLD);
-        bank.add(new Chunk("Name: " + value(invoice.getAccountHolderName()) + "\nBank: " + value(invoice.getBankName())
-                + "\nBranch Name: " + value(invoice.getBranchName()) + "\nAccount No.: "
+        bank.add(new Chunk("Name: " + value(invoice.getAccountHolderName())
+                + "\nBranch Name: " + branch(invoice) + "\nAccount No.: "
                 + value(invoice.getAccountNumber()) + "\nIFSC: " + value(invoice.getIfscCode()), NORMAL));
         Phrase company = new Phrase("Company Details\n", BOLD);
         company.add(new Chunk("PAN: " + value(invoice.getPanNumber()) + "\nGST No.: " + value(invoice.getGstNumber()),
@@ -203,18 +227,26 @@ final class ProformaPdfWriter {
         return table;
     }
 
-    private static PdfPTable signatures(TaxInvoiceView invoice) throws DocumentException {
+    private static PdfPTable signatures(TaxInvoiceView invoice) throws DocumentException, IOException {
         PdfPTable table = new PdfPTable(new float[] {35, 25, 40});
         table.setWidthPercentage(100);
         table.setKeepTogether(true);
         PdfPCell customer = cell("Customer's Seal and Signature", BOLD, Element.ALIGN_LEFT);
         customer.setFixedHeight(54);
         customer.setVerticalAlignment(Element.ALIGN_BOTTOM);
-        PdfPCell blank = cell("", NORMAL, Element.ALIGN_CENTER);
+        PdfPCell qr = cell("", NORMAL, Element.ALIGN_CENTER);
+        String dataUrl = invoice.getQrCodeDataUrl();
+        String prefix = "data:image/png;base64,";
+        if (dataUrl != null && dataUrl.startsWith(prefix)) {
+            Image image = Image.getInstance(Base64.getDecoder().decode(dataUrl.substring(prefix.length())));
+            image.scaleToFit(48, 48);
+            image.setAlignment(Element.ALIGN_CENTER);
+            qr.addElement(image);
+        }
         PdfPCell company = cell("Authorized Signatory\n" + value(invoice.getCompanyName()), BOLD, Element.ALIGN_RIGHT);
         company.setVerticalAlignment(Element.ALIGN_BOTTOM);
         table.addCell(customer);
-        table.addCell(blank);
+        table.addCell(qr);
         table.addCell(company);
         return table;
     }
@@ -265,11 +297,14 @@ final class ProformaPdfWriter {
                 ColumnText.showTextAligned(canvas, Element.ALIGN_CENTER,
                         new Phrase("Office Address : 3rd Floor, Apeejay House, Dinshaw Vacha Road, Near K. C. College, "
                                 + "Churchgate, Mumbai - 400020.", SMALL_BOLD), centerX, top - 46, 0);
-                float base = 20 + 4;
+                float base = 20 + 14;
                 ColumnText.showTextAligned(canvas, Element.ALIGN_CENTER,
                         new Phrase("Registered Address : 5th Floor, Room No. 514, Annex Building, Madame Cama Road, "
                                 + "Mantralaya, Mumbai City, Maharashtra - 400 032.", SMALL_BOLD),
                         (left + right) / 2, base + 10, 0);
+                ColumnText.showTextAligned(canvas, Element.ALIGN_CENTER,
+                        new Phrase("Tel : 022 4512 1900  |  E-mail : info.mahait@mahait.org  |  Website : www.mahait.org",
+                                SMALL_BOLD), (left + right) / 2, base - 10, 0);
                 ColumnText.showTextAligned(canvas, Element.ALIGN_CENTER,
                         new Phrase("CIN : " + value(invoice.getCinNumber()) + "  |  GSTIN : "
                                 + value(invoice.getGstNumber()), SMALL_BOLD), (left + right) / 2, base, 0);

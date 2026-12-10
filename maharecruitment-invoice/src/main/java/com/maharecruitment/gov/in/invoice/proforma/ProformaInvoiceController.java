@@ -315,8 +315,8 @@ public class ProformaInvoiceController {
             model.addAttribute("canResubmit", canResubmit);
             model.addAttribute("canGenerateTaxInvoice",
                     actor.canGenerateTaxInvoice() && record.status() == ProformaStatus.APPROVED
-                            && record.taxInvoiceId() == null);
-            model.addAttribute("taxInvoiceUrl", record.taxInvoiceId() == null ? null
+                            && !record.hasActiveTaxInvoice());
+            model.addAttribute("taxInvoiceUrl", !record.hasActiveTaxInvoice() ? null
                     : "/invoice/tax-invoices/generate/invoices/" + record.taxInvoiceId());
             if (canResubmit) {
                 model.addAttribute("billingDetails", TaxInvoiceBillingDetails.from(invoice));

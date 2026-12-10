@@ -51,6 +51,8 @@ public class TaxInvoiceView {
     private BigDecimal cgstAmount;
     private BigDecimal sgstRate;
     private BigDecimal sgstAmount;
+    private BigDecimal igstRate;
+    private BigDecimal igstAmount;
     private BigDecimal taxAmount;
     private BigDecimal totalAmount;
     private String companyName;
@@ -69,6 +71,8 @@ public class TaxInvoiceView {
     private String cgstAmountDisplay;
     private String sgstRateDisplay;
     private String sgstAmountDisplay;
+    private String igstRateDisplay;
+    private String igstAmountDisplay;
     private String taxAmountDisplay;
     private String totalAmountDisplay;
     private String legacySacHsn;
@@ -107,7 +111,9 @@ public class TaxInvoiceView {
             if (row == null) {
                 grouped.put(key, TaxInvoiceLineItemView.builder()
                         .description(designation)
-                        .requiredPeriodDisplay(item.getRequiredPeriodDisplay())
+                        .requiredPeriodDisplay(item.getRequiredPeriodDisplay() == null ? null
+                                : item.getRequiredPeriodDisplay().replace('-', '/'))
+                        .grossRateDisplay(IndianAmount.format(item.getRatePerMonth()))
                         .sacHsn(item.getSacHsn())
                         .quantity(1)
                         .ratePerMonth(item.getRatePerMonth())
@@ -121,7 +127,11 @@ public class TaxInvoiceView {
         }
         List<TaxInvoiceLineItemView> rows = new ArrayList<>(grouped.values());
         for (TaxInvoiceLineItemView row : rows) {
-            row.setTotalAmountDisplay(new java.text.DecimalFormat("#,##0.00", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.US)).format(row.getTotalAmount()));
+            row.setTotalAmountDisplay(IndianAmount.format(row.getTotalAmount()));
+            // Rate/Month is what is actually billed per head for the period (differs from the gross rate when part-month).
+            row.setRatePerMonthDisplay(IndianAmount.format(row.getTotalAmount()
+                    .divide(java.math.BigDecimal.valueOf(Math.max(1, row.getQuantity())), 2,
+                            java.math.RoundingMode.HALF_UP)));
         }
         return rows;
     }

@@ -25,6 +25,7 @@ public class TaxInvoiceLineItemView {
     private Integer durationInMonths;
     private BigDecimal ratePerMonth;
     private BigDecimal totalAmount;
+    private String grossRateDisplay;
     private String ratePerMonthDisplay;
     private String totalAmountDisplay;
 

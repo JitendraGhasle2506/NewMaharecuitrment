@@ -710,13 +710,19 @@
                         <td class="text-right">&#8377; <span th:text="${invoice.baseAmountDisplay}">12,28,775.00</span>
                         </td>
                     </tr>
-                    <tr class="invoice-summary-row">
+                    <tr th:if="${invoice.igstRate != null}" class="invoice-summary-row">
+                        <td colspan="6" class="text-right summary-label"
+                            th:text="${'2) IGST @ ' + invoice.igstRateDisplay + '%'}">2) IGST @ 9%</td>
+                        <td class="text-right">&#8377; <span th:text="${invoice.igstAmountDisplay}">1,10,589.00</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${invoice.igstRate == null}" class="invoice-summary-row">
                         <td colspan="6" class="text-right summary-label"
                             th:text="${'2) SGST @ ' + invoice.sgstRateDisplay + '%'}">2) SGST @ 9%</td>
                         <td class="text-right">&#8377; <span th:text="${invoice.sgstAmountDisplay}">1,10,589.00</span>
                         </td>
                     </tr>
-                    <tr class="invoice-summary-row">
+                    <tr th:if="${invoice.igstRate == null}" class="invoice-summary-row">
                         <td colspan="6" class="text-right summary-label"
                             th:text="${'3) CGST @ ' + invoice.cgstRateDisplay + '%'}">3) CGST @ 9%</td>
                         <td class="text-right">&#8377; <span th:text="${invoice.cgstAmountDisplay}">1,10,589.00</span>

@@ -58,6 +58,7 @@ public class ProformaInvoiceService {
         }
         TaxInvoiceView invoice = objectMapper.convertValue(preview, TaxInvoiceView.class);
         details.applyTo(invoice);
+        taxInvoiceService.recalculateGst(invoice);
         invoice.setDocumentTitle(TITLE);
         invoice.setQrCodeDataUrl(null);
         int year = invoice.getTiDate().getYear();
@@ -147,6 +148,7 @@ public class ProformaInvoiceService {
         }
         TaxInvoiceView invoice = read(record.snapshot());
         details.applyTo(invoice);
+        taxInvoiceService.recalculateGst(invoice);
         invoice.setDocumentTitle(TITLE);
         invoice.setQrCodeDataUrl(null);
         if (!repository.resubmit(id, invoice, toJson(invoice))) {
@@ -156,36 +158,72 @@ public class ProformaInvoiceService {
                 trim(remark));
     }
 
+    public List<ProformaInvoiceRepository.ApprovedProformaOption> availableForTaxInvoice(ProformaActor actor) {
+        if (actor == null || !actor.canGenerateTaxInvoice()) {
+            return List.of();
+        }
+        return repository.findAvailableForTaxInvoice(actor.canGenerate() ? actor.loginId() : null);
+    }
+
+    @Transactional(readOnly = true)
+    public TaxInvoiceView previewTaxInvoice(long id, ProformaActor actor) {
+        ProformaInvoiceRecord record = find(id);
+        requireConversionAccess(actor, record);
+        requireRole(!record.hasActiveTaxInvoice(), "This proforma already has an active tax invoice.");
+        TaxInvoiceView invoice = taxInvoiceDraft(record);
+        invoice.setTiDate(LocalDate.now());
+        invoice.setTiNumber(null);
+        taxInvoiceService.recalculateGst(invoice);
+        return invoice;
+    }
+
     /**
-     * Generates the tax invoice from an approved proforma invoice, with the same employees, amounts and billing
-     * details that were approved. Repeating the call returns the tax invoice already created.
+     * Converts an approved proforma using its saved employees and billing details.
+     * Repeating the call returns the existing active tax invoice.
      */
     @Transactional
     public long generateTaxInvoice(long id, ProformaActor actor) {
-        ProformaInvoiceRecord record = find(id);
-        if (!actor.canGenerateTaxInvoice()) {
-            throw new TaxInvoiceException("Your auditor level is not allowed to generate tax invoices.");
-        }
-        if (record.taxInvoiceId() != null) {
+        return generateTaxInvoice(id, actor, LocalDate.now());
+    }
+
+    @Transactional
+    public long generateTaxInvoice(long id, ProformaActor actor, LocalDate invoiceDate) {
+        ProformaInvoiceRecord record = repository.lockById(id)
+                .orElseThrow(() -> new TaxInvoiceException("Proforma invoice was not found."));
+        requireConversionAccess(actor, record);
+        if (record.hasActiveTaxInvoice()) {
             return record.taxInvoiceId();
-        }
-        if (record.status() != ProformaStatus.APPROVED) {
-            throw new TaxInvoiceException(
-                    "The tax invoice can be generated only after the proforma invoice is approved.");
         }
         TaxInvoiceGenerationFilter selection = repository.findSelection(id)
                 .orElseThrow(() -> new TaxInvoiceException("Proforma invoice was not found."));
-        TaxInvoiceView invoice = read(record.snapshot());
+        TaxInvoiceView invoice = taxInvoiceDraft(record);
         TaxInvoiceBillingDetails details = TaxInvoiceBillingDetails.from(invoice);
-        details.setInvoiceDate(LocalDate.now());
+        details.setInvoiceDate(invoiceDate);
+        long taxInvoiceId = taxInvoiceService.generate("PI-" + id, selection, invoice, details, actor.loginId());
+        if (!repository.linkTaxInvoice(id, taxInvoiceId)) {
+            throw new TaxInvoiceException("Unable to link the tax invoice to its approved proforma invoice.");
+        }
+        String remark = record.taxInvoiceDeleted()
+                ? "Replaced deleted tax invoice ID " + record.taxInvoiceId() + " with tax invoice ID " + taxInvoiceId
+                : null;
+        repository.addAction(id, "TAX_INVOICE_GENERATED", ProformaStatus.APPROVED, actor.loginId(), actor.level(),
+                remark);
+        return taxInvoiceId;
+    }
+
+    private void requireConversionAccess(ProformaActor actor, ProformaInvoiceRecord record) {
+        requireRole(actor != null && actor.canGenerateTaxInvoice(),
+                "Your auditor level is not allowed to generate tax invoices.");
+        requireRole(canView(actor, record), "You can use only the proforma invoices you are allowed to open.");
+        requireRole(record.status() == ProformaStatus.APPROVED,
+                "The tax invoice can be generated only after the proforma invoice is approved.");
+    }
+
+    private TaxInvoiceView taxInvoiceDraft(ProformaInvoiceRecord record) {
+        TaxInvoiceView invoice = read(record.snapshot());
         invoice.setDocumentTitle("TAX INVOICE");
         invoice.setQrCodeDataUrl(null);
-        long taxInvoiceId = taxInvoiceService.generate("PI-" + id, selection, invoice, details, actor.loginId());
-        if (repository.linkTaxInvoice(id, taxInvoiceId)) {
-            repository.addAction(id, "TAX_INVOICE_GENERATED", ProformaStatus.APPROVED, actor.loginId(), actor.level(),
-                    null);
-        }
-        return taxInvoiceId;
+        return invoice;
     }
 
     private void move(long id, ProformaStatus from, ProformaStatus to, String action, ProformaActor actor,

@@ -24,8 +24,9 @@ public record ProformaActor(String loginId, int level, ProformaStage stage, bool
         return stage == ProformaStage.APPROVE;
     }
 
+    /** Only the generating levels (3 to 5 by default) create tax invoices, and only if Level 1 left it enabled. */
     public boolean canGenerateTaxInvoice() {
-        return taxInvoice;
+        return taxInvoice && stage == ProformaStage.GENERATE;
     }
 
     public boolean canConfigure() {

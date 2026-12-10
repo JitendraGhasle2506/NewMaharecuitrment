@@ -53,12 +53,19 @@ public class ProformaActorResolver {
         if (!isAuditor(authentication)) {
             return true;
         }
-        return levelService.settingFor(level(login(authentication))).taxInvoice();
+        LevelSetting setting = levelService.settingFor(level(login(authentication)));
+        return setting.taxInvoice() && setting.stage() == ProformaStage.GENERATE;
     }
 
     public void requireTaxInvoiceAccess(Authentication authentication) {
         if (!canGenerateTaxInvoice(authentication)) {
             throw new AccessDeniedException("Your auditor level is not allowed to generate tax invoices.");
+        }
+    }
+
+    public void requireLevelOne(Authentication authentication) {
+        if (!isAuditor(authentication) || level(login(authentication)) != 1) {
+            throw new AccessDeniedException("Only Auditor Level 1 can manage GST rates.");
         }
     }
 

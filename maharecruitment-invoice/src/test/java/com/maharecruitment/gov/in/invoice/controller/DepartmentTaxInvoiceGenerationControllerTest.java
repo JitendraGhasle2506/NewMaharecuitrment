@@ -17,6 +17,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.maharecruitment.gov.in.invoice.repository.EmployeeTaxInvoiceRepository;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActor;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceRepository.ApprovedProformaOption;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceService;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaStage;
 import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceExceptionHandler;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +47,8 @@ class DepartmentTaxInvoiceGenerationControllerTest {
     private static final String URL = "/invoice/tax-invoices/generate";
     private final DepartmentTaxInvoiceGenerationService service = mock(DepartmentTaxInvoiceGenerationService.class);
     private final DepartmentTaxInvoiceService referenceService = mock(DepartmentTaxInvoiceService.class);
+    private final ProformaActorResolver actors = mock(ProformaActorResolver.class);
+    private final ProformaInvoiceService proformas = mock(ProformaInvoiceService.class);
     private MockMvc mvc;
     private MockHttpSession session;
     private TaxInvoiceView invoice;
@@ -62,7 +69,8 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         TaxInvoiceNumberGenerator numbers = mock(TaxInvoiceNumberGenerator.class);
         when(numbers.generate(any())).thenReturn("TI-2026-27-00001");
         employeeInvoices = new EmployeeTaxInvoiceService(savedInvoices, numbers,
-                JsonMapper.builder().findAndAddModules().build());
+                JsonMapper.builder().findAndAddModules().build(),
+                mock(com.maharecruitment.gov.in.invoice.service.InvoiceGstService.class));
         when(savedInvoices.save(any(), any(), any(), any())).thenAnswer(call -> {
             savedSnapshot = call.getArgument(3);
             return 42L;
@@ -72,7 +80,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 42L, com.maharecruitment.gov.in.invoice.proforma.ProformaStatus.APPROVED, "auditor@example.com", null)));
         mvc = MockMvcBuilders.standaloneSetup(new DepartmentTaxInvoiceGenerationController(service,
                 new TaxInvoiceQrCodeGenerator(), employeeInvoices,
-                mock(com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver.class)), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()))
+                actors, proformas), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()))
                 .setControllerAdvice(new TaxInvoiceExceptionHandler())
                 .setViewResolvers(views).build();
         session = new MockHttpSession();
@@ -91,6 +99,41 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         when(service.buildEmployeeInvoice(any())).thenReturn(invoice);
         when(service.loadProjectEmployees(any())).thenReturn(List.of(new TaxInvoiceEmployeePreviewView(
                 1L, "E1", "Alex", "", "Developer", "L1", "", "", "", "Project", null, null, 30, null)));
+    }
+
+    @Test
+    void generationPageOffersApprovedProformasAlongsideDirectGeneration() throws Exception {
+        var actor = new ProformaActor("auditor@example.com", 3, ProformaStage.GENERATE);
+        when(actors.tryResolve(null)).thenReturn(actor);
+        when(proformas.availableForTaxInvoice(actor)).thenReturn(
+                List.of(new ApprovedProformaOption(7L, "PI-1226-00007", "Test Project", "Department")));
+        when(proformas.previewTaxInvoice(7L, actor)).thenReturn(invoice);
+        when(proformas.generateTaxInvoice(7L, actor, invoice.getTiDate())).thenReturn(42L);
+
+        mvc.perform(get(URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("PI-1226-00007")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Generate a tax invoice directly")));
+        mvc.perform(post(URL + "/from-proforma").session(session).param("previewToken", "missing"))
+                .andExpect(redirectedUrl(URL));
+        MvcResult preview = mvc.perform(post(URL + "/from-proforma/preview").session(session).param("proformaId", "7"))
+                .andExpect(view().name("invoice/employee-tax-invoice-preview"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Assigned on generation")))
+                .andReturn();
+        verify(proformas, never()).generateTaxInvoice(anyLong(), any(), any());
+
+        String token = (String) preview.getModelAndView().getModel().get("conversionPreviewToken");
+        mvc.perform(post(URL + "/from-proforma").session(session).param("previewToken", token))
+                .andExpect(redirectedUrl(URL + "/invoices/42"));
+        verify(proformas).generateTaxInvoice(7L, actor, invoice.getTiDate());
+        verifyNoInteractions(savedInvoices);
+    }
+
+    @Test
+    void deletedLogUrlReturnsToTheRegularInvoiceList() throws Exception {
+        mvc.perform(get(URL + "/invoices").param("deleted", "true"))
+                .andExpect(redirectedUrl(URL + "/invoices"));
+        verifyNoInteractions(savedInvoices);
     }
 
     private MockHttpServletRequestBuilder selection(String endpoint) {
@@ -286,10 +329,29 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         MvcResult result = mvc.perform(get(URL + "/invoices").param("search", " Test "))
                 .andExpect(status().isOk()).andReturn();
         assertThat(result.getResponse().getContentAsString()).contains("Generated Tax Invoices", "TI-2026-27-00001",
-                URL + "/invoices/42", "1,180.00", "Next", "page=1", "search=Test");
+                URL + "/invoices/42", URL + "/invoices/42/pdf", "1,180.00", "Next", "page=1", "search=Test");
         when(savedInvoices.findAll(eq(""), isNull(), isNull(), isNull(), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of()));
         mvc.perform(get(URL + "/invoices")).andExpect(content().string(
                 org.hamcrest.Matchers.containsString("No tax invoices have been generated yet.")));
+    }
+
+    @Test
+    void approvedTaxInvoiceDownloadsAsAnAttachmentWithItsTaxInvoiceNumber() throws Exception {
+        String token = preview();
+        mvc.perform(generate(token)).andExpect(redirectedUrl(URL + "/invoices/42"));
+
+        byte[] bytes = mvc.perform(get(URL + "/invoices/42/pdf"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"TI-2026-27-00001.pdf\""))
+                .andReturn().getResponse().getContentAsByteArray();
+        var reader = new com.itextpdf.text.pdf.PdfReader(bytes);
+        try {
+            String page = com.itextpdf.text.pdf.parser.PdfTextExtractor.getTextFromPage(reader, 1);
+            assertThat(page).contains("TAX INVOICE", "TI No.: TI-2026-27-00001");
+        } finally {
+            reader.close();
+        }
     }
 
     @Test

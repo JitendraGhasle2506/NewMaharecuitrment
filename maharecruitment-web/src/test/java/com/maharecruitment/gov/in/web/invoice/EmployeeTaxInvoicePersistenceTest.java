@@ -73,12 +73,29 @@ class EmployeeTaxInvoicePersistenceTest {
             V129__employee_tax_invoice_line lineMigration = new V129__employee_tax_invoice_line();
             lineMigration.migrate(context);
             lineMigration.migrate(context);
+            new db.postmigration.V174__employee_tax_invoice_workflow().migrate(context);
+            new db.postmigration.V176__employee_tax_invoice_delete_log().migrate(context);
+            try (var statement = connection.createStatement()) {
+                statement.execute("""
+                        create table employee_proforma_invoice (
+                            id bigint primary key, pi_number varchar(30) not null, tax_invoice_id bigint,
+                            status varchar(30) not null default 'APPROVED',
+                            generated_by varchar(255) not null default 'auditor@example.com',
+                            project_name text, billed_to text, pi_date date, last_action_on timestamp
+                        )
+                        """);
+            }
+            var proformaLinkMigration = new db.postmigration.V178__preserve_proforma_tax_invoice_link();
+            proformaLinkMigration.migrate(context);
+            proformaLinkMigration.migrate(context);
+            new db.postmigration.V179__employee_tax_invoice_deletion_token_length().migrate(context);
         }
         numbers = mock(TaxInvoiceNumberGenerator.class);
         when(numbers.generate(any())).thenAnswer(call -> "TI-2026-27-" + sequence.incrementAndGet());
         EmployeeTaxInvoiceService target = new EmployeeTaxInvoiceService(
                 new EmployeeTaxInvoiceRepository(new NamedParameterJdbcTemplate(dataSource)), numbers,
-                JsonMapper.builder().findAndAddModules().build());
+                JsonMapper.builder().findAndAddModules().build(),
+                mock(com.maharecruitment.gov.in.invoice.service.InvoiceGstService.class));
         ProxyFactory proxy = new ProxyFactory(target);
         proxy.addAdvice(new TransactionInterceptor(new DataSourceTransactionManager(dataSource),
                 new AnnotationTransactionAttributeSource()));
@@ -255,9 +272,53 @@ class EmployeeTaxInvoicePersistenceTest {
     }
 
     @Test
+    void deletesDirectInvoiceWithAFullLengthGenerationToken() {
+        String token = UUID.randomUUID().toString();
+        long id = generate(token, 500L);
+        var approver = new com.maharecruitment.gov.in.invoice.proforma.ProformaActor(
+                "auditor@example.com", 1, com.maharecruitment.gov.in.invoice.proforma.ProformaStage.APPROVE);
+
+        service.delete(id, approver, "Billing correction");
+
+        assertThat(jdbc.queryForObject("select generation_token from employee_tax_invoice where id = ?",
+                String.class, id)).isEqualTo(token + "-deleted-" + id);
+        assertThat(service.list("", null, null, null, 0).getContent()).isEmpty();
+        assertThat(service.history(id)).anyMatch(action -> "DELETED".equals(action.action()));
+    }
+
+    @Test
+    void softDeletionMakesProformaAvailableForReplacement() {
+        long converted = generate("PI-7", 500L);
+        long direct = generate(UUID.randomUUID().toString(), 501L);
+        jdbc.update("insert into employee_proforma_invoice (id, pi_number, tax_invoice_id) values (7, ?, ?)",
+                "PI-1226-00007", converted);
+
+        var sources = service.list("", null, null, null, 0).getContent();
+        assertThat(sources).filteredOn(item -> item.id().equals(converted))
+                .extracting(EmployeeTaxInvoiceListItem::proformaNumber).containsExactly("PI-1226-00007");
+        assertThat(sources).filteredOn(item -> item.id().equals(direct))
+                .extracting(EmployeeTaxInvoiceListItem::proformaNumber).containsExactly((String) null);
+
+        var template = new NamedParameterJdbcTemplate(jdbc);
+        var repository = new EmployeeTaxInvoiceRepository(template);
+        var proformas = new com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceRepository(template);
+        assertThat(proformas.findAvailableForTaxInvoice(null)).isEmpty();
+        assertThat(repository.softDelete(converted, "auditor@example.com", "Test deletion")).isTrue();
+        assertThat(jdbc.queryForObject("select tax_invoice_id from employee_proforma_invoice where id = 7",
+                Long.class)).isEqualTo(converted);
+        assertThat(proformas.findAvailableForTaxInvoice(null)).hasSize(1);
+        long replacement = generate("PI-7", 500L);
+        assertThat(replacement).isNotEqualTo(converted);
+        assertThat(proformas.linkTaxInvoice(7L, replacement)).isTrue();
+        assertThat(proformas.findAvailableForTaxInvoice(null)).isEmpty();
+        assertThat(proformas.linkTaxInvoice(7L, direct)).isFalse();
+    }
+
+    @Test
     void rejectsUnbillablePreviewWithoutWritingAnInvoice() {
         preview.setLineItems(List.of());
-        assertThatThrownBy(() -> generate(UUID.randomUUID().toString())).isInstanceOf(TaxInvoiceException.class);
+        assertThatThrownBy(() -> service.generate(UUID.randomUUID().toString(), filter, preview, details,
+                "hr@example.com")).isInstanceOf(TaxInvoiceException.class);
         assertThat(service.list("", null, null, null, 0).getTotalElements()).isZero();
         verifyNoInteractions(numbers);
     }

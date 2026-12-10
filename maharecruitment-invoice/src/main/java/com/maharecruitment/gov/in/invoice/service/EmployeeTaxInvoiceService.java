@@ -37,12 +37,14 @@ public class EmployeeTaxInvoiceService {
     private final EmployeeTaxInvoiceRepository repository;
     private final TaxInvoiceNumberGenerator numberGenerator;
     private final ObjectMapper objectMapper;
+    private final InvoiceGstService gstService;
 
     public EmployeeTaxInvoiceService(EmployeeTaxInvoiceRepository repository,
-            TaxInvoiceNumberGenerator numberGenerator, ObjectMapper objectMapper) {
+            TaxInvoiceNumberGenerator numberGenerator, ObjectMapper objectMapper, InvoiceGstService gstService) {
         this.repository = repository;
         this.numberGenerator = numberGenerator;
         this.objectMapper = objectMapper;
+        this.gstService = gstService;
     }
 
     @Transactional
@@ -71,6 +73,7 @@ public class EmployeeTaxInvoiceService {
         // Copy the trusted preview so a failed save or concurrent request cannot change the session draft.
         TaxInvoiceView invoice = objectMapper.convertValue(preview, TaxInvoiceView.class);
         details.applyTo(invoice);
+        recalculateGst(invoice);
         invoice.setDocumentTitle("TAX INVOICE");
         invoice.setTiNumber(numberGenerator.generate(invoice.getTiDate()));
         invoice.setGeneratedOn(LocalDateTime.now());
@@ -86,6 +89,10 @@ public class EmployeeTaxInvoiceService {
         } catch (JsonProcessingException ex) {
             throw new TaxInvoiceException("Unable to save the invoice document. Please try again.", ex);
         }
+    }
+
+    public void recalculateGst(TaxInvoiceView invoice) {
+        gstService.recalculate(invoice);
     }
 
     private void rejectAlreadyInvoicedEmployees(List<TaxInvoiceLineItemView> lines) {
@@ -195,6 +202,9 @@ public class EmployeeTaxInvoiceService {
         String text = trim(reason);
         if (text == null) {
             throw new TaxInvoiceException("Enter the reason for deleting this tax invoice.");
+        }
+        if (text.length() > 1000) {
+            throw new TaxInvoiceException("The deletion reason must be 1,000 characters or fewer.");
         }
         WorkflowRecord record = workflow(id);
         if (!repository.softDelete(id, actor.loginId(), text)) {
