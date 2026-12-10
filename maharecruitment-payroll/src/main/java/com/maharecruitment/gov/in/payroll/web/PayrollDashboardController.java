@@ -79,7 +79,7 @@ public class PayrollDashboardController {
 
     /** One employee of the drill-down list behind the "Employees paid" card. */
     public record PaidRow(String name, String code, String designation, String bill, String status, String lineStatus,
-            String paidDays, BigDecimal gross, BigDecimal net) {
+            String paidDays, String lopDays, BigDecimal gross, BigDecimal net) {
     }
 
     /** A quick link. perm is the payroll permission needed to see it, or null for everyone on the dashboard. */
@@ -219,6 +219,7 @@ public class PayrollDashboardController {
                 rows.add(new PaidRow(line.getEmployeeName(), line.getEmployeeCode(), line.getDesignation(),
                         run.getBillNumber() != null ? run.getBillNumber() : "#" + run.getId(), run.getStatus().name(),
                         line.getLineStatus(), line.getPaidDays() == null ? "" : line.getPaidDays().stripTrailingZeros().toPlainString(),
+                        line.getLopDays() == null ? "" : line.getLopDays().stripTrailingZeros().toPlainString(),
                         line.getGrossEarned(), line.getNetPayable()));
             }
         }

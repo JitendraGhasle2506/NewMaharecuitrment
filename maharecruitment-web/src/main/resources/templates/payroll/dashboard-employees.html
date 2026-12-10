@@ -38,7 +38,7 @@
             <div class="table-responsive" th:unless="${rows.isEmpty()}">
                 <table class="table pe-table mb-0" id="paidTable">
                     <thead><tr><th>#</th><th>Employee</th><th>Designation</th><th>Bill</th><th>Status</th>
-                        <th class="text-end">Paid days</th><th class="text-end">Gross</th><th class="text-end">Net</th></tr></thead>
+                        <th class="text-end">Paid days</th><th class="text-end">LOP days</th><th class="text-end">Gross</th><th class="text-end">Net</th></tr></thead>
                     <tbody>
                         <tr th:each="r, st : ${rows}" th:attr="data-search=${#strings.toLowerCase(r.name + ' ' + r.code + ' ' + r.bill)}">
                             <td th:text="${st.count}">1</td>
@@ -49,6 +49,7 @@
                             <td th:text="${r.bill}">B-1</td>
                             <td><span class="pe-chip" th:classappend="${r.status}" th:text="${r.status}">LOCKED</span></td>
                             <td class="text-end" th:text="${r.paidDays}">30</td>
+                            <td class="text-end" th:text="${r.lopDays}">0</td>
                             <td class="text-end" th:text="${#numbers.formatDecimal(r.gross, 1, 'COMMA', 0, 'POINT')}">0</td>
                             <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(r.net, 1, 'COMMA', 0, 'POINT')}">0</td>
                         </tr>
