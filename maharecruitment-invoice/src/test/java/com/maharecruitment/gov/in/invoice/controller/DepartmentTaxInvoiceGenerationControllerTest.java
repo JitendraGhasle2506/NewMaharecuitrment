@@ -49,6 +49,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
     private final DepartmentTaxInvoiceService referenceService = mock(DepartmentTaxInvoiceService.class);
     private final ProformaActorResolver actors = mock(ProformaActorResolver.class);
     private final ProformaInvoiceService proformas = mock(ProformaInvoiceService.class);
+    private final DepartmentBillingMaster billingMaster = mock(DepartmentBillingMaster.class);
     private MockMvc mvc;
     private MockHttpSession session;
     private TaxInvoiceView invoice;
@@ -80,7 +81,8 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 42L, com.maharecruitment.gov.in.invoice.proforma.ProformaStatus.APPROVED, "auditor@example.com", null)));
         mvc = MockMvcBuilders.standaloneSetup(new DepartmentTaxInvoiceGenerationController(service,
                 new TaxInvoiceQrCodeGenerator(), employeeInvoices,
-                actors, proformas), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()))
+                actors, proformas), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()),
+                new DepartmentBillingMasterController(billingMaster, service, actors))
                 .setControllerAdvice(new TaxInvoiceExceptionHandler())
                 .setViewResolvers(views).build();
         session = new MockHttpSession();
@@ -99,6 +101,31 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         when(service.buildEmployeeInvoice(any())).thenReturn(invoice);
         when(service.loadProjectEmployees(any())).thenReturn(List.of(new TaxInvoiceEmployeePreviewView(
                 1L, "E1", "Alex", "", "Developer", "L1", "", "", "", "Project", null, null, 30, null)));
+    }
+
+    @Test
+    void billingMasterLoadsSavedDetailsAndValidatesBeforeSaving() throws Exception {
+        String path = DepartmentBillingMasterController.PATH;
+        var auditor = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                "auditor@example.com", "unused");
+        when(service.getDepartmentOptions()).thenReturn(
+                List.of(new TaxInvoiceGenerationOptionView(1L, "General Administration", null, 1L, null)));
+        when(billingMaster.find(1L)).thenReturn(Optional.of(
+                new DepartmentBillingMaster.BillingDetails("27AAKCM6988L1ZG", "Saved billing address")));
+        when(billingMaster.save(1L, "29AAKCM6988L1ZG", "Updated billing address", "auditor@example.com"))
+                .thenReturn(true);
+
+        mvc.perform(get(path).principal(auditor).param("departmentId", "1"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saved billing address")));
+        mvc.perform(post(path).principal(auditor).param("departmentId", "1")
+                        .param("gstin", "invalid").param("billingAddress", "Updated billing address"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Enter a valid 15-character GSTIN")));
+        verify(billingMaster, never()).save(anyLong(), any(), any(), any());
+
+        mvc.perform(post(path).principal(auditor).param("departmentId", "1")
+                        .param("gstin", "29AAKCM6988L1ZG").param("billingAddress", "Updated billing address"))
+                .andExpect(redirectedUrl(path + "?departmentId=1"));
+        verify(actors, times(3)).requireLevelOne(auditor);
     }
 
     @Test

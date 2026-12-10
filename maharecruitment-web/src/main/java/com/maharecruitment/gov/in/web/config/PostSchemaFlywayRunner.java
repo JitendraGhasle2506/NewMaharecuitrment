@@ -323,6 +323,8 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V177__invoice_igst_amounts(),
                 new db.postmigration.V178__preserve_proforma_tax_invoice_link(),
                 new db.postmigration.V179__employee_tax_invoice_deletion_token_length(),
+                new db.postmigration.V180__department_invoice_billing_master(),
+                new db.postmigration.V181__department_invoice_billing_history(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 

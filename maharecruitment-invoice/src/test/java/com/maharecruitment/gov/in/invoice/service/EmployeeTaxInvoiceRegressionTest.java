@@ -38,6 +38,7 @@ class EmployeeTaxInvoiceRegressionTest {
     private final ProjectMstRepository projects = mock(ProjectMstRepository.class);
     private final EmployeeProjectMappingRepository mappings = mock(EmployeeProjectMappingRepository.class);
     private final EmployeeTaxInvoiceService invoicedLookup = mock(EmployeeTaxInvoiceService.class);
+    private final DepartmentBillingMaster billingMaster = mock(DepartmentBillingMaster.class);
     private EmployeeTaxInvoiceBuilder builder;
     private DepartmentTaxInvoiceGenerationServiceImpl service;
     private ProjectMst project;
@@ -51,7 +52,7 @@ class EmployeeTaxInvoiceRegressionTest {
         IndianCurrencyToWordsConverter words = new IndianCurrencyToWordsConverter();
         builder = new EmployeeTaxInvoiceBuilder(registrations, applications, taxes, profiles, rates,
                 commissions, new TaxInvoiceAmountCalculator(), words, formatter,
-                new TaxInvoiceViewMapper(words, formatter, new TaxInvoiceQrCodeGenerator()));
+                new TaxInvoiceViewMapper(words, formatter, new TaxInvoiceQrCodeGenerator()), billingMaster);
         service = new DepartmentTaxInvoiceGenerationServiceImpl(departments, mock(SubDepartmentRepository.class),
                 projects, mappings, applications, mock(DepartmentProjectApplicationActivityRepository.class),
                 mock(DepartmentTaxInvoiceRepository.class), mock(DepartmentTaxInvoiceService.class), builder,
@@ -101,6 +102,21 @@ class EmployeeTaxInvoiceRegressionTest {
         TaxInvoiceGenerationFilter filter = new TaxInvoiceGenerationFilter();
         filter.setDepartmentId(1L); filter.setProjectId(2L); filter.setStartDate(start); filter.setEndDate(end);
         return filter;
+    }
+
+    @Test
+    void departmentBillingMasterOverridesRegistrationAndDrivesGst() {
+        when(billingMaster.find(1L)).thenReturn(Optional.of(
+                new DepartmentBillingMaster.BillingDetails("29AAKCM6988L1ZG", "New billing address")));
+        when(mappings.findCurrentProjectEmployeesForTaxInvoice(1L, null, 2L))
+                .thenReturn(List.of(mapping(10, null, null)));
+
+        TaxInvoiceView invoice = service.buildEmployeeInvoice(filter());
+
+        assertThat(invoice.getBillingAddress()).isEqualTo("New billing address");
+        assertThat(invoice.getClientGstNumber()).isEqualTo("29AAKCM6988L1ZG");
+        assertThat(invoice.getIgstRate()).isEqualByComparingTo("18");
+        assertThat(invoice.getCgstAmount()).isZero();
     }
 
     @Test

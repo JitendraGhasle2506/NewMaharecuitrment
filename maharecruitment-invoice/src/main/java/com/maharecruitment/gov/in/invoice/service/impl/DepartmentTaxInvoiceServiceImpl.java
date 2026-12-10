@@ -41,6 +41,7 @@ import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceNotFoundException;
 import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceNotReadyException;
 import com.maharecruitment.gov.in.invoice.repository.DepartmentTaxInvoiceRepository;
 import com.maharecruitment.gov.in.invoice.service.DepartmentTaxInvoiceService;
+import com.maharecruitment.gov.in.invoice.service.DepartmentBillingMaster;
 import com.maharecruitment.gov.in.invoice.service.IndianCurrencyToWordsConverter;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceAmountCalculator;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceNumberGenerator;
@@ -75,6 +76,7 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
     private final TaxInvoiceAmountCalculator amountCalculator;
     private final IndianCurrencyToWordsConverter currencyToWordsConverter;
     private final TaxInvoiceViewMapper viewMapper;
+    private final DepartmentBillingMaster billingMaster;
 
     public DepartmentTaxInvoiceServiceImpl(
             DepartmentProjectApplicationRepository applicationRepository,
@@ -89,7 +91,7 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
             TaxInvoiceNumberGenerator numberGenerator,
             TaxInvoiceAmountCalculator amountCalculator,
             IndianCurrencyToWordsConverter currencyToWordsConverter,
-            TaxInvoiceViewMapper viewMapper) {
+            TaxInvoiceViewMapper viewMapper, DepartmentBillingMaster billingMaster) {
         this.applicationRepository = applicationRepository;
         this.registrationRepository = registrationRepository;
         this.taxRateMasterRepository = taxRateMasterRepository;
@@ -103,6 +105,7 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
         this.amountCalculator = amountCalculator;
         this.currencyToWordsConverter = currencyToWordsConverter;
         this.viewMapper = viewMapper;
+        this.billingMaster = billingMaster;
     }
 
     @Override
@@ -315,8 +318,11 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
             throw new TaxInvoiceException("Tax invoice base amount must be greater than zero.");
         }
 
+        var billing = billingMaster.find(application.getDepartmentId())
+                .orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
+                        trimToNull(registration.getGstNo()), resolveBillingAddress(registration)));
         TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
-                taxableBase, registration.getGstNo(), taxRateMasterRepository.findApplicableTaxRates(issueDate));
+                taxableBase, billing.gstin(), taxRateMasterRepository.findApplicableTaxRates(issueDate));
         MahaItProfile profile = resolveActiveProfile();
 
         String requestId = requireText(application.getRequestId(), "Request id");
@@ -332,9 +338,9 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
                 .projectCode(trimToNull(application.getProjectCode()))
                 .pmName(trimToNull(application.getMahaitContact()))
                 .billedTo(resolveBilledTo(registration))
-                .billingAddress(resolveBillingAddress(registration))
-                .clientGstinAvailable(StringUtils.hasText(registration.getGstNo()))
-                .clientGstNumber(trimToNull(registration.getGstNo()))
+                .billingAddress(billing.billingAddress())
+                .clientGstinAvailable(StringUtils.hasText(billing.gstin()))
+                .clientGstNumber(billing.gstin())
                 .placeOfSupply(DEFAULT_PLACE_OF_SUPPLY)
                 .baseAmount(breakdown.baseAmount())
                 .agencyCommissionAmount(totalAgencyCommission)

@@ -57,6 +57,7 @@ public class EmployeeTaxInvoiceBuilder {
     private final IndianCurrencyToWordsConverter currencyToWordsConverter;
     private final TaxInvoiceDisplayFormatter displayFormatter;
     private final TaxInvoiceViewMapper viewMapper;
+    private final DepartmentBillingMaster billingMaster;
 
     public EmployeeTaxInvoiceBuilder(
             DepartmentRegistrationRepository registrationRepository,
@@ -68,7 +69,7 @@ public class EmployeeTaxInvoiceBuilder {
             TaxInvoiceAmountCalculator amountCalculator,
             IndianCurrencyToWordsConverter currencyToWordsConverter,
             TaxInvoiceDisplayFormatter displayFormatter,
-            TaxInvoiceViewMapper viewMapper) {
+            TaxInvoiceViewMapper viewMapper, DepartmentBillingMaster billingMaster) {
         this.registrationRepository = registrationRepository;
         this.applicationRepository = applicationRepository;
         this.taxRateMasterRepository = taxRateMasterRepository;
@@ -79,6 +80,7 @@ public class EmployeeTaxInvoiceBuilder {
         this.currencyToWordsConverter = currencyToWordsConverter;
         this.displayFormatter = displayFormatter;
         this.viewMapper = viewMapper;
+        this.billingMaster = billingMaster;
     }
 
     public TaxInvoiceView build(
@@ -129,8 +131,11 @@ public class EmployeeTaxInvoiceBuilder {
         DepartmentProjectApplicationEntity application = resolveProjectApplication(project);
         DepartmentRegistrationEntity registration = resolveRegistration(
                 project, departmentId, subDepartmentId, application, mappings);
+        Long billingDepartmentId = departmentId != null ? departmentId : project.getDepartmentId();
+        var billing = billingMaster.find(billingDepartmentId).orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
+                registration == null ? null : trimToNull(registration.getGstNo()), resolveBillingAddress(registration)));
         TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
-                taxableBase, registration == null ? null : registration.getGstNo(),
+                taxableBase, billing.gstin(),
                 taxRateMasterRepository.findApplicableTaxRates(issueDate));
         MahaItProfile profile = resolveActiveProfile();
 
@@ -150,9 +155,9 @@ public class EmployeeTaxInvoiceBuilder {
                 .pmName(application == null ? null : trimToNull(application.getMahaitContact()))
                 .billedTo(registration == null && project.getDepartment() != null
                         ? trimToNull(project.getDepartment().getDepartmentName()) : resolveBilledTo(registration))
-                .billingAddress(resolveBillingAddress(registration))
-                .clientGstinAvailable(registration != null && StringUtils.hasText(registration.getGstNo()))
-                .clientGstNumber(registration == null ? null : trimToNull(registration.getGstNo()))
+                .billingAddress(billing.billingAddress())
+                .clientGstinAvailable(StringUtils.hasText(billing.gstin()))
+                .clientGstNumber(billing.gstin())
                 .placeOfSupply(DEFAULT_PLACE_OF_SUPPLY)
                 .baseAmount(breakdown.baseAmount())
                 .agencyCommissionAmount(totalAgencyCommission)

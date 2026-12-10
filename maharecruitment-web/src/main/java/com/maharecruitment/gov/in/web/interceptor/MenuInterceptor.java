@@ -20,6 +20,8 @@ import com.maharecruitment.gov.in.auth.entity.MstSubMenu;
 import com.maharecruitment.gov.in.auth.service.MstMenuService;
 import com.maharecruitment.gov.in.auth.service.MstSubMenuService;
 import com.maharecruitment.gov.in.web.service.navigation.NavigationService;
+import com.maharecruitment.gov.in.invoice.controller.DepartmentBillingMasterController;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,14 +39,16 @@ public class MenuInterceptor implements HandlerInterceptor {
     private final MstMenuService mstMenuService;
     private final MstSubMenuService mstSubMenuService;
     private final NavigationService navigationService;
+    private final ProformaActorResolver invoiceActors;
 
     public MenuInterceptor(
             MstMenuService mstMenuService,
             MstSubMenuService mstSubMenuService,
-            NavigationService navigationService) {
+            NavigationService navigationService, ProformaActorResolver invoiceActors) {
         this.mstMenuService = mstMenuService;
         this.mstSubMenuService = mstSubMenuService;
         this.navigationService = navigationService;
+        this.invoiceActors = invoiceActors;
     }
 
     @Override
@@ -93,6 +97,8 @@ public class MenuInterceptor implements HandlerInterceptor {
 
         List<MstSubMenu> subMenus = mstSubMenuService.getSubMenusByMenuIdsAndRoleNames(menuIds, roles).stream()
                 .filter(subMenu -> navigationService.canAccessUrl(subMenu.getUrl(), roles))
+                .filter(subMenu -> !DepartmentBillingMasterController.PATH.equals(subMenu.getUrl())
+                        || canManageFinanceMasters(authentication))
                 .toList();
         Set<Long> visibleParentMenuIds = subMenus.stream()
                 .map(MstSubMenu::getMenu)
@@ -110,6 +116,11 @@ public class MenuInterceptor implements HandlerInterceptor {
         session.setAttribute(MENU_ROLE_SIGNATURE_KEY, roleSignature);
 
         return true;
+    }
+
+    private boolean canManageFinanceMasters(Authentication authentication) {
+        var actor = invoiceActors.tryResolve(authentication);
+        return actor != null && actor.canConfigure();
     }
 
     private boolean isParentMenu(MstMenu menu) {

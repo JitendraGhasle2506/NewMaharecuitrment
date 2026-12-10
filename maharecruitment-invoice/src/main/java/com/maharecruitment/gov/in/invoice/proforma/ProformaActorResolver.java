@@ -65,7 +65,7 @@ public class ProformaActorResolver {
 
     public void requireLevelOne(Authentication authentication) {
         if (!isAuditor(authentication) || level(login(authentication)) != 1) {
-            throw new AccessDeniedException("Only Auditor Level 1 can manage GST rates.");
+            throw new AccessDeniedException("Only Auditor Level 1 can manage finance masters.");
         }
     }
 
