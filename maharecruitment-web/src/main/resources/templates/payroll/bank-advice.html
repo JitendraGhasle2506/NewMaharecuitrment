@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Bank advice</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Reports', 'Bank advice', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header"><h2>Bank advice</h2>
+                <p class="mb-0 text-muted">Net salary to be paid into each employee's bank account. Only bills that are locked are included.</p></div>
+            <div class="card-body">
+                <div class="alert alert-info" th:if="${months.isEmpty()}">No bill has been locked yet. The advice appears once a month's payroll is locked.</div>
+                <th:block th:unless="${months.isEmpty()}">
+                    <form method="get" th:action="@{/payroll/bank-advice}" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                        <div>
+                            <label class="form-label" for="period">Month</label>
+                            <select class="form-select form-select-sm" id="period">
+                                <option th:each="m : ${months}" th:value="${m.year + '-' + m.month}" th:text="${m.label}"
+                                        th:selected="${m.year == year and m.month == month}">Month</option>
+                            </select>
+                        </div>
+                        <div th:if="${!billOptions.isEmpty()}">
+                            <label class="form-label" for="runId">Bill</label>
+                            <select class="form-select form-select-sm" id="runId" name="runId">
+                                <option value="">All locked bills (combined)</option>
+                                <option th:each="b : ${billOptions}" th:value="${b.id}" th:text="${b.label}"
+                                        th:selected="${b.id == runId}">Bill</option>
+                            </select>
+                        </div>
+                        <input type="hidden" name="year" id="yearField" th:value="${year}">
+                        <input type="hidden" name="month" id="monthField" th:value="${month}">
+                        <button class="btn btn-primary btn-sm" type="submit">Show</button>
+                        <a class="btn btn-success btn-sm" th:if="${!rows.isEmpty()}"
+                           th:href="@{/payroll/bank-advice/download(year=${year},month=${month},runId=${runId})}">
+                            <i class="fa-solid fa-file-csv"></i> Download CSV</a>
+                    </form>
+
+                    <p class="text-muted"><span th:text="${bills}">1</span> locked bill(s) &middot;
+                        <strong th:text="${rows.size()}">0</strong> employee(s) &middot; total
+                        <strong th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}">0</strong></p>
+
+                    <div class="alert alert-warning" th:if="${!missing.isEmpty()}">
+                        <strong th:text="${missing.size() + ' employee(s) have no bank account and are not in the file:'}">n</strong>
+                        <span th:text="${#strings.listJoin(missing, '; ')}">names</span>.
+                        Add them on <a th:href="@{/payroll/masters/employee-bank-accounts}">Employee bank accounts</a>.
+                    </div>
+
+                    <div class="table-responsive" th:if="${!rows.isEmpty()}">
+                        <table class="table table-bordered table-sm align-middle">
+                            <thead class="table-light"><tr><th>#</th><th>Employee name</th><th>Bank account number</th><th>IFSC code</th>
+                                <th>Bank</th><th class="text-end">Net salary</th></tr></thead>
+                            <tbody>
+                                <tr th:each="r, st : ${rows}">
+                                    <td th:text="${st.count}">1</td>
+                                    <td><span th:text="${r.name}">Name</span> <span class="small text-muted" th:text="${r.code}">code</span></td>
+                                    <td th:text="${r.account}">0000</td>
+                                    <td th:text="${r.ifsc}">IFSC</td>
+                                    <td th:text="${r.bank}">Bank</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(r.net, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </th:block>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var period = document.getElementById('period');
+                if (!period) { return; }
+                function sync() {
+                    var parts = period.value.split('-');
+                    document.getElementById('yearField').value = parts[0];
+                    document.getElementById('monthField').value = parts[1];
+                }
+                period.addEventListener('change', function () {
+                    sync();
+                    var bill = document.getElementById('runId');
+                    if (bill) { bill.value = ''; }
+                    period.form.submit();
+                });
+                var billSel = document.getElementById('runId');
+                if (billSel) { billSel.addEventListener('change', function () { billSel.form.submit(); }); }
+                sync();
+            })();
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payroll audit log</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Administration', 'Audit log', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Audit log</h2>
+                <p class="mb-0 text-muted">Every payroll bill that was deleted or cancelled: who did it, when, the status it had and why. The latest 200 entries are shown.</p>
+            </div>
+            <div class="card-body">
+                <div class="mt-2">
+                    
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm align-middle">
+                            <thead class="table-light">
+                                <tr><th>When</th><th>Bill</th><th>Type</th><th>Month</th><th>Action</th><th>Was</th><th class="text-end">Employees</th>
+                                    <th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net</th><th>By</th><th>Reason</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${deletions.isEmpty()}"><td colspan="12" class="text-center text-muted">No bill was deleted or cancelled</td></tr>
+                                <tr th:each="d : ${deletions}">
+                                    <td th:text="${#temporals.format(d.actedAt, 'dd-MM-yyyy HH:mm')}">when</td>
+                                    <td th:text="${d.billNumber ?: '-'}">bill</td>
+                                    <td th:text="${d.billType != null} ? ${d.billType.label()} : '-'">type</td>
+                                    <td th:text="${d.month + '/' + d.year}">month</td>
+                                    <td th:text="${d.action}">DELETED</td>
+                                    <td th:text="${d.statusAtAction}">DRAFT</td>
+                                    <td class="text-end" th:text="${d.employeeCount}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(d.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(d.totalDeduction, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(d.netAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                                    <td th:text="${d.actedBy}">by</td>
+                                    <td th:text="${d.reason}">reason</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

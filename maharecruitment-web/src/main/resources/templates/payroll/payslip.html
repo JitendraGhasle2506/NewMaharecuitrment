@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payslip</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .payslip { max-width: 820px; margin: 0 auto; background: #fff; color: #111; font-family: "Times New Roman", Times, serif; font-size: .88rem; }
+        .payslip .head { text-align: center; position: relative; padding: .4rem 0 .2rem; }
+        .payslip .head img { position: absolute; left: .5rem; top: .2rem; height: 64px; }
+        .payslip .head h2 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+        .payslip .head .sub { font-size: .72rem; line-height: 1.25; }
+        .payslip .head h3 { font-size: 1rem; font-weight: 700; margin: .9rem 0 .6rem; }
+        .payslip table { width: 100%; border-collapse: collapse; margin-bottom: .6rem; }
+        .payslip .box { border: 1px solid #777; }
+        .payslip .box td { padding: .12rem .5rem; vertical-align: top; }
+        .payslip .grid th, .payslip .grid td { padding: .18rem .5rem; border-left: 1px solid #777; border-right: 1px solid #777; }
+        .payslip .grid { border: 1px solid #777; }
+        .payslip .grid thead th, .payslip .grid tfoot th { border: 1px solid #777; font-weight: 700; }
+        .payslip .grid tfoot th { border-top: 2px solid #777; }
+        .payslip .num { text-align: right; }
+        .payslip .grid th:nth-child(odd), .payslip .grid td:nth-child(odd) { width: 28%; }
+        .payslip .grid th:nth-child(even), .payslip .grid td:nth-child(even) { width: 22%; }
+        .payslip .net { border: 1px solid #777; padding: .4rem .6rem; margin-bottom: .6rem; }
+        .payslip .watermark { color: #b26a00; font-weight: 600; text-align: center; }
+        .payslip .foot { text-align: center; color: #888; font-size: .75rem; border-top: 1px solid #aaa; padding-top: .4rem; margin-top: .8rem; }
+        /* zero page margin makes the browser drop its own date, title and address lines; the padding keeps the slip off the edge */
+        @page { margin: 0; }
+        @media print {
+            .no-print, #sidebar, .app-sidebar, nav, .breadcrumb { display: none !important; }
+            body { padding: 12mm 14mm; }
+        }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('MahaIT Payroll Management', 'Payslip', ~{::section})}">
+    <section>
+        <div class="no-print mb-3 d-flex gap-2">
+            <button class="btn btn-primary btn-sm" type="button" id="printBtn">Print / save as PDF</button>
+            <button class="btn btn-outline-secondary btn-sm" type="button" id="backBtn">Back</button>
+        </div>
+        <div class="payslip">
+            <div class="head">
+                <img th:src="@{/img/mahait_logo.png}" alt="MahaIT">
+                <h2>Maharashtra Information Technology Corporation Limited</h2>
+                <div class="sub">(A Government of Maharashtra Enterprise)<br>
+                    Apeejay House , 3rd Floor Dinshaw Vachha Road, Near KC College, Churchgate, Mumbai : 400020</div>
+                <h3>Payslip for the month of <span th:text="${monthName}">Month</span> - <span th:text="${run.year}">2026</span></h3>
+            </div>
+            <p class="watermark" th:if="${draft}">DRAFT: not final until the run is locked</p>
+            <table class="box">
+                <tr><td>Name:</td><td th:text="${line.employeeName}">Name</td>
+                    <td>Employee No:</td><td th:text="${line.employeeCode}">code</td></tr>
+                <tr><td>Department:</td><td th:text="${employee != null and employee.department != null ? employee.department.departmentName : ''}"></td>
+                    <td>Joining Date:</td><td th:text="${employee != null and employee.joiningDate != null ? #temporals.format(employee.joiningDate, 'dd MMM yyyy') : ''}"></td></tr>
+                <tr><td>Designation:</td><td th:text="${line.designation ?: ''}"></td>
+                    <td>PAN Number:</td><td th:text="${employee != null ? employee.panNumber : ''}"></td></tr>
+                <tr><td>EMP EFFECTIVE WORKDAYS:</td><td th:text="${line.paidDays.stripTrailingZeros().toPlainString()}">30</td>
+                    <td>DAYS IN MONTH:</td><td th:text="${line.daysInMonth}">30</td></tr>
+                <tr><td>LOP:</td><td th:text="${line.lopDays.stripTrailingZeros().toPlainString()}">0</td>
+                    <td>Leave adjusted:</td><td><span th:text="${line.leaveAdjustedDays.stripTrailingZeros().toPlainString()}">0</span>
+                        <span th:if="${line.leaveSummary}" th:text="${'(' + line.leaveSummary + ')'}"></span></td></tr>
+            </table>
+            <table class="grid">
+                <thead><tr><th>Earnings</th><th class="num">Amount</th>
+                    <th>Deductions</th><th class="num">Amount</th></tr></thead>
+                <tbody>
+                    <tr th:each="i : ${#numbers.sequence(0, (earnings.size() > deductions.size() ? earnings.size() : (deductions.size() > 0 ? deductions.size() : 1)) - 1)}">
+                        <td th:text="${i < earnings.size() ? earnings.get(i).name : ''}"></td>
+                        <td class="num" th:text="${i < earnings.size() ? #numbers.formatDecimal(earnings.get(i).earnedAmount, 1, 'COMMA', 2, 'POINT') : ''}"></td>
+                        <td th:text="${i < deductions.size() ? deductions.get(i).name : ''}"></td>
+                        <td class="num" th:text="${i < deductions.size() ? #numbers.formatDecimal(deductions.get(i).earnedAmount, 1, 'COMMA', 2, 'POINT') : ''}"></td>
+                    </tr>
+                </tbody>
+                <tfoot><tr><th>Total Earnings</th><th class="num" th:text="${#numbers.formatDecimal(line.grossEarned, 1, 'COMMA', 2, 'POINT')}">0</th>
+                    <th>Total Deduction</th><th class="num" th:text="${#numbers.formatDecimal(line.totalDeduction, 1, 'COMMA', 2, 'POINT')}">0</th></tr></tfoot>
+            </table>
+            <div class="net">Net Pay for the month : <strong th:text="${#numbers.formatDecimal(line.netPayable, 1, 'COMMA', 2, 'POINT')}">0</strong></div>
+            <table class="box" th:if="${employerPf != null}">
+                <tr><td>EMPLOYERS PF:</td><td th:text="${#numbers.formatDecimal(employerPf, 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+            </table>
+            <p class="small mb-0" th:if="${line.message}" th:text="${line.message}"></p>
+            <p class="small mb-0" th:if="${line.skippedComponents}" th:text="${'Not applicable (skipped): ' + line.skippedComponents}"></p>
+            <div><strong>Remarks:</strong></div>
+            <div class="foot">This is a system generated payslip and does not require a signature</div>
+        </div>
+        <script>
+            document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+            document.getElementById('backBtn').addEventListener('click', function () { window.history.back(); });
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

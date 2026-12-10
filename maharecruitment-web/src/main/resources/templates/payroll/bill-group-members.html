@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Bill group employees</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .emp-list { max-height: 420px; overflow: auto; }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Employee Payroll Setup', 'Bill groups', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h2 class="mb-0"><span th:text="${group.name}">Group</span>
+                        <span class="badge text-bg-secondary" th:text="${group.billType.label()}">Regular</span></h2>
+                    <span class="text-muted small" th:text="${group.description}"></span>
+                </div>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/payroll/bill-groups}">Back to bill groups</a>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('bill-groups')}"></th:block>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                <div th:if="${skippedMessage}" class="alert alert-warning">
+                    <div class="fw-bold mb-1" th:text="${skippedMessage}"></div>
+                    <details>
+                        <summary class="small">Show who and since when (<span th:text="${#lists.size(skippedList)}"></span>)</summary>
+                        <ul class="small mb-0 mt-2">
+                            <li th:each="s : ${skippedList}" th:text="${s}"></li>
+                        </ul>
+                    </details>
+                    <div class="small mt-2">The employees below, in the table, already show this group's name and their From / To dates.</div>
+                </div>
+
+                <form th:if="${canManage}" method="post" th:action="@{/payroll/bill-groups/{id}/sync(id=${group.id})}" autocomplete="off"
+                      class="border rounded p-3 mb-4 bg-light">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="row g-2 align-items-end mb-2">
+                        <div class="col-md-4">
+                            <label class="form-label" for="empSearch">Search employees</label>
+                            <input class="form-control" type="search" id="empSearch" placeholder="Type a name or code" autocomplete="off">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="attachFrom">Attach from</label>
+                            <input class="form-control" type="date" id="attachFrom" name="attachFrom" th:value="${today}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="detachFrom">Detach from</label>
+                            <input class="form-control" type="date" id="detachFrom" name="detachFrom" th:value="${today}" required>
+                        </div>
+                        <div class="col-md-4 d-flex gap-2">
+                            <button class="btn btn-outline-secondary" type="button" id="checkAll">Select all shown</button>
+                            <button class="btn btn-outline-secondary" type="button" id="uncheckAll">Clear all shown</button>
+                            <button class="btn btn-primary" type="submit">Save</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive emp-list">
+                        <table class="table table-sm table-bordered align-middle mb-0">
+                            <thead class="table-light"><tr>
+                                <th><input class="form-check-input" type="checkbox" id="selectAllBox" aria-label="Select all shown employees">
+                                    <label class="ms-1" for="selectAllBox">Select all</label></th>
+                                <th>Employee</th><th>Code</th></tr></thead>
+                            <tbody>
+                                <tr class="emp-row" th:each="e : ${employees}" th:attr="data-search=${#strings.toLowerCase(e.fullName + ' ' + e.employeeCode)}">
+                                    <td>
+                                        <input type="hidden" name="listedIds" th:value="${e.employeeId}">
+                                        <input class="form-check-input emp-check" type="checkbox" name="employeeIds" th:value="${e.employeeId}"
+                                               th:id="${'emp' + e.employeeId}" th:checked="${currentIds.contains(e.employeeId)}">
+                                    </td>
+                                    <td><label th:for="${'emp' + e.employeeId}" th:text="${e.fullName}">name</label></td>
+                                    <td th:text="${e.employeeCode}">code</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-muted small mt-2">Tick an employee to attach them to this group, untick to detach. Save applies all changes at once
+                        (attached from / detached from dates above). Only active MAHAIT employees are listed.</div>
+                </form>
+
+                <h5>Employees in this group</h5>
+                <form th:if="${canManage}" method="post" th:action="@{/payroll/bill-groups/{g}/members/remove-selected(g=${group.id})}"
+                      autocomplete="off" id="removeSelectedForm">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2" th:if="${!members.isEmpty()}">
+                    <label class="small text-muted mb-0" for="removeFromAll">Remove selected from</label>
+                    <input class="form-control form-control-sm w-auto" type="date" name="removeFrom" id="removeFromAll" th:value="${today}">
+                    <button class="btn btn-outline-danger btn-sm" type="submit" id="removeSelectedBtn">Remove selected</button>
+                    <span class="small text-muted" id="removeSelectedCount">0 selected</span>
+                </div>
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead class="table-light">
+                            <tr><th class="text-center" th:if="${canManage}"><input class="form-check-input" type="checkbox" id="selectAllMembers" title="Select all"></th>
+                                <th>Employee</th><th>From</th><th>To</th><th>Remarks</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${members.isEmpty()}"><td colspan="5" class="text-center text-muted">No employee in this group</td></tr>
+                            <tr th:each="m : ${members}">
+                                <td class="text-center" th:if="${canManage}"><input class="form-check-input member-check" type="checkbox" name="memberIds" th:value="${m.member.id}"></td>
+                                <td><span th:text="${m.employeeName}">name</span> <small class="text-muted" th:text="${m.employeeCode}">code</small></td>
+                                <td th:text="${#temporals.format(m.member.effectiveFrom, 'dd-MM-yyyy')}">from</td>
+                                <td th:text="${m.member.effectiveTo != null} ? ${#temporals.format(m.member.effectiveTo, 'dd-MM-yyyy')} : 'open'">to</td>
+                                <td th:text="${m.member.remarks ?: '-'}">remarks</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                </form>
+                <script>
+                    (function () {
+                        var all = document.getElementById('selectAllMembers');
+                        var checks = document.querySelectorAll('.member-check');
+                        var count = document.getElementById('removeSelectedCount');
+                        var form = document.getElementById('removeSelectedForm');
+                        function refresh() {
+                            var n = 0;
+                            checks.forEach(function (c) { if (c.checked) { n++; } });
+                            if (count) { count.textContent = n + ' selected'; }
+                            if (all) { all.checked = n > 0 && n === checks.length; }
+                        }
+                        if (all) {
+                            all.addEventListener('change', function () {
+                                checks.forEach(function (c) { c.checked = all.checked; });
+                                refresh();
+                            });
+                        }
+                        checks.forEach(function (c) { c.addEventListener('change', refresh); });
+                        if (form) {
+                            form.addEventListener('submit', function (event) {
+                                var n = form.querySelectorAll('.member-check:checked').length;
+                                if (n === 0) { event.preventDefault(); window.alert('Tick at least one employee to remove.'); }
+                                else if (!window.confirm('Remove ' + n + ' employee(s) from this group?')) { event.preventDefault(); }
+                            });
+                        }
+                        refresh();
+                    })();
+                </script>
+
+                <h5>Audit trail</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm">
+                        <thead class="table-light"><tr><th>When</th><th>Action</th><th>Employee</th><th>Details</th><th>By</th></tr></thead>
+                        <tbody>
+                            <tr th:if="${audit.isEmpty()}"><td colspan="5" class="text-center text-muted">Nothing recorded yet</td></tr>
+                            <tr th:each="a : ${audit}">
+                                <td th:text="${#temporals.format(a.actedAt, 'dd-MM-yyyy HH:mm')}">when</td>
+                                <td th:text="${a.action}">action</td>
+                                <td th:text="${a.employeeName ?: '-'}">employee</td>
+                                <td th:text="${a.details ?: '-'}">details</td>
+                                <td th:text="${a.actedBy}">by</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var search = document.getElementById('empSearch');
+                var rows = document.querySelectorAll('.emp-row');
+                function shown() { return Array.prototype.filter.call(rows, function (r) { return !r.hidden; }); }
+                function setAll(checked) {
+                    shown().forEach(function (r) { r.querySelector('.emp-check').checked = checked; });
+                }
+                if (search) {
+                    search.addEventListener('input', function () {
+                        var q = search.value.trim().toLowerCase();
+                        rows.forEach(function (r) { r.hidden = q !== '' && r.getAttribute('data-search').indexOf(q) === -1; });
+                    });
+                }
+                var box = document.getElementById('selectAllBox');
+                function syncBox() {
+                    if (!box) { return; }
+                    var visible = shown();
+                    var checked = visible.filter(function (r) { return r.querySelector('.emp-check').checked; }).length;
+                    box.checked = visible.length > 0 && checked === visible.length;
+                    box.indeterminate = checked > 0 && checked < visible.length;
+                }
+                if (box) { box.addEventListener('change', function () { setAll(box.checked); syncBox(); }); }
+                rows.forEach(function (r) { r.querySelector('.emp-check').addEventListener('change', syncBox); });
+                if (search) { search.addEventListener('input', syncBox); }
+                syncBox();
+                var all = document.getElementById('checkAll');
+                var none = document.getElementById('uncheckAll');
+                if (all) { all.addEventListener('click', function () { setAll(true); syncBox(); }); }
+                if (none) { none.addEventListener('click', function () { setAll(false); syncBox(); }); }
+            })();
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

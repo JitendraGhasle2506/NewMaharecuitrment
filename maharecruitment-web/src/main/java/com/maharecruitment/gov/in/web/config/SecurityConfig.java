@@ -260,6 +260,9 @@ public class SecurityConfig {
                     "/hod1/approveTour", "/hod1/rejectTour")
                     .authenticated()
                 .requestMatchers("/api/employees/hierarchy/**").hasAuthority("ROLE_HR")
+                // Payroll: any signed-in user may reach the URL; each action is checked against the
+                // role-permission table maintained on Payroll > Roles & permissions (PayrollAccessService).
+                .requestMatchers("/payroll", "/payroll/**").authenticated()
                 .requestMatchers("/admin/internal-approver-roles", "/admin/internal-approver-roles/**")
                     .hasAnyAuthority("ROLE_ADMIN", "ROLE_HR")
                 .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")

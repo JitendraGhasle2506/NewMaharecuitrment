@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Select2 (already bundled with the app) for every <select data-searchable>. -->
+<th:block th:fragment="head">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
+    <script defer th:src="@{/assets/vendor/jquery/jquery-3.6.0.min.js}"></script>
+    <script defer th:src="@{/assets/vendor/select2/select2.min.js}"></script>
+</th:block>
+<th:block th:fragment="search">
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!window.jQuery || !window.jQuery.fn.select2) { return; }
+            window.jQuery('select[data-searchable]').each(function () {
+                var $select = window.jQuery(this);
+                $select.select2({ theme: 'bootstrap-5', width: '100%', placeholder: '-- select --' });
+                // Select2 only fires a jQuery change event; pass it on to plain listeners (the auto-reload).
+                $select.on('select2:select select2:unselect', function () {
+                    this.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

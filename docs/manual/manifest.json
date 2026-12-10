@@ -1,0 +1,794 @@
+[
+ {
+  "fig": "1.1",
+  "title": "Login page",
+  "role": "**Role:** Everyone | **Menu path:** Opens first (no menu) | **URL:** /login (also / and /index)",
+  "url": "/login"
+ },
+ {
+  "fig": "1.2",
+  "title": "Forgot password and reset password",
+  "role": "**Role:** Everyone | **Menu path:** Login page > Forgot password? | **URL:** /forgot-password",
+  "url": "/forgot-password"
+ },
+ {
+  "fig": "1.3",
+  "title": "First-time password change",
+  "role": "**Role:** Any user | **Menu path:** Automatic after first login | **URL:** /common/profile?passwordChangeRequired=true#security",
+  "url": "/common/profile?passwordChangeRequired=true"
+ },
+ {
+  "fig": "1.4",
+  "title": "Role landing page / dashboard",
+  "role": "**Role:** All signed-in users | **Menu path:** Home (first page after login) | **URL:** depends on role",
+  "url": ""
+ },
+ {
+  "fig": "1.5",
+  "title": "My Profile",
+  "role": "**Role:** All signed-in users | **Menu path:** Profile (top bar) | **URL:** /common/profile",
+  "url": "/common/profile"
+ },
+ {
+  "fig": "1.6",
+  "title": "Notifications",
+  "role": "**Role:** All signed-in users | **Menu path:** Notification > All Notifications (bell icon) | **URL:** /notifications",
+  "url": "/notifications"
+ },
+ {
+  "fig": "1.7",
+  "title": "Privacy Policy",
+  "role": "**Role:** Everyone | **Menu path:** Link on login page | **URL:** /privacy-policy",
+  "url": "/privacy-policy"
+ },
+ {
+  "fig": "1.8",
+  "title": "Logout",
+  "role": "**Role:** All signed-in users | **Menu path:** Profile menu (top bar) > Logout | **URL:** /logout",
+  "url": "/logout"
+ },
+ {
+  "fig": "1.9",
+  "title": "Holiday, Festival, Event and Working Day Calendar",
+  "role": "**Role:** Admin, HR | **Menu path:** Attendance > Holidays (menu names are set by Admin) | **URL:** /common/holidays",
+  "url": "/common/holidays"
+ },
+ {
+  "fig": "1.10",
+  "title": "MahaIT Profile (company and bank details)",
+  "role": "**Role:** Admin, HR | **Menu path:** Common > MahaIT Profile | **URL:** /common/mahait-profile",
+  "url": "/common/mahait-profile"
+ },
+ {
+  "fig": "2.1",
+  "title": "Users",
+  "role": "**Role:** Admin | **Menu path:** Admin > Users | **URL:** /admin/users",
+  "url": "/admin/users"
+ },
+ {
+  "fig": "2.2",
+  "title": "Roles",
+  "role": "**Role:** Admin | **Menu path:** Admin > Roles | **URL:** /admin/roles",
+  "url": "/admin/roles"
+ },
+ {
+  "fig": "2.3",
+  "title": "Designation role assignment",
+  "role": "**Role:** Admin | **Menu path:** Admin > Designation role assignment | **URL:** /admin/designation-role-assignments",
+  "url": "/admin/designation-role-assignments"
+ },
+ {
+  "fig": "2.4",
+  "title": "Internal approver roles",
+  "role": "**Role:** Admin, HR | **Menu path:** Admin > Internal approver roles | **URL:** /admin/internal-approver-roles",
+  "url": "/admin/internal-approver-roles"
+ },
+ {
+  "fig": "2.5",
+  "title": "Menus",
+  "role": "**Role:** Admin | **Menu path:** Admin > Menus | **URL:** /admin/menus",
+  "url": "/admin/menus"
+ },
+ {
+  "fig": "2.6",
+  "title": "Submenus",
+  "role": "**Role:** Admin | **Menu path:** Admin > Submenus | **URL:** /admin/submenus",
+  "url": "/admin/submenus"
+ },
+ {
+  "fig": "2.7",
+  "title": "Role menu mapping",
+  "role": "**Role:** Admin | **Menu path:** Admin > Role Menu Mapping | **URL:** /admin/role-menu-mappings",
+  "url": "/admin/role-menu-mappings"
+ },
+ {
+  "fig": "2.8",
+  "title": "Holiday calendar (admin view)",
+  "role": "**Role:** Admin | **Menu path:** Admin > Holiday Calendar | **URL:** /admin/attendance/holidays",
+  "url": "/admin/attendance/holidays"
+ },
+ {
+  "fig": "2.9",
+  "title": "Internal attendance sync",
+  "role": "**Role:** Admin | **Menu path:** Admin > Internal Attendance Sync | **URL:** /admin/attendance/internal-sync",
+  "url": "/admin/attendance/internal-sync"
+ },
+ {
+  "fig": "2.10",
+  "title": "Approved payment reports",
+  "role": "**Role:** Admin | **Menu path:** Admin > Payment Reports | **URL:** /admin/reports/payments",
+  "url": "/admin/reports/payments"
+ },
+ {
+  "fig": "3.1",
+  "title": "MahaIT Attendance Dashboard",
+  "role": "**Role:** MahaIT Admin | **Menu path:** Home / Dashboard | **URL:** /mahait-admin/dashboard",
+  "url": "/mahait-admin/dashboard"
+ },
+ {
+  "fig": "3.2",
+  "title": "Add MahaIT Employee (onboarding)",
+  "role": "**Role:** MahaIT Admin | **Menu path:** Dashboard > Add employee | **URL:** /mahait-admin/employees/new",
+  "url": "/mahait-admin/employees/new"
+ },
+ {
+  "fig": "3.3",
+  "title": "Internal employee attendance report",
+  "role": "**Role:** MahaIT Admin, HR | **Menu path:** Dashboard > Attendance report | **URL:** /mahait-admin/attendance-report",
+  "url": "/mahait-admin/attendance-report"
+ },
+ {
+  "fig": "4.1",
+  "title": "User dashboard",
+  "role": "**Role:** User | **Menu path:** Home | **URL:** /user/dashboard",
+  "url": "/user/dashboard"
+ },
+ {
+  "fig": "5.1",
+  "title": "Wing Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Wing Master | **URL:** /master/wings",
+  "url": "/master/wings"
+ },
+ {
+  "fig": "5.2",
+  "title": "Cell Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Cell Master | **URL:** /master/cell",
+  "url": "/master/cell"
+ },
+ {
+  "fig": "5.3",
+  "title": "Location Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Location Master | **URL:** /master/locations",
+  "url": "/master/locations"
+ },
+ {
+  "fig": "5.4",
+  "title": "Designation Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Designations | **URL:** /master/designations",
+  "url": "/master/designations"
+ },
+ {
+  "fig": "5.5",
+  "title": "Resource Level Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Resource Levels | **URL:** /master/resource-levels",
+  "url": "/master/resource-levels"
+ },
+ {
+  "fig": "5.6",
+  "title": "Designation Rate Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Designation Rates | **URL:** /master/designation-rates",
+  "url": "/master/designation-rates"
+ },
+ {
+  "fig": "5.7",
+  "title": "Commission Rate Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Commission Rates | **URL:** /master/commission-rates",
+  "url": "/master/commission-rates"
+ },
+ {
+  "fig": "5.8",
+  "title": "Project Master",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Projects | **URL:** /master/projects",
+  "url": "/master/projects"
+ },
+ {
+  "fig": "5.9",
+  "title": "Agency Master",
+  "role": "**Role:** Admin (menu-based); agency users: Admin, HR | **Menu path:** Master > Agency Master Entry | **URL:** /master/agencies",
+  "url": "/master/agencies"
+ },
+ {
+  "fig": "5.10",
+  "title": "Cell and Team Mapping",
+  "role": "**Role:** Admin (menu-based) | **Menu path:** Master > Team Management | **URL:** /master/team-management",
+  "url": "/master/team-management"
+ },
+ {
+  "fig": "6.1",
+  "title": "Department Registration",
+  "role": "**Role:** Public (no login) | **Menu path:** Login page > Department registration link | **URL:** /register/department-registration",
+  "url": "/register/department-registration"
+ },
+ {
+  "fig": "6.2",
+  "title": "Department Dashboard",
+  "role": "**Role:** Department | **Menu path:** Home / Dashboard | **URL:** /department/home (also /department/dashboard)",
+  "url": "/department/home"
+ },
+ {
+  "fig": "6.3",
+  "title": "Department Profile",
+  "role": "**Role:** Department | **Menu path:** Dashboard > View Profile | **URL:** /department/profile",
+  "url": "/department/profile"
+ },
+ {
+  "fig": "6.4",
+  "title": "Edit Department Profile",
+  "role": "**Role:** Department | **Menu path:** Profile > Update Profile | **URL:** /department/profile/edit",
+  "url": "/department/profile/edit"
+ },
+ {
+  "fig": "6.5",
+  "title": "Department Manpower Applications (list)",
+  "role": "**Role:** Department | **Menu path:** Manpower Applications | **URL:** /department/manpower/list",
+  "url": "/department/manpower/list"
+ },
+ {
+  "fig": "6.6",
+  "title": "New / Edit Manpower Application (requisition)",
+  "role": "**Role:** Department | **Menu path:** Manpower Applications > New Application (or View / Edit) | **URL:** /department/manpower/apply and /department/manpower/{id}/edit",
+  "url": "/department/manpower/apply"
+ },
+ {
+  "fig": "6.7",
+  "title": "Work Order View",
+  "role": "**Role:** Department (also HR and Auditor on their screens) | **Menu path:** Manpower Applications > View / Edit | **URL:** /department/manpower/download-work-order/{applicationId}",
+  "url": "/department/manpower/download-work-order/"
+ },
+ {
+  "fig": "6.8",
+  "title": "Advance Payment List",
+  "role": "**Role:** Department | **Menu path:** Payment List > Advance Payment List | **URL:** /department/payment/list",
+  "url": "/department/payment/list"
+ },
+ {
+  "fig": "6.9",
+  "title": "Advance Payment Detail (pay and upload receipt)",
+  "role": "**Role:** Department | **Menu path:** Advance Payment List > Initiate Payment / Edit (or dashboard Pay Now) | **URL:** /department/payment/apply/{applicationId} and /department/payment/{paymentId}/edit",
+  "url": "/department/payment/apply/"
+ },
+ {
+  "fig": "6.10",
+  "title": "Advance Payment Review and Receipt",
+  "role": "**Role:** Department | **Menu path:** Advance Payment List > View | **URL:** /department/payment/{paymentId}/view and /department/payment/{paymentId}/receipt",
+  "url": "/department/payment/"
+ },
+ {
+  "fig": "6.11",
+  "title": "Tax Invoice",
+  "role": "**Role:** Department (also HR, Admin, Auditor) | **Menu path:** Opened from the payment and application screens | **URL:** /invoice/tax-invoices/application/{applicationId}",
+  "url": "/invoice/tax-invoices/application/"
+ },
+ {
+  "fig": "6.12",
+  "title": "Candidate Shortlisting \u2013 Projects",
+  "role": "**Role:** Department | **Menu path:** Candidate Shortlisting | **URL:** /department/candidate-shortlisting/projects",
+  "url": "/department/candidate-shortlisting/projects"
+ },
+ {
+  "fig": "6.13",
+  "title": "Candidate List and Shortlisting",
+  "role": "**Role:** Department | **Menu path:** Candidate Shortlisting > project | **URL:** /department/candidate-shortlisting/projects/{id}/candidates",
+  "url": "/department/candidate-shortlisting/projects/"
+ },
+ {
+  "fig": "6.14",
+  "title": "Interview Review and Final Decision",
+  "role": "**Role:** Department | **Menu path:** Candidate list > Open Interview Workflow | **URL:** /department/candidate-shortlisting/projects/{id}/candidates/{interviewId}/interview-review",
+  "url": "/department/candidate-shortlisting/projects/"
+ },
+ {
+  "fig": "6.15",
+  "title": "Available For Interview Schedule",
+  "role": "**Role:** Department | **Menu path:** Candidate Shortlisting > Available For Interview tile | **URL:** /department/candidate-shortlisting/interview-schedule-candidates",
+  "url": "/department/candidate-shortlisting/interview-schedule-candidates"
+ },
+ {
+  "fig": "6.16",
+  "title": "Selected Candidates",
+  "role": "**Role:** Department | **Menu path:** Candidate Shortlisting > Selected Candidates tile | **URL:** /department/candidate-shortlisting/selected-candidates",
+  "url": "/department/candidate-shortlisting/selected-candidates"
+ },
+ {
+  "fig": "6.17",
+  "title": "Department Onboarded Employees",
+  "role": "**Role:** Department | **Menu path:** Onboarded Employees | **URL:** /department/onboarded",
+  "url": "/department/onboarded"
+ },
+ {
+  "fig": "6.18",
+  "title": "Employee Relieving Report",
+  "role": "**Role:** Department (HOD) | **Menu path:** Reports > Relieving | **URL:** /department/reports/relieving",
+  "url": "/department/reports/relieving"
+ },
+ {
+  "fig": "7.1",
+  "title": "Department Audit Queue",
+  "role": "**Role:** Auditor | **Menu path:** Department Requests | **URL:** /auditor/department-requests",
+  "url": "/auditor/department-requests"
+ },
+ {
+  "fig": "7.2",
+  "title": "Sub-Department Audit Queue",
+  "role": "**Role:** Auditor | **Menu path:** Department Requests > department | **URL:** /auditor/department-requests/{departmentId}/subdepartments",
+  "url": "/auditor/department-requests/"
+ },
+ {
+  "fig": "7.3",
+  "title": "Queue Applications",
+  "role": "**Role:** Auditor | **Menu path:** Department Requests > department > sub-department | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications",
+  "url": "/auditor/department-requests/"
+ },
+ {
+  "fig": "7.4",
+  "title": "Application Audit (approve or send back)",
+  "role": "**Role:** Auditor | **Menu path:** Queue Applications > Audit Review | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}",
+  "url": "/auditor/department-requests/"
+ },
+ {
+  "fig": "7.5",
+  "title": "Department Advance Payment Review (list)",
+  "role": "**Role:** Auditor | **Menu path:** Department Payments | **URL:** /auditor/department/payment/list",
+  "url": "/auditor/department/payment/list"
+ },
+ {
+  "fig": "7.6",
+  "title": "Payment Review",
+  "role": "**Role:** Auditor | **Menu path:** Department Payments > Review | **URL:** /auditor/department/payment/{paymentId}",
+  "url": "/auditor/department/payment/"
+ },
+ {
+  "fig": "7.7",
+  "title": "Generated Department Tax Invoices",
+  "role": "**Role:** Auditor | **Menu path:** Department Tax Invoices | **URL:** /auditor/department-tax-invoices",
+  "url": "/auditor/department-tax-invoices"
+ },
+ {
+  "fig": "8.1",
+  "title": "IT Infrastructure and Asset Utilities",
+  "role": "**Role:** Infra | **Menu path:** Asset Utilities | **URL:** /infra/utilities/assets",
+  "url": "/infra/utilities/assets"
+ },
+ {
+  "fig": "8.2",
+  "title": "Asset Inventory",
+  "role": "**Role:** Infra | **Menu path:** Asset Utilities > Asset List | **URL:** /infra/utilities/assets/inventory",
+  "url": "/infra/utilities/assets/inventory"
+ },
+ {
+  "fig": "8.3",
+  "title": "Allocated Assets (allocate, replace, return)",
+  "role": "**Role:** Infra | **Menu path:** Asset Utilities > Allocated Assets | **URL:** /infra/utilities/assets/allocations",
+  "url": "/infra/utilities/assets/allocations"
+ },
+ {
+  "fig": "9.1",
+  "title": "Agency Dashboard",
+  "role": "**Role:** Agency | **Menu path:** Dashboard | **URL:** /agency/dashboard",
+  "url": "/agency/dashboard"
+ },
+ {
+  "fig": "9.2",
+  "title": "Agency Profile",
+  "role": "**Role:** Agency | **Menu path:** Manage Profile | **URL:** /agency/profile",
+  "url": "/agency/profile"
+ },
+ {
+  "fig": "9.3",
+  "title": "Recruitment Notifications (list)",
+  "role": "**Role:** Agency | **Menu path:** Notifications | **URL:** /agency/recruitment-notifications",
+  "url": "/agency/recruitment-notifications"
+ },
+ {
+  "fig": "9.4",
+  "title": "Recruitment Notification Detail \u2013 respond and submit candidates",
+  "role": "**Role:** Agency | **Menu path:** Notifications > open a notification | **URL:** /agency/recruitment-notifications/{id}",
+  "url": "/agency/recruitment-notifications/"
+ },
+ {
+  "fig": "9.5",
+  "title": "Shortlisted Candidates",
+  "role": "**Role:** Agency | **Menu path:** Shortlisted Candidates | **URL:** /agency/shortlisted-candidates",
+  "url": "/agency/shortlisted-candidates"
+ },
+ {
+  "fig": "9.6",
+  "title": "Selected Candidates",
+  "role": "**Role:** Agency | **Menu path:** Selected Candidates | **URL:** /agency/selected-candidates",
+  "url": "/agency/selected-candidates"
+ },
+ {
+  "fig": "9.7",
+  "title": "Pre-Onboarding Form",
+  "role": "**Role:** Agency | **Menu path:** Selected Candidates > Pre-Onboarding | **URL:** /agency/onboarding/pre/{candidate id}",
+  "url": "/agency/onboarding/pre/"
+ },
+ {
+  "fig": "9.8",
+  "title": "Track Onboarding",
+  "role": "**Role:** Agency | **Menu path:** Track Onboarding | **URL:** /agency/onboarding",
+  "url": "/agency/onboarding"
+ },
+ {
+  "fig": "9.9",
+  "title": "Internal Assessments",
+  "role": "**Role:** Agency | **Menu path:** Internal Assessments | **URL:** /agency/internal-assessments",
+  "url": "/agency/internal-assessments"
+ },
+ {
+  "fig": "9.10",
+  "title": "Employee Attendance Report",
+  "role": "**Role:** Agency | **Menu path:** Attendance Report | **URL:** /agency/attendance-report",
+  "url": "/agency/attendance-report"
+ },
+ {
+  "fig": "9.11",
+  "title": "Monthly Bill (Invoice) \u2013 list",
+  "role": "**Role:** Agency (view only) | **Menu path:** Monthly Bills | **URL:** /agency/monthly-bills",
+  "url": "/agency/monthly-bills"
+ },
+ {
+  "fig": "9.12",
+  "title": "Monthly Bill \u2013 detail and download",
+  "role": "**Role:** Agency | **Menu path:** Monthly Bills > open a bill | **URL:** /agency/monthly-bills/{bill id}",
+  "url": "/agency/monthly-bills/"
+ },
+ {
+  "fig": "9.13",
+  "title": "Employee Relieving Report",
+  "role": "**Role:** Agency | **Menu path:** Reports > Relieving Report | **URL:** /agency/reports/relieving",
+  "url": "/agency/reports/relieving"
+ },
+ {
+  "fig": "9.14",
+  "title": "Agency Master (used by Admin and HR)",
+  "role": "**Role:** Admin / HR (not Agency) | **Menu path:** Master > Agency Master Entry | **URL:** /master/agencies",
+  "url": "/master/agencies"
+ },
+ {
+  "fig": "10.1",
+  "title": "HR Dashboard",
+  "role": "**Role:** HR | **Menu path:** HR > Dashboard | **URL:** /hr/dashboard",
+  "url": "/hr/dashboard"
+ },
+ {
+  "fig": "10.2",
+  "title": "Department Requests (review of manpower requests)",
+  "role": "**Role:** HR | **Menu path:** HR > Department Requests | **URL:** /hr/department-requests (all requests: /hr/department-requests/applications)",
+  "url": "/hr/department-requests"
+ },
+ {
+  "fig": "10.3",
+  "title": "Agency Rank Mapping and Rank Release",
+  "role": "**Role:** HR | **Menu path:** HR > Department Requests > Agency Rank Mapping / Rank Release | **URL:** /hr/department-requests/global-agency-rank-mapping, /agency-rank-mapping, /rank-release-overview, /rank-release-rules",
+  "url": "/hr/department-requests/global-agency-rank-mapping"
+ },
+ {
+  "fig": "10.4",
+  "title": "Advance Payment Authorization",
+  "role": "**Role:** HR | **Menu path:** HR > Department Requests > Advance Payment Authorization | **URL:** /hr/department-requests/advance-payment/authorization",
+  "url": "/hr/department-requests/advance-payment/authorization"
+ },
+ {
+  "fig": "10.5",
+  "title": "Department Payment Review",
+  "role": "**Role:** HR (and Auditor) | **Menu path:** HR > Department Payments | **URL:** /hr/department/payment/list",
+  "url": "/hr/department/payment/list"
+ },
+ {
+  "fig": "10.6",
+  "title": "Internal Vacancy Openings",
+  "role": "**Role:** HR | **Menu path:** HR > Internal Vacancies | **URL:** /hr/internal-vacancies",
+  "url": "/hr/internal-vacancies"
+ },
+ {
+  "fig": "10.7",
+  "title": "Internal Vacancy Candidates",
+  "role": "**Role:** HR | **Menu path:** HR > Internal Vacancies > All Candidate Details | **URL:** /hr/internal-vacancies/candidates",
+  "url": "/hr/internal-vacancies/candidates"
+ },
+ {
+  "fig": "10.8",
+  "title": "Internal Vacancy Round L2",
+  "role": "**Role:** HR | **Menu path:** HR > Internal Vacancies > Round L2 | **URL:** /hr/internal-vacancies/level-two",
+  "url": "/hr/internal-vacancies/level-two"
+ },
+ {
+  "fig": "10.9",
+  "title": "External Interviews",
+  "role": "**Role:** HR | **Menu path:** HR > External Interviews | **URL:** /hr/external-interviews",
+  "url": "/hr/external-interviews"
+ },
+ {
+  "fig": "10.10",
+  "title": "Panel Interviews (when HR is a panel member)",
+  "role": "**Role:** HR and other panel roles | **Menu path:** Panel > External Interviews | **URL:** /panel/external-interviews",
+  "url": "/panel/external-interviews"
+ },
+ {
+  "fig": "10.11",
+  "title": "Work Orders",
+  "role": "**Role:** HR | **Menu path:** HR > Work Orders | **URL:** /hr/work-orders",
+  "url": "/hr/work-orders"
+ },
+ {
+  "fig": "10.12",
+  "title": "Pending HR Onboarding",
+  "role": "**Role:** HR | **Menu path:** HR > Onboarding | **URL:** /hr/onboarding",
+  "url": "/hr/onboarding"
+ },
+ {
+  "fig": "10.13",
+  "title": "Employees (list, details, export, import)",
+  "role": "**Role:** HR | **Menu path:** HR > Employees | **URL:** /hr/employees, /hr/employees/resigned, /hr/employees/import",
+  "url": "/hr/employees"
+ },
+ {
+  "fig": "10.14",
+  "title": "Employee Mapping (Project, Cell, Location)",
+  "role": "**Role:** HR | **Menu path:** HR > Employee Project Mapping / Cell Mapping / Location Mapping | **URL:** /hr/employee-project-mappings, /hr/employee-cell-mappings, /hr/employee-location-mappings",
+  "url": "/hr/employee-project-mappings"
+ },
+ {
+  "fig": "10.15",
+  "title": "Reporting Authority Mapping and Employee Hierarchy",
+  "role": "**Role:** HR (Hierarchy view also COO/CTO/CFO) | **Menu path:** HR > Reporting Manager; HR > Employee Hierarchy | **URL:** /hr/reportingManagers, /hr/employee-hierarchy",
+  "url": "/hr/reportingManagers"
+ },
+ {
+  "fig": "10.16",
+  "title": "Employee Type Conversion",
+  "role": "**Role:** HR | **Menu path:** HR > Employee Type Conversion | **URL:** /hr/employee-type-conversion",
+  "url": "/hr/employee-type-conversion"
+ },
+ {
+  "fig": "10.17",
+  "title": "Additional Charge",
+  "role": "**Role:** HR | **Menu path:** HR > Additional Charge | **URL:** /hr/additional-charge",
+  "url": "/hr/additional-charge"
+ },
+ {
+  "fig": "10.18",
+  "title": "Attendance reports and Holiday Calendar",
+  "role": "**Role:** HR (Holiday Calendar: HR and Admin) | **Menu path:** HR > Attendance Report, Internal Attendance Report, Holiday Calendar | **URL:** /hr/attendanceReport, /hr/internal-attendance-report, /common/holidays",
+  "url": "/hr/attendanceReport"
+ },
+ {
+  "fig": "10.19",
+  "title": "Agency Monthly Bills",
+  "role": "**Role:** HR (also Admin, Auditor, Department can open /invoice pages) | **Menu path:** HR > Agency Monthly Bills | **URL:** /hr/agency-monthly-bills",
+  "url": "/hr/agency-monthly-bills"
+ },
+ {
+  "fig": "10.20",
+  "title": "Department Tax Invoices",
+  "role": "**Role:** HR | **Menu path:** HR > Department Tax Invoices | **URL:** /hr/department-tax-invoices",
+  "url": "/hr/department-tax-invoices"
+ },
+ {
+  "fig": "10.21",
+  "title": "PIP Report",
+  "role": "**Role:** HR | **Menu path:** HR > PIP | **URL:** /hr/pip",
+  "url": "/hr/pip"
+ },
+ {
+  "fig": "10.22",
+  "title": "Employee Relieving and Exit",
+  "role": "**Role:** HR | **Menu path:** HR > Employee Relieving; Employees > employee > exit | **URL:** /hr/relieving, /hr/employees/{id}/exit",
+  "url": "/hr/relieving"
+ },
+ {
+  "fig": "11.1",
+  "title": "Employee Dashboard",
+  "role": "**Role:** Employee | **Menu path:** Employee > Employee Dashboard | **URL:** /employee/dashboard",
+  "url": "/employee/dashboard"
+ },
+ {
+  "fig": "11.2",
+  "title": "Update Profile",
+  "role": "**Role:** Employee | **Menu path:** Employee > Dashboard > Update profile | **URL:** /employee/profile/update",
+  "url": "/employee/profile/update"
+ },
+ {
+  "fig": "11.3",
+  "title": "My Attendance Register",
+  "role": "**Role:** Employee | **Menu path:** Employee Corner > View Attendance Register | **URL:** /employee/intAttendance",
+  "url": "/employee/intAttendance"
+ },
+ {
+  "fig": "11.4",
+  "title": "Attendance Calendar",
+  "role": "**Role:** Employee | **Menu path:** Employee Corner > Attendance Calendar | **URL:** /employee/attendance-calendar",
+  "url": "/employee/attendance-calendar"
+ },
+ {
+  "fig": "11.5",
+  "title": "Mobile Attendance (check-in, check-out, history)",
+  "role": "**Role:** Employee | **Menu path:** MahaIT mobile app (not a web menu) | **URL:** /api/mobile/attendance (used by the app)",
+  "url": "/api/mobile/attendance"
+ },
+ {
+  "fig": "11.6",
+  "title": "Apply for Leave",
+  "role": "**Role:** Employee | **Menu path:** Employee Corner > Apply Leave | **URL:** /employee/applyLeave",
+  "url": "/employee/applyLeave"
+ },
+ {
+  "fig": "11.7",
+  "title": "My Leave Applications (leave register)",
+  "role": "**Role:** Employee | **Menu path:** Employee Corner > View Leave | **URL:** /employee/viewLeave",
+  "url": "/employee/viewLeave"
+ },
+ {
+  "fig": "11.8",
+  "title": "Apply for Tour",
+  "role": "**Role:** Employee | **Menu path:** Employee Corner > Apply Tour | **URL:** /employee/applyTour",
+  "url": "/employee/applyTour"
+ },
+ {
+  "fig": "11.9",
+  "title": "My Tour History",
+  "role": "**Role:** Employee | **Menu path:** Employee Corner > Tour History | **URL:** /employee/viewTour",
+  "url": "/employee/viewTour"
+ },
+ {
+  "fig": "11.10",
+  "title": "My Tasks (Task Tracker)",
+  "role": "**Role:** Employee | **Menu path:** Employee > My Tasks | **URL:** /employee/tasks",
+  "url": "/employee/tasks"
+ },
+ {
+  "fig": "11.11",
+  "title": "Birthday Wishes",
+  "role": "**Role:** Employee | **Menu path:** Employee Dashboard > Today's celebrations | **URL:** /employee/birthday-wishes",
+  "url": "/employee/birthday-wishes"
+ },
+ {
+  "fig": "11.12",
+  "title": "Resignation",
+  "role": "**Role:** Employee | **Menu path:** Employee > Resignation | **URL:** /employee/resignation",
+  "url": "/employee/resignation"
+ },
+ {
+  "fig": "11.13",
+  "title": "My Payslips",
+  "role": "**Role:** Employee | **Menu path:** Payroll > My Payslips | **URL:** /payroll/my-payslips",
+  "url": "/payroll/my-payslips"
+ },
+ {
+  "fig": "11.14",
+  "title": "My Team Hierarchy",
+  "role": "**Role:** Employee | **Menu path:** Employee Dashboard > View my team and subordinates | **URL:** /employee/employee-hierarchy",
+  "url": "/employee/employee-hierarchy"
+ },
+ {
+  "fig": "12.1",
+  "title": "Manager Dashboard",
+  "role": "**Role:** PM (Role Dashboard); STM and HOD (Team Dashboard) | **Menu path:** Dashboard | **URL:** /pm/dashboard, /hod2/dashboard, /hod1/dashboard, /stm/dashboard",
+  "url": "/pm/dashboard"
+ },
+ {
+  "fig": "12.2",
+  "title": "Leave and Tour Approvals",
+  "role": "**Role:** PM, STM, HOD (any manager with a mapped team) | **Menu path:** Attendance > Leave Approvals | **URL:** /hod1/leaveApprovals",
+  "url": "/hod1/leaveApprovals"
+ },
+ {
+  "fig": "12.3",
+  "title": "Manual Attendance Approvals",
+  "role": "**Role:** PM, STM, HOD | **Menu path:** Attendance > Manual Approvals | **URL:** /hod1/manual-attendance",
+  "url": "/hod1/manual-attendance"
+ },
+ {
+  "fig": "12.4",
+  "title": "Team Attendance",
+  "role": "**Role:** PM, STM, HOD (and COO, CTO, CFO, MD with a mapped team) | **Menu path:** Attendance > Team Attendance | **URL:** /reporting-manager/attendance (also /hod1/team-attendance)",
+  "url": "/reporting-manager/attendance"
+ },
+ {
+  "fig": "12.5",
+  "title": "Team Hierarchy",
+  "role": "**Role:** HOD, STM (and any manager) | **Menu path:** Dashboard > Team Hierarchy card | **URL:** /hod1/api/employee-hierarchy, /employee/employee-hierarchy",
+  "url": "/hod1/api/employee-hierarchy"
+ },
+ {
+  "fig": "12.6",
+  "title": "Task Approvals",
+  "role": "**Role:** PM, STM, HOD, and any manager with reportees | **Menu path:** Tasks > Task Approvals | **URL:** /manager/tasks/approvals",
+  "url": "/manager/tasks/approvals"
+ },
+ {
+  "fig": "12.7",
+  "title": "Performance Reviews and PIP",
+  "role": "**Role:** HOD (also COO, CTO, CFO, MD) | **Menu path:** Performance > Team Performance Reviews | **URL:** /reporting-manager/pip",
+  "url": "/reporting-manager/pip"
+ },
+ {
+  "fig": "12.8",
+  "title": "Manage Resources",
+  "role": "**Role:** PM, STM, HOD, COO, CTO, CFO, MD (and Employee with menu mapping) | **Menu path:** Manage Resources | **URL:** /reporting-manager/resources",
+  "url": "/reporting-manager/resources"
+ },
+ {
+  "fig": "12.9",
+  "title": "Internal Vacancy Opening (Resource Requirements)",
+  "role": "**Role:** HOD | **Menu path:** Recruitment > Internal Resource Requirements | **URL:** /hod1/internal-vacancies",
+  "url": "/hod1/internal-vacancies"
+ },
+ {
+  "fig": "12.10",
+  "title": "Candidate Applications for a Request",
+  "role": "**Role:** HOD | **Menu path:** Internal Resource Requirements > View Applications | **URL:** /hod1/internal-vacancies/request/{id}/applications",
+  "url": "/hod1/internal-vacancies/request/"
+ },
+ {
+  "fig": "12.11",
+  "title": "Interview Authority: Shortlisting and Feedback",
+  "role": "**Role:** HOD, PM, STM, Employee (when named as interview authority) | **Menu path:** Interview Shortlisting | **URL:** /interview-authority/internal-vacancies",
+  "url": "/interview-authority/internal-vacancies"
+ },
+ {
+  "fig": "12.12",
+  "title": "Internal Vacancy Level-Two (Round L2) Panel",
+  "role": "**Role:** COO, HOD, STM, PM, Employee, HR (when assigned by HR to the L2 panel) | **Menu path:** Panel > Round L2 Candidates | **URL:** /panel/internal-vacancies/level-two",
+  "url": "/panel/internal-vacancies/level-two"
+ },
+ {
+  "fig": "12.13",
+  "title": "External Panel Interviews",
+  "role": "**Role:** COO, HOD, STM, PM, Employee, HR (when assigned as panel member) | **Menu path:** Panel > External Panel Interviews | **URL:** /panel/external-interviews",
+  "url": "/panel/external-interviews"
+ },
+ {
+  "fig": "13.1",
+  "title": "Executive Dashboard",
+  "role": "**Role:** COO, CTO, CFO | **Menu path:** Dashboard | **URL:** /coo/dashboard (also /cto/dashboard, /cfo/dashboard)",
+  "url": "/coo/dashboard"
+ },
+ {
+  "fig": "13.2",
+  "title": "Employee Hierarchy",
+  "role": "**Role:** COO, CTO, CFO | **Menu path:** Dashboard > View Employee Hierarchy | **URL:** /coo/employee-hierarchy",
+  "url": "/coo/employee-hierarchy"
+ },
+ {
+  "fig": "13.3",
+  "title": "Approvals, Attendance, PIP and Resources",
+  "role": "**Role:** COO, CTO, CFO | **Menu path:** As mapped by Admin | **URL:** /hod1/leaveApprovals, /hod1/manual-attendance, /reporting-manager/attendance, /manager/tasks/approvals, /reporting-manager/pip, /reporting-manager/resources",
+  "url": "/hod1/leaveApprovals"
+ },
+ {
+  "fig": "14.1",
+  "title": "MD Dashboard",
+  "role": "**Role:** MD | **Menu path:** Dashboard | **URL:** /md/dashboard",
+  "url": "/md/dashboard"
+ },
+ {
+  "fig": "14.2",
+  "title": "Organogram",
+  "role": "**Role:** MD | **Menu path:** Organogram | **URL:** /md/organogram",
+  "url": "/md/organogram"
+ },
+ {
+  "fig": "14.3",
+  "title": "Wing, Cell and Employee Report",
+  "role": "**Role:** MD | **Menu path:** Reports > Wing Cell Employee Report | **URL:** /md/reports/wing-cell-employees",
+  "url": "/md/reports/wing-cell-employees"
+ },
+ {
+  "fig": "14.4",
+  "title": "Manager Screens for the MD",
+  "role": "**Role:** MD | **Menu path:** As mapped by Admin | **URL:** /reporting-manager/attendance, /reporting-manager/pip, /reporting-manager/resources",
+  "url": "/reporting-manager/attendance"
+ }
+]

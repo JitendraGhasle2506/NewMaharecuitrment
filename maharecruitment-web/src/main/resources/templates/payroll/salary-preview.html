@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Salary preview</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Employee Payroll Setup', 'Salary preview', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Salary preview (full month)</h2>
+                <p class="mb-0 text-muted">Shows how the structure rules calculate for this employee, before attendance and loss of pay.</p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('salaries')}"></th:block>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                <p>
+                    <strong th:text="${employeeLabel}">Employee</strong> &middot;
+                    <span th:text="${salary.structure.name}">Structure</span> &middot;
+                    from <span th:text="${salary.effectiveFrom}">date</span>
+                </p>
+                <div class="table-responsive" th:if="${preview != null}">
+                    <table class="table table-bordered align-middle w-auto">
+                        <thead class="table-light"><tr><th>Component</th><th>Type</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                            <tr th:each="l : ${preview.lines()}">
+                                <td th:text="${l.name()}">Basic</td>
+                                <td th:text="${l.type()}">EARNING</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(l.amount(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr><th colspan="2">Total (CTC: earnings + employer contributions)</th><th class="text-end" th:text="${#numbers.formatDecimal(preview.ctc(), 1, 'COMMA', 2, 'POINT')}"></th></tr>
+                            <tr><th colspan="2">Gross earnings</th><th class="text-end" th:text="${#numbers.formatDecimal(preview.gross(), 1, 'COMMA', 2, 'POINT')}"></th></tr>
+                            <tr><th colspan="2">Deductions</th><th class="text-end" th:text="${#numbers.formatDecimal(preview.deductions(), 1, 'COMMA', 2, 'POINT')}"></th></tr>
+                            <tr class="table-success"><th colspan="2">Net payable</th><th class="text-end" th:text="${#numbers.formatDecimal(preview.net(), 1, 'COMMA', 2, 'POINT')}"></th></tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/payroll/masters/salaries}">Back</a>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

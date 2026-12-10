@@ -88,6 +88,19 @@ public class LeaveApplicationEntity {
     @Transient
     private String hodApproverName;
 
+    /** Who the pending application waits for (name, role label, login) and who comes after; filled for display only. */
+    @Transient
+    private String pendingWithName;
+
+    @Transient
+    private String pendingWithRole;
+
+    @Transient
+    private String pendingWithLogin;
+
+    @Transient
+    private String nextApproverName;
+
     @Transient
     private String decidedByName;
 

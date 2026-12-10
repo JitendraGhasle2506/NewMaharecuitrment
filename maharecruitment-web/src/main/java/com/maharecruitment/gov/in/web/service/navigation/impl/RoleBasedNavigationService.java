@@ -56,6 +56,7 @@ public class RoleBasedNavigationService implements NavigationService {
                                         "/hod1/approveTour", "/hod1/rejectTour"),
                         AccessRule.forRoles(Set.of("ROLE_ADMIN", "ROLE_HR"), "/admin/internal-approver-roles",
                                         "/admin/internal-approver-roles/**"),
+                        AccessRule.forAuthenticated("/payroll", "/payroll/**"),
                         AccessRule.forRoles(Set.of("ROLE_ADMIN"), "/admin", "/admin/**"),
                         AccessRule.forRoles(Set.of("ROLE_HR", "ROLE_AUDITOR"), "/hr/department/payment",
                                         "/hr/department/payment/**"),
@@ -86,8 +87,7 @@ public class RoleBasedNavigationService implements NavigationService {
                                         "/attendance", "/attendance/**",
                                         "/eservicebook", "/eservicebook/**",
                                         "/pension", "/pension/**",
-                                        "/hrms", "/hrms/**",
-                                        "/payroll", "/payroll/**"));
+                                        "/hrms", "/hrms/**"));
 
         @Override
         public String resolveHomeUrl(List<String> roles) {

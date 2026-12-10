@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="var-files-header"></th:block>
+<th:block th:fragment="var-sidebar-header(pageTitle, menuTitle, content)">
+    <div class="stub-shell" th:replace="${content}"></div>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Employee component grid</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .component-grid th, .component-grid td { white-space: nowrap; font-size: .85rem; vertical-align: middle; }
+        .component-grid thead th { position: sticky; top: 0; background: #f8f9fa; z-index: 1; }
+        /* Employee and Designation stay in view while the component columns scroll sideways */
+        .component-grid tr > :nth-child(1), .component-grid tr > :nth-child(2) { position: sticky; z-index: 2; background: #fff;
+            overflow: hidden; text-overflow: ellipsis; }
+        .component-grid tr > :nth-child(1) { left: 0; width: 18rem; min-width: 18rem; max-width: 18rem; }
+        .component-grid tr > :nth-child(2) { left: 18rem; width: 13rem; min-width: 13rem; max-width: 13rem;
+            box-shadow: 4px 0 6px -3px rgba(20, 40, 70, .25); }
+        .component-grid thead tr > :nth-child(1), .component-grid thead tr > :nth-child(2) { z-index: 4; background: #f8f9fa; }
+        .component-grid input.amount { width: 8.5rem; text-align: right; }
+        .pick-box { max-height: 11rem; overflow: auto; }
+        .grid-scroll { max-height: 65vh; }
+        .component-grid td.blocked { background: #f1f1f1; color: #888; font-style: italic; }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Employee Payroll Setup', 'Employee component grid', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Employee component grid</h2>
+                <p class="mb-0 text-muted">Choose components and the period, then enter an amount for each employee. Only the employees you fill in get the component.</p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('employee-components-grid')}"></th:block>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <!-- step 1: components and period -->
+                <form autocomplete="off" method="get" th:action="@{/payroll/masters/employee-components/grid}" class="border rounded p-3 mb-4 bg-light">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Components <span class="text-danger">*</span></label>
+                            <div class="border rounded bg-white p-2 pick-box" >
+                                <div class="form-check border-bottom pb-1 mb-1">
+                                    <input class="form-check-input" type="checkbox" id="selectAllComponents">
+                                    <label class="form-check-label fw-bold" for="selectAllComponents">Select all components</label>
+                                </div>
+                                <div class="form-check" th:each="c : ${allComponents}">
+                                    <input class="form-check-input" type="checkbox" name="componentIds" th:id="${'c_' + c.id}" th:value="${c.id}"
+                                           th:checked="${selectedIds.contains(c.id)}">
+                                    <label class="form-check-label" th:for="${'c_' + c.id}">
+                                        <span th:text="${c.code + ' - ' + c.name}">CODE - Name</span>
+                                        <span class="badge text-bg-light border" th:text="${c.type}">EARNING</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="effectiveFrom">Effective from <span class="text-danger">*</span></label>
+                            <input class="form-control" type="date" id="effectiveFrom" name="effectiveFrom" th:value="${effectiveFrom}" required>
+                            <div class="form-text">Applies to every month that touches the period.</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="effectiveTo">Effective to</label>
+                            <input class="form-control" type="date" id="effectiveTo" name="effectiveTo" th:value="${effectiveTo}">
+                            <div class="form-text">Leave empty if it continues.</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-3" type="submit">Load grid</button>
+                </form>
+
+                <!-- step 2: amounts per employee -->
+                <form autocomplete="off" method="post" th:if="${!selected.isEmpty()}" th:action="@{/payroll/masters/employee-components/grid/save}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="effectiveFrom" th:value="${effectiveFrom}">
+                    <input type="hidden" name="effectiveTo" th:value="${effectiveTo}">
+                    <input type="hidden" name="componentIds" th:each="c : ${selected}" th:value="${c.id}">
+
+                    <div class="row g-2 align-items-end mb-2">
+                        <div class="col-md-4">
+                            <label class="form-label" for="employeeSearch">Find employee</label>
+                            <input class="form-control form-control-sm" type="search" id="employeeSearch" placeholder="Code or name">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label" for="remarks">Remarks (for every row saved)</label>
+                            <input class="form-control form-control-sm" type="text" id="remarks" name="remarks" maxlength="300">
+                        </div>
+                        <div class="col-md-3 text-end">
+                            <button class="btn btn-success" type="submit">Save all amounts</button>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-2">A blank cell removes that component from the employee for this period. Grey cells are already part of the employee's salary structure; use Overrides on Employee Salary for those.</p>
+
+                    <details class="border rounded bg-light p-3 mb-3" id="pasteBox">
+                        <summary class="fw-bold">Fill the grid from an Excel sheet (paste)</summary>
+                        <p class="small text-muted mt-2 mb-2">Copy the table from Excel with its heading row, for example Name of Employee, Designation, Basic, DA, HRA ...,
+                            and paste it here. Employees are matched by name and columns by their heading; headings that match no component
+                            (Total, Net Payable, ...) are ignored. Brackets such as (6,000) are read as 6000 and "-" as empty.
+                            Nothing is saved until you press Save.</p>
+                        <textarea class="form-control form-control-sm mb-2" id="pasteData" rows="5" placeholder="Paste the Excel rows here"></textarea>
+                        <button class="btn btn-sm btn-outline-primary" type="button" id="pasteFill">Fill grid</button>
+                        <div class="small mt-2" id="pasteResult"></div>
+                    </details>
+
+                    <div class="table-responsive grid-scroll">
+                        <table class="table table-bordered table-sm component-grid" id="componentGrid">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Designation</th>
+                                    <th th:each="c : ${selected}">
+                                        <span th:text="${c.name}">Component</span>
+                                        <div class="small text-muted" th:text="${c.code + ' (' + c.type + ')'}"></div>
+                                        <div class="form-check small fw-normal">
+                                            <input class="form-check-input" type="checkbox" th:id="${'p_' + c.id}" th:name="${'prorate_' + c.id}"
+                                                   value="true" th:checked="${prorate.get(c.id) == null or prorate.get(c.id)}">
+                                            <label class="form-check-label" th:for="${'p_' + c.id}">Prorate for LOP</label>
+                                        </div>
+                                        <div class="input-group input-group-sm mt-1">
+                                            <input class="form-control fill-amount" type="number" min="0" step="any" placeholder="Amount for all"
+                                                   th:attr="data-component=${c.id},aria-label=${'Amount for all employees, ' + c.name}">
+                                            <button class="btn btn-outline-secondary fill-btn" type="button" th:attr="data-component=${c.id}">Fill all</button>
+                                            <button class="btn btn-outline-secondary clear-btn" type="button" th:attr="data-component=${c.id}">Clear</button>
+                                        </div>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${rows}" th:attr="data-search=${#strings.toLowerCase(r.label)}">
+                                    <td><span th:text="${r.label}">MH001 - Name</span>
+                                        <span class="badge text-bg-secondary" th:if="${r.status != 'ACTIVE'}" th:text="${r.status}"></span></td>
+                                    <td th:text="${r.designation}">designation</td>
+                                    <td th:each="cell : ${r.cells}" th:class="${cell.blocked} ? 'blocked'">
+                                        <input th:if="${!cell.blocked}" class="form-control form-control-sm amount" type="number" min="0" step="any"
+                                               th:name="${'amt_' + r.employeeId + '_' + cell.componentId}" th:value="${cell.value}"
+                                               th:attr="data-code=${cell.code},data-employee=${r.employeeId}">
+                                        <label class="form-check small mb-0 mt-1 pf-min-label" th:if="${!cell.blocked and cell.code == 'PF_ER'}"
+                                               title="Ticked: PF is 3000">
+                                            <input class="form-check-input pf-min" type="checkbox" data-floor="3000" th:attr="data-employee=${r.employeeId}"> PF min 3000
+                                        </label>
+                                        <label class="form-check small mb-0 mt-1 pf-min-label" th:if="${!cell.blocked and cell.code == 'PF_ER'}"
+                                               title="Ticked: PF is 2850. Untick both to follow the salary rules">
+                                            <input class="form-check-input pf-min" type="checkbox" data-floor="2850" th:attr="data-employee=${r.employeeId}"> PF min 2850
+                                        </label>
+                                        <span th:if="${cell.blocked}">in structure</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var allComponents = document.getElementById('selectAllComponents');
+                if (allComponents) {
+                    var boxes = document.querySelectorAll('input[name="componentIds"][id^="c_"]');
+                    allComponents.addEventListener('change', function () {
+                        boxes.forEach(function (b) { b.checked = allComponents.checked; });
+                    });
+                }
+                // fill (or clear) one component column for every employee currently shown
+                function fillColumn(componentId, value) {
+                    document.querySelectorAll('#componentGrid tbody tr').forEach(function (row) {
+                        if (row.style.display === 'none') { return; }
+                        row.querySelectorAll('input.amount').forEach(function (input) {
+                            if (input.name.slice(-('_' + componentId).length) === '_' + componentId) { input.value = value; }
+                        });
+                    });
+                }
+                document.querySelectorAll('.fill-btn').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        var id = button.getAttribute('data-component');
+                        var source = document.querySelector('.fill-amount[data-component="' + id + '"]');
+                        if (source && source.value !== '') { fillColumn(id, source.value); }
+                    });
+                });
+                document.querySelectorAll('.clear-btn').forEach(function (button) {
+                    button.addEventListener('click', function () { fillColumn(button.getAttribute('data-component'), ''); });
+                });
+                // typing an amount (Basic, say) works out DA, HRA, PF and the rest of that employee's row with the real rules;
+                // cells the user typed in are left alone and every cell stays editable
+                (function () {
+                    var grid = document.getElementById('componentGrid');
+                    if (!grid) { return; }
+                    var form = grid.closest('form');
+                    var token = form ? form.querySelector('input[name="_csrf"]') : null;
+                    var from = form ? form.querySelector('input[name="effectiveFrom"]') : null;
+                    var url = form ? form.getAttribute('action').replace(/\/save$/, '/preview') : null;
+                    var timers = {};
+                    function refresh(row, employeeId) {
+                        var cells = Array.prototype.slice.call(row.querySelectorAll('input.amount[data-code]'));
+                        var body = new URLSearchParams();
+                        body.append('employeeId', employeeId);
+                        if (from) { body.append('effectiveFrom', from.value); }
+                        if (token) { body.append('_csrf', token.value); }
+                        cells.forEach(function (cell) {
+                            if (cell.getAttribute('data-edited') === '1' && cell.value !== '') {
+                                body.append('ov_' + cell.getAttribute('data-code'), cell.value);
+                            }
+                        });
+                        fetch(url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                            .then(function (response) { return response.ok ? response.json() : {}; })
+                            .then(function (amounts) {
+                                cells.forEach(function (cell) {
+                                    var code = cell.getAttribute('data-code');
+                                    var value = amounts[code];
+                                    if (value === undefined || cell.getAttribute('data-edited') === '1') { return; }
+                                    cell.value = value;
+                                });
+                            })
+                            .catch(function () { /* the grid keeps the figures it has */ });
+                    }
+                    grid.addEventListener('input', function (event) {
+                        var cell = event.target;
+                        if (!cell.matches || !cell.matches('input.amount[data-code]')) { return; }
+                        cell.setAttribute('data-edited', '1');
+                        var employeeId = cell.getAttribute('data-employee');
+                        var row = cell.closest('tr');
+                        if (cell.getAttribute('data-code') === 'PF_ER') {
+                            row.querySelectorAll('input.pf-min').forEach(function (b) { b.checked = cell.value === b.getAttribute('data-floor'); });
+                        }
+                        if (timers[employeeId]) { window.clearTimeout(timers[employeeId]); }
+                        timers[employeeId] = window.setTimeout(function () { refresh(row, employeeId); }, 300);
+                    });
+                    // PF min 3000 / 2850: ticked sets the employee's PF_ER to that amount (the boxes exclude each other);
+                    // unticking both hands PF back to the salary rules
+                    grid.querySelectorAll('input.pf-min').forEach(function (check) {
+                        var row = check.closest('tr');
+                        var pf = row.querySelector('input.amount[data-code="PF_ER"]');
+                        if (pf && pf.value === check.getAttribute('data-floor')) { check.checked = true; }
+                        check.addEventListener('change', function () {
+                            if (!pf) { return; }
+                            if (check.checked) {
+                                row.querySelectorAll('input.pf-min').forEach(function (o) { if (o !== check) { o.checked = false; } });
+                                pf.value = check.getAttribute('data-floor');
+                                pf.setAttribute('data-edited', '1');
+                            } else {
+                                pf.removeAttribute('data-edited');
+                            }
+                            refresh(row, check.getAttribute('data-employee'));
+                        });
+                    });
+                })();
+                // Paste from Excel: match the pasted headings to the component columns and the pasted names to the
+                // employee rows, then fill the cells. Cells filled this way count as typed, so the rules do not overwrite them.
+                (function () {
+                    var button = document.getElementById('pasteFill');
+                    var area = document.getElementById('pasteData');
+                    var result = document.getElementById('pasteResult');
+                    var grid = document.getElementById('componentGrid');
+                    if (!button || !area || !grid) { return; }
+                    // filler words, and the extras the grid itself prints in a heading (type and the LOP tick) when its table is copied
+                    var STOP = { as: 1, per: 1, of: 1, the: 1, and: 1, a: 1, applicable: 1, prorate: 1, for: 1, lop: 1,
+                                 earning: 1, deduction: 1 };
+                    function words(text) {
+                        var out = {};
+                        (text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(function (w) {
+                            if (w && !STOP[w]) { out[w] = 1; }
+                        });
+                        return out;
+                    }
+                    function overlap(a, b) {
+                        var shared = 0, total = 0, k;
+                        for (k in a) { total++; if (b[k]) { shared++; } }
+                        for (k in b) { if (!a[k]) { total++; } }
+                        return total === 0 ? 0 : shared / total;
+                    }
+                    // tab separated text with Excel's quoting (a quoted cell may contain tabs and line breaks)
+                    function parse(text) {
+                        var rows = [], row = [], cell = '', quoted = false, i, c;
+                        for (i = 0; i < text.length; i++) {
+                            c = text.charAt(i);
+                            if (quoted) {
+                                if (c === '"') {
+                                    if (text.charAt(i + 1) === '"') { cell += '"'; i++; } else { quoted = false; }
+                                } else { cell += c; }
+                            } else if (c === '"' && cell === '') { quoted = true; }
+                            else if (c === '\t') { row.push(cell); cell = ''; }
+                            else if (c === '\n' || c === '\r') {
+                                if (c === '\r' && text.charAt(i + 1) === '\n') { i++; }
+                                row.push(cell); rows.push(row); row = []; cell = '';
+                            } else { cell += c; }
+                        }
+                        if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+                        return rows;
+                    }
+                    function number(raw) {
+                        var t = (raw || '').replace(/[\s,\u20B9]/g, '');
+                        if (t === '' || t === '-' || t === '\u2013') { return null; }
+                        t = t.replace(/^\((.*)\)$/, '$1').replace(/^-/, '');
+                        return /^\d+(\.\d+)?$/.test(t) ? t : null;
+                    }
+                    function personName(label) {
+                        var at = label.indexOf(' - ');
+                        return (at >= 0 ? label.slice(at + 3) : label).toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+                    }
+                    function sameName(a, b) {
+                        if (a === b) { return true; }
+                        var x = a.split(' '), y = b.split(' ');
+                        var small = x.length <= y.length ? x : y, big = x.length <= y.length ? y : x;
+                        return small.length >= 2 && small.every(function (w) { return big.indexOf(w) >= 0; });
+                    }
+                    button.addEventListener('click', function () {
+                        var rows = parse(area.value).filter(function (r) { return r.length > 1; });
+                        if (rows.length < 2) { result.textContent = 'Paste the heading row and at least one employee row.'; return; }
+                        // grid columns: every header cell after Employee and Designation
+                        var headers = Array.prototype.slice.call(grid.querySelectorAll('thead th')).slice(2);
+                        var columns = headers.map(function (th, index) {
+                            var name = th.querySelector('span') ? th.querySelector('span').textContent : '';
+                            var codeBox = th.querySelector('.text-muted');
+                            var code = codeBox ? codeBox.textContent.split(' ')[0].toLowerCase() : '';
+                            return { index: index + 2, name: name, code: code, words: words(name) };
+                        });
+                        // the heading row is the first pasted row that matches at least one component
+                        var headRow = -1, scores = [];
+                        rows.slice(0, 5).some(function (r, ri) {
+                            var found = [];
+                            r.forEach(function (text, ci) {
+                                var w = words(text), flat = ' ' + (text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+                                columns.forEach(function (col, k) {
+                                    var score = overlap(w, col.words);
+                                    // the component code (BASIC, PF_ER, PT ...) printed in a copied grid heading is a sure match
+                                    if (col.code && flat.indexOf(' ' + col.code.replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0) { score += .6; }
+                                    if (score >= .3) { found.push({ sheet: ci, column: k, score: score }); }
+                                });
+                            });
+                            if (found.length) { headRow = ri; scores = found; return true; }
+                            return false;
+                        });
+                        if (headRow < 0) { result.textContent = 'No pasted heading matches a component column. Include the heading row.'; return; }
+                        scores.sort(function (a, b) { return b.score - a.score; });
+                        var usedSheet = {}, usedColumn = {}, mapping = [];
+                        scores.forEach(function (m) {
+                            if (m.sheet < 2 || usedSheet[m.sheet] || usedColumn[m.column]) { return; }
+                            usedSheet[m.sheet] = true; usedColumn[m.column] = true; mapping.push(m);
+                        });
+                        var tableRows = Array.prototype.slice.call(grid.querySelectorAll('tbody tr')).map(function (tr) {
+                            return { tr: tr, name: personName(tr.cells[0].textContent.replace(/\s+/g, ' ').trim()) };
+                        });
+                        var filled = 0, matched = {}, missing = [];
+                        rows.slice(headRow + 1).forEach(function (r) {
+                            var name = (r[0] || '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+                            if (!name) { return; }
+                            var target = tableRows.filter(function (t) { return sameName(name, t.name); })[0];
+                            if (!target) { missing.push(r[0].trim()); return; }
+                            var last = null;
+                            mapping.forEach(function (m) {
+                                var input = target.tr.cells[columns[m.column].index].querySelector('input.amount');
+                                var value = number(r[m.sheet]);
+                                if (!input || value === null) { return; }
+                                input.value = value;
+                                input.setAttribute('data-edited', '1');
+                                last = input; filled++;
+                            });
+                            if (last) {
+                                matched[target.name] = true;
+                                var pf = target.tr.querySelector('input.amount[data-code="PF_ER"]');
+                                target.tr.querySelectorAll('input.pf-min').forEach(function (b) { b.checked = !!pf && pf.value === b.getAttribute('data-floor'); });
+                                last.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
+                        });
+                        var ignored = (rows[headRow] || []).filter(function (text, ci) { return ci >= 2 && text && !usedSheet[ci]; })
+                            .map(function (text) { return text.replace(/\s+/g, ' ').trim(); });
+                        result.innerHTML = '';
+                        function line(text) { var d = document.createElement('div'); d.textContent = text; result.appendChild(d); }
+                        line('Filled ' + filled + ' cell(s) for ' + Object.keys(matched).length + ' employee(s). Press Save to keep them.');
+                        line('Columns used: ' + mapping.map(function (m) {
+                            return rows[headRow][m.sheet].replace(/\s+/g, ' ').trim() + ' \u2192 ' + columns[m.column].name;
+                        }).join('; '));
+                        if (ignored.length) { line('Ignored columns: ' + ignored.join('; ')); }
+                        if (missing.length) { line('No matching employee in the grid for: ' + missing.join('; ')); }
+                    });
+                })();
+                var box = document.getElementById('employeeSearch');
+                if (!box) { return; }
+                box.addEventListener('input', function () {
+                    var term = box.value.trim().toLowerCase();
+                    document.querySelectorAll('#componentGrid tbody tr').forEach(function (row) {
+                        row.style.display = !term || row.getAttribute('data-search').indexOf(term) >= 0 ? '' : 'none';
+                    });
+                });
+            })();
+        </script>
+    </section>
+</th:block>
+</body>
+</html>

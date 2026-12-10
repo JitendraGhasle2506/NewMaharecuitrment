@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Assign components to employee</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <th:block th:replace="~{payroll/_search :: head}"></th:block>
+    <style>
+        .assign-table th, .assign-table td { vertical-align: middle; font-size: .9rem; }
+        .assign-table input.amount { width: 9rem; text-align: right; }
+        .assign-table tr.in-structure td { background: #f4f4f4; color: #777; }
+        .assign-table tr.assigned td { background: #eaf6ec; }
+        .assign-table th.assign-col { width: 4rem; }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Employee Payroll Setup', 'Assign components', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Assign components to an employee</h2>
+                <p class="mb-0 text-muted">Pick an employee, tick the components that employee gets, and enter an amount for each. Only that employee's run and payslip are affected.</p>
+            </div>
+            <div class="card-body">
+                <th:block th:replace="~{payroll/_nav :: nav('employee-components-assign')}"></th:block>
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                <div th:if="${warningMessage}" class="alert alert-warning" th:text="${warningMessage}"></div>
+                <div th:if="${infoMessage}" class="alert alert-info" th:text="${infoMessage}"></div>
+
+                <!-- employee, loaded again whenever the dropdown changes -->
+                <form autocomplete="off" method="get" id="pickForm" th:action="@{/payroll/masters/employee-components/assign}"
+                      class="row g-3 align-items-end border rounded p-3 mb-4 bg-light">
+                    <div class="col-md-5">
+                        <label class="form-label" for="employeeId">MAHAIT employee <span class="text-danger">*</span></label>
+                        <select class="form-select" id="employeeId" name="employeeId" data-searchable required>
+                            <option value="">-- select employee --</option>
+                            <option th:each="e : ${employees}" th:value="${e.id}" th:text="${e.label}"
+                                    th:selected="${employeeId != null and e.id == employeeId}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="effectiveFrom">Effective from</label>
+                        <input class="form-control" type="date" id="effectiveFrom" name="effectiveFrom" th:value="${effectiveFrom}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="effectiveTo">Effective to (optional)</label>
+                        <input class="form-control" type="date" id="effectiveTo" name="effectiveTo" th:value="${effectiveTo}">
+                        <div class="form-text">Leave empty to carry the amount forward every month until you change it.</div>
+                    </div>
+                    <div class="col-md-1">
+                        <button class="btn btn-primary" type="submit">Load components</button>
+                    </div>
+                </form>
+
+                <form autocomplete="off" method="post" th:if="${!lines.isEmpty()}" th:action="@{/payroll/masters/employee-components/assign/save}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="employeeId" th:value="${employeeId}">
+                    <input type="hidden" name="effectiveFrom" th:value="${effectiveFrom}">
+                    <input type="hidden" name="effectiveTo" th:value="${effectiveTo}">
+                    <input type="hidden" name="componentIds" th:each="l : ${lines}" th:value="${l.componentId}">
+
+                    <h3 class="h5 mb-1" th:text="${employeeLabel}">Employee</h3>
+                    <p class="small text-muted">
+                        Ticked components are given to this employee for the period shown. A newly ticked component starts on
+                        <strong th:text="${effectiveFrom}"></strong>. An amount carries forward every month until you change it: a new amount applies from
+                        <strong th:text="${effectiveFrom}"></strong> onward and earlier months keep the old amount. Unticking removes the component from
+                        <strong th:text="${effectiveFrom}"></strong> onward.
+                        Grey rows come from the salary structure: they show the amount calculated for this employee and you can type a different amount, which is saved as an override on the employee's salary (clear the box to return to the structure amount).
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2" th:if="${lines != null and !lines.isEmpty()}">
+                        <button class="btn btn-outline-primary btn-sm" type="button" id="followRules"
+                                title="Empties every amount typed over a structure component, so DA, HRA and the rest are calculated from the structure rules again">
+                            Recalculate from structure rules</button>
+                        <span class="small text-muted" id="followRulesNote">DA, HRA and other structure amounts follow Basic and the rules, unless an amount was typed for this employee.</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered assign-table">
+                            <thead class="table-light">
+                                <tr><th class="assign-col">Assign</th><th>Component</th><th>Type</th><th>Amount (full month)</th>
+                                    <th>Prorate for LOP</th><th>Current period</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="l : ${lines}" th:classappend="${l.inStructure} ? 'in-structure' : (${l.assigned} ? 'assigned' : '')">
+                                    <td class="text-center">
+                                        <input th:if="${!l.inStructure}" type="hidden" th:name="${'seen_' + l.componentId}" value="1">
+                                        <input th:if="${!l.inStructure}" class="form-check-input" type="checkbox"
+                                               th:id="${'a_' + l.componentId}" th:name="${'assign_' + l.componentId}" value="true"
+                                               th:checked="${l.assigned}">
+                                        <th:block th:if="${l.inStructure}">
+                                            <input type="hidden" th:name="${'sseen_' + l.componentId}" value="1">
+                                            <input class="form-check-input" type="checkbox" th:id="${'a_' + l.componentId}"
+                                                   th:name="${'sassign_' + l.componentId}" value="true"
+                                                   th:checked="${!(l.overridden and l.amount == '0')}" th:disabled="${l.amount == ''}"
+                                                   title="Untick to remove this structure component for this employee">
+                                        </th:block>
+                                    </td>
+                                    <td><label th:for="${'a_' + l.componentId}" class="mb-0">
+                                        <strong th:text="${l.name}">Project Allowance</strong>
+                                        <span class="text-muted" th:text="${l.code}">CODE</span></label>
+                                        <span class="badge text-bg-secondary" th:if="${l.inStructure}" title="Comes from the salary structure">structure</span>
+                                        <span class="badge text-bg-danger" th:if="${l.inStructure and l.overridden and l.amount == '0'}">removed for this employee</span>
+                                        <span class="badge text-bg-info" th:if="${l.overridden and l.amount != '0'}">overridden for this employee</span></td>
+                                    <td th:text="${l.type}">EARNING</td>
+                                    <td>
+                                        <input th:if="${!l.inStructure}" class="form-control form-control-sm amount" type="number" min="0" step="any"
+                                               th:name="${'amt_' + l.componentId}" th:value="${l.amount}" placeholder="0"
+                                               th:attr="data-code=${l.code},data-percent=${l.percent},data-bases=${l.bases},data-cid=${l.componentId}">
+                                        <th:block th:if="${l.inStructure}">
+                                            <input type="hidden" th:name="${'sorig_' + l.componentId}" th:value="${l.amount}">
+                                            <input type="hidden" th:if="${l.overridden}" th:name="${'sover_' + l.componentId}" value="1">
+                                            <input class="form-control form-control-sm amount" type="number" min="0" step="any"
+                                                   th:classappend="${l.overridden and l.amount != '0'} ? 'typed-over'"
+                                                   th:attr="data-code=${l.code},data-percent=${l.percent},data-bases=${l.bases}"
+                                                   th:name="${'samt_' + l.componentId}" th:value="${l.amount}" th:disabled="${l.amount == ''}">
+                                        </th:block>
+                                        <label class="form-check small mb-0 mt-1" th:if="${l.code == 'PF_ER' and l.amount != ''}"
+                                               title="Ticked: PF is 3000">
+                                            <input class="form-check-input pf-min" type="checkbox" data-floor="3000"> PF min 3000
+                                        </label>
+                                        <label class="form-check small mb-0 mt-1" th:if="${l.code == 'PF_ER' and l.amount != ''}"
+                                               title="Ticked: PF is 2850. Untick both to follow the salary rules">
+                                            <input class="form-check-input pf-min" type="checkbox" data-floor="2850"> PF min 2850
+                                        </label>
+                                    </td>
+                                    <td class="text-center"><input th:if="${!l.inStructure}" class="form-check-input" type="checkbox"
+                                               th:name="${'prorate_' + l.componentId}" value="true" th:checked="${l.prorate}">
+                                        <th:block th:if="${l.inStructure}">
+                                            <input type="hidden" th:name="${'sporig_' + l.componentId}" th:value="${l.prorate ? '1' : '0'}">
+                                            <input class="form-check-input" type="checkbox" th:name="${'sprorate_' + l.componentId}" value="true"
+                                                   th:checked="${l.prorate}" title="Reduce this component for loss-of-pay days">
+                                        </th:block></td>
+                                    <td th:text="${l.period}" class="small text-muted"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label" for="remarks">Remarks (for newly assigned components)</label>
+                            <input class="form-control form-control-sm" type="text" id="remarks" name="remarks" maxlength="300">
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-success" type="submit">Save assignments</button>
+                        </div>
+                    </div>
+                </form>
+                <p class="text-muted" th:if="${lines.isEmpty() and employeeId == null}">Select an employee to see the components.</p>
+            </div>
+        </div>
+        <!-- The security policy blocks inline onchange attributes, so the reload is wired here (this block is nonce-approved). -->
+        <script>
+            (function () {
+                var form = document.getElementById('pickForm');
+                var employee = document.getElementById('employeeId');
+                var from = document.getElementById('effectiveFrom');
+                if (!form || !employee) { return; }
+                function reload() { if (employee.value) { form.submit(); } }
+                employee.addEventListener('change', reload);
+                if (from) { from.addEventListener('change', reload); }
+            })();
+        </script>
+        <script>
+            // While amounts are typed, every structure rule (DA, HRA, PF, the CTC balance ...) is worked out again on the
+            // server with the real calculation; rows the user has not typed in follow it and stay editable.
+            (function () {
+                var inputs = Array.prototype.slice.call(document.querySelectorAll('input.amount[data-code]'));
+                if (inputs.length === 0) { return; }
+                var form = inputs[0].form;
+                var employee = form ? form.querySelector('input[name="employeeId"]') : null;
+                var from = form ? form.querySelector('input[name="effectiveFrom"]') : null;
+                var token = form ? form.querySelector('input[name="_csrf"]') : null;
+                var timer = null;
+                var previewUrl = form ? form.getAttribute('action').replace(/\/save$/, '/preview') : null;
+                var byCode = {};
+                inputs.forEach(function (input) {
+                    var key = (input.getAttribute('data-code') || '').toUpperCase();
+                    byCode[key] = input;
+                });
+                function refresh() {
+                    if (!employee || !previewUrl) { return; }
+                    var body = new URLSearchParams();
+                    body.append('employeeId', employee.value);
+                    if (from) { body.append('effectiveFrom', from.value); }
+                    if (token) { body.append('_csrf', token.value); }
+                    inputs.forEach(function (input) {
+                        if (input.getAttribute('data-edited') === '1' && input.value !== '') {
+                            body.append('ov_' + input.getAttribute('data-code'), input.value);
+                        }
+                    });
+                    fetch(previewUrl, { method: 'POST', body: body, credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' } })
+                        .then(function (response) { return response.ok ? response.json() : {}; })
+                        .then(function (amounts) {
+                            Object.keys(amounts).forEach(function (code) {
+                                var input = byCode[code.toUpperCase()];
+                                if (!input || input.getAttribute('data-edited') === '1') { return; }
+                                var value = amounts[code];
+                                if (input.value === value) { return; }
+                                input.value = value;
+                                input.setAttribute('data-auto', '1');
+                                var cid = input.getAttribute('data-cid');
+                                var tick = cid ? document.getElementById('a_' + cid) : null;
+                                if (tick && !tick.checked && !tick.disabled && parseFloat(value) > 0) { tick.checked = true; }
+                            });
+                        })
+                        .catch(function () { /* the screen simply keeps the figures it has */ });
+                }
+                inputs.forEach(function (input) {
+                    input.addEventListener('input', function () {
+                        input.setAttribute('data-edited', '1');
+                        input.removeAttribute('data-auto');
+                        if (timer) { window.clearTimeout(timer); }
+                        timer = window.setTimeout(refresh, 300);
+                    });
+                });
+                // PF min 3000 / 2850: ticking one sets PF_ER to that amount (the boxes exclude each other); typing the amount
+                // ticks its box; unticking both hands PF back to the salary rules
+                var pfBoxes = Array.prototype.slice.call(document.querySelectorAll('input.pf-min'));
+                var pfInput = byCode['PF_ER'];
+                function syncPfBoxes() {
+                    pfBoxes.forEach(function (b) { b.checked = pfInput.value === b.getAttribute('data-floor'); });
+                }
+                if (pfBoxes.length && pfInput) {
+                    syncPfBoxes();
+                    pfInput.addEventListener('input', syncPfBoxes);
+                    pfBoxes.forEach(function (box) {
+                        box.addEventListener('change', function () {
+                            if (box.checked) {
+                                pfBoxes.forEach(function (o) { if (o !== box) { o.checked = false; } });
+                                pfInput.value = box.getAttribute('data-floor');
+                                pfInput.setAttribute('data-edited', '1');
+                                pfInput.removeAttribute('data-auto');
+                            } else {
+                                pfInput.removeAttribute('data-edited');
+                                pfInput.setAttribute('data-auto', '1');
+                            }
+                            refresh();
+                        });
+                    });
+                }
+                if (form) {
+                    form.addEventListener('submit', function () {
+                        // a structure amount only calculated here is not saved as an override: it keeps following the rule
+                        inputs.forEach(function (input) {
+                            if (input.name.indexOf('samt_') === 0 && input.getAttribute('data-auto') === '1'
+                                    && input.getAttribute('data-edited') !== '1') { input.value = ''; }
+                        });
+                    });
+                }
+            })();
+            (function () {
+                var button = document.getElementById('followRules');
+                var note = document.getElementById('followRulesNote');
+                if (!button) { return; }
+                button.addEventListener('click', function () {
+                    var typed = document.querySelectorAll('input.typed-over');
+                    typed.forEach(function (input) { input.value = ''; });
+                    if (note) {
+                        note.textContent = typed.length === 0
+                            ? 'Nothing was typed over: every structure amount already follows the rules.'
+                            : typed.length + ' amount(s) cleared. Save to calculate them from the structure rules again.';
+                    }
+                });
+            })();
+        </script>
+        <th:block th:replace="~{payroll/_search :: search}"></th:block>
+    </section>
+</th:block>
+</body>
+</html>

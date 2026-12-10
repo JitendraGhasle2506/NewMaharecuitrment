@@ -43,8 +43,7 @@ public class RoleLandingController {
             "/cfo/dashboard",
             "/md/dashboard",
             "/pension",
-            "/hrms",
-            "/payroll"
+            "/hrms"
     })
     public String roleLanding(HttpServletRequest request, Model model) {
         String path = request.getRequestURI();

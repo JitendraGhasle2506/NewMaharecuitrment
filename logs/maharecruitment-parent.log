@@ -1,2 +1,71 @@
 2026-09-09T22:40:43.725+05:30  INFO [restartedMain] [NA] [anonymous] [NA] c.m.g.i.w.MaharecruitmentParentApplication - Starting MaharecruitmentParentApplication using Java 21.0.5 with PID 68 (E:\NewMaharecruitment08March2026\NewMaharecuitrment\maharecruitment-web\target\classes started by Jitendra.Ghasle in E:\NewMaharecruitment08March2026\NewMaharecuitrment)
 2026-09-09T22:40:43.725+05:30  INFO [restartedMain] [NA] [anonymous] [NA] c.m.g.i.w.MaharecruitmentParentApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-09T15:52:45.946+05:30  INFO [restartedMain] [NA] [anonymous] [NA] c.m.g.i.w.MaharecruitmentParentApplication - Starting MaharecruitmentParentApplication using Java 21.0.8 with PID 12576 (C:\Users\Shivram.Mane\git\NewMaharecuitrment\maharecruitment-web\target\classes started by Shivram.Mane in C:\Users\Shivram.Mane\git\NewMaharecuitrment)
+2026-12-09T15:52:45.947+05:30  INFO [restartedMain] [NA] [anonymous] [NA] c.m.g.i.w.MaharecruitmentParentApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-09T15:52:45.995+05:30  WARN [restartedMain] [NA] [anonymous] [NA] o.s.c.i.s.PathMatchingResourcePatternResolver - Failed to search in directory [C:\Users\Shivram.Mane\git\NewMaharecuitrment\maharecruitment-web\target\classes\com\maharecruitment\gov\in] for files matching pattern [**/*.class]: java.io.UncheckedIOException: java.nio.file.NoSuchFileException: C:\Users\Shivram.Mane\git\NewMaharecuitrment\maharecruitment-web\target\classes\com\maharecruitment\gov\in\web\service\dashboard\model
+2026-12-09T15:53:21.136+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-09T15:53:32.337+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 11184 ms. Found 125 JPA repository interfaces.
+2026-12-09T15:53:33.732+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.b.w.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+2026-12-09T15:53:33.734+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.apache.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-8080"]
+2026-12-09T15:53:33.735+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-09T15:53:33.735+05:30  INFO [restartedMain] [NA] [anonymous] [NA] org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.42]
+2026-12-09T15:53:33.820+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.a.c.c.C.[Tomcat-6].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-12-09T15:53:33.821+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 47846 ms
+2026-12-09T15:53:33.998+05:30  WARN [restartedMain] [NA] [anonymous] [NA] o.s.b.w.s.c.AnnotationConfigServletWebServerApplicationContext - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'entityManagerFactory' defined in class path resource [org/springframework/boot/autoconfigure/orm/jpa/HibernateJpaConfiguration.class]: Failed to initialize dependency 'flyway' of LoadTimeWeaverAware bean 'entityManagerFactory': Error creating bean with name 'flyway' defined in class path resource [org/springframework/boot/autoconfigure/flyway/FlywayAutoConfiguration$FlywayConfiguration.class]: Failed to instantiate [org.flywaydb.core.Flyway]: Factory method 'flyway' threw exception with message: Error creating bean with name 'dataSource' defined in class path resource [org/springframework/boot/autoconfigure/jdbc/DataSourceConfiguration$Hikari.class]: Failed to instantiate [com.zaxxer.hikari.HikariDataSource]: Factory method 'dataSource' threw exception with message: Failed to determine a suitable driver class
+2026-12-09T15:53:34.000+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.apache.catalina.core.StandardService - Stopping service [Tomcat]
+2026-12-09T15:53:34.016+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.b.a.l.ConditionEvaluationReportLogger - 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-12-09T15:53:34.041+05:30 ERROR [restartedMain] [NA] [anonymous] [NA] o.s.b.d.LoggingFailureAnalysisReporter - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to configure a DataSource: 'url' attribute is not specified and no embedded datasource could be configured.
+
+Reason: Failed to determine a suitable driver class
+
+
+Action:
+
+Consider the following:
+	If you want an embedded database (H2, HSQL or Derby), please put it on the classpath.
+	If you have database settings to be loaded from a particular profile you may need to activate it (no profiles are currently active).
+
+2026-12-09T16:10:23.340+05:30  INFO [restartedMain] [NA] [anonymous] [NA] c.m.g.i.w.MaharecruitmentParentApplication - Starting MaharecruitmentParentApplication using Java 21.0.8 with PID 12576 (C:\Users\Shivram.Mane\git\NewMaharecuitrment\maharecruitment-web\target\classes started by Shivram.Mane in C:\Users\Shivram.Mane\git\NewMaharecuitrment)
+2026-12-09T16:10:23.341+05:30  INFO [restartedMain] [NA] [anonymous] [NA] c.m.g.i.w.MaharecruitmentParentApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-09T16:10:23.371+05:30  WARN [restartedMain] [NA] [anonymous] [NA] o.s.c.i.s.PathMatchingResourcePatternResolver - Failed to search in directory [C:\Users\Shivram.Mane\git\NewMaharecuitrment\maharecruitment-web\target\classes\com\maharecruitment\gov\in] for files matching pattern [**/*.class]: java.io.UncheckedIOException: java.nio.file.NoSuchFileException: C:\Users\Shivram.Mane\git\NewMaharecuitrment\maharecruitment-web\target\classes\com\maharecruitment\gov\in\web\service\master
+2026-12-09T16:10:31.733+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-09T16:10:35.687+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 3951 ms. Found 125 JPA repository interfaces.
+2026-12-09T16:10:37.702+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.b.w.embedded.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+2026-12-09T16:10:37.706+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.apache.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-09T16:10:37.707+05:30  INFO [restartedMain] [NA] [anonymous] [NA] org.apache.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.42]
+2026-12-09T16:10:37.884+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.a.c.c.C.[Tomcat-15].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-12-09T16:10:37.888+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 14539 ms
+2026-12-09T16:10:38.225+05:30  WARN [restartedMain] [NA] [anonymous] [NA] o.s.b.w.s.c.AnnotationConfigServletWebServerApplicationContext - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'entityManagerFactory' defined in class path resource [org/springframework/boot/autoconfigure/orm/jpa/HibernateJpaConfiguration.class]: Failed to initialize dependency 'flyway' of LoadTimeWeaverAware bean 'entityManagerFactory': Error creating bean with name 'flyway' defined in class path resource [org/springframework/boot/autoconfigure/flyway/FlywayAutoConfiguration$FlywayConfiguration.class]: Failed to instantiate [org.flywaydb.core.Flyway]: Factory method 'flyway' threw exception with message: Error creating bean with name 'dataSource' defined in class path resource [org/springframework/boot/autoconfigure/jdbc/DataSourceConfiguration$Hikari.class]: Failed to instantiate [com.zaxxer.hikari.HikariDataSource]: Factory method 'dataSource' threw exception with message: Failed to determine a suitable driver class
+2026-12-09T16:10:38.228+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.apache.catalina.core.StandardService - Stopping service [Tomcat]
+2026-12-09T16:10:38.246+05:30  INFO [restartedMain] [NA] [anonymous] [NA] o.s.b.a.l.ConditionEvaluationReportLogger - 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-12-09T16:10:38.284+05:30 ERROR [restartedMain] [NA] [anonymous] [NA] o.s.b.d.LoggingFailureAnalysisReporter - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to configure a DataSource: 'url' attribute is not specified and no embedded datasource could be configured.
+
+Reason: Failed to determine a suitable driver class
+
+
+Action:
+
+Consider the following:
+	If you want an embedded database (H2, HSQL or Derby), please put it on the classpath.
+	If you have database settings to be loaded from a particular profile you may need to activate it (no profiles are currently active).
+

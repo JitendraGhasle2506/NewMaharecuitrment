@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Payroll dashboard</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        /* All colours live in these variables so a theme (or dark mode) changes them in one place. */
+        .pd { --pd-ink: #1b2a3a; --pd-muted: #6b7785; --pd-line: #e8edf2; --pd-card: #fff; --pd-brand: #1f4e79; --pd-brand-2: #2f7fb8;
+              --pd-blue: #2f7fb8; --pd-green: #2e9e6b; --pd-amber: #e69b1e; --pd-red: #d6483f;
+              --pd-shadow: 0 1px 2px rgba(20, 40, 70, .06), 0 8px 24px rgba(20, 40, 70, .07); }
+        .pd * { box-sizing: border-box; }
+        .pd-hero { position: relative; overflow: hidden; background: linear-gradient(120deg, var(--pd-brand) 0%, var(--pd-brand-2) 100%);
+            color: #fff; border-radius: 18px; padding: 1.6rem 1.8rem; margin-bottom: 1.2rem; box-shadow: var(--pd-shadow); }
+        .pd-hero::before, .pd-hero::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .08); }
+        .pd-hero::before { width: 260px; height: 260px; right: -60px; top: -120px; }
+        .pd-hero::after { width: 160px; height: 160px; right: 140px; bottom: -110px; }
+        .pd-hero > * { position: relative; z-index: 1; }
+        .pd-hero h2 { color: #fff; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+        .pd-hero p { margin: .3rem 0 0; opacity: .88; }
+        .pd-hero .pd-pill { display: inline-block; background: rgba(255, 255, 255, .18); border-radius: 999px; padding: .15rem .8rem; font-size: .8rem; margin-top: .6rem; }
+        .pd-hero .btn { background: #fff; color: var(--pd-brand); font-weight: 700; border: 0; border-radius: 10px; padding: .6rem 1.2rem; }
+        .pd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+        .pd-kpi { text-decoration: none; color: inherit; display: flex; gap: .9rem; align-items: center; background: var(--pd-card); border-radius: 16px; padding: 1rem 1.1rem; box-shadow: var(--pd-shadow); }
+        .pd-kpi .ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.15rem; }
+        .pd-kpi.blue .ico { background: #e3f0fa; color: var(--pd-blue); } .pd-kpi.green .ico { background: #dcf3e8; color: var(--pd-green); }
+        .pd-kpi.amber .ico { background: #fdf0d6; color: var(--pd-amber); } .pd-kpi.red .ico { background: #fbe1df; color: var(--pd-red); }
+        .pd-kpi .label { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pd-muted); }
+        .pd-kpi .value { font-size: 1.55rem; font-weight: 700; color: var(--pd-ink); line-height: 1.15; }
+        .pd-kpi[href] { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+        .pd-kpi[href]:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(20, 40, 70, .08), 0 12px 28px rgba(20, 40, 70, .12); }
+        .pd-kpi[href] .hint::after { content: " view list →"; color: var(--pd-brand-2); font-weight: 600; }
+        .pd-kpi .hint { font-size: .78rem; color: var(--pd-muted); }
+        .pd-kpi .hint.up { color: var(--pd-green); font-weight: 600; } .pd-kpi .hint.down { color: var(--pd-red); font-weight: 600; }
+        .pd-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.2rem; }
+        @media (max-width: 992px) { .pd-grid { grid-template-columns: 1fr; } }
+        .pd-card { background: var(--pd-card); border-radius: 16px; padding: 1.2rem 1.4rem; box-shadow: var(--pd-shadow); }
+        .pd-card h3 { font-size: .95rem; font-weight: 700; color: var(--pd-brand); margin: 0 0 1rem; display: flex; justify-content: space-between; align-items: center; }
+        .pd-card h3 small { font-weight: 500; color: var(--pd-muted); }
+        .pd-chart { width: 100%; height: auto; }
+        .pd-chart .bar { fill: #b9d6ec; } .pd-chart .bar.latest { fill: var(--pd-brand-2); }
+        .pd-chart text { font-size: 11px; fill: #495057; } .pd-chart .amt { font-weight: 700; fill: var(--pd-ink); }
+        .pd-chart line { stroke: var(--pd-line); }
+        .pd-task { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .65rem 0; border-bottom: 1px solid var(--pd-line); color: var(--pd-ink); text-decoration: none; }
+        .pd-task:last-of-type { border-bottom: 0; }
+        .pd-task:hover .name { color: var(--pd-brand-2); }
+        .pd-task .count { min-width: 2.2rem; text-align: center; border-radius: 999px; padding: .15rem .6rem; font-weight: 700; background: #eef1f4; color: #6b7785; }
+        .pd-task .count.on { background: #fdf0d6; color: #9a6500; }
+        .pd-chip { display: inline-block; border-radius: 999px; padding: .15rem .7rem; font-size: .75rem; font-weight: 700; margin: 0 .3rem .3rem 0; background: #eef1f4; color: #495057; }
+        .pd-chip.VERIFIED { background: #e3f0fa; color: var(--pd-brand); } .pd-chip.APPROVED { background: #fdf0d6; color: #9a6500; }
+        .pd-chip.LOCKED { background: #dcf3e8; color: #1d6f49; } .pd-chip.CANCELLED { background: #fbe1df; color: #a1342d; }
+        .pd-setup { display: flex; gap: 1.2rem; align-items: center; margin-bottom: 1rem; }
+        .pd-ring { flex: none; width: 84px; height: 84px; }
+        .pd-ring circle { fill: none; stroke-width: 3.4; } .pd-ring .track { stroke: var(--pd-line); }
+        .pd-ring .fill { stroke: var(--pd-green); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+        .pd-ring text { font-size: 8px; font-weight: 700; fill: var(--pd-ink); }
+        .pd-step { display: flex; align-items: center; gap: .7rem; padding: .55rem 0; border-bottom: 1px solid var(--pd-line); color: var(--pd-ink); text-decoration: none; }
+        .pd-step:last-child { border-bottom: 0; } .pd-step:hover .t { color: var(--pd-brand-2); }
+        .pd-step .tick { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; background: #eef1f4; color: #9aa5b1; }
+        .pd-step.done .tick { background: var(--pd-green); color: #fff; }
+        .pd-step .t { font-weight: 600; } .pd-step .d { font-size: .8rem; color: var(--pd-muted); }
+        .pd-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .8rem; }
+        .pd-short { display: flex; gap: .8rem; align-items: center; padding: .85rem 1rem; border: 1px solid var(--pd-line); border-radius: 14px; color: var(--pd-ink); text-decoration: none; transition: transform .12s, box-shadow .12s, border-color .12s; }
+        .pd-short:hover { transform: translateY(-2px); border-color: var(--pd-brand-2); box-shadow: var(--pd-shadow); }
+        .pd-short .ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #e3f0fa; color: var(--pd-brand-2); }
+        .pd-short .t { font-weight: 700; font-size: .92rem; } .pd-short .d { font-size: .76rem; color: var(--pd-muted); }
+        .pd-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--pd-muted); border-bottom: 1px solid var(--pd-line); }
+        .pd-table td, .pd-table th { vertical-align: middle; }
+        .pd-empty { text-align: center; color: var(--pd-muted); padding: 1.6rem 0; }
+        .pd-empty .big { font-size: 1.8rem; color: #b9d6ec; display: block; margin-bottom: .4rem; }
+
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Dashboard', 'Dashboard', ~{::section})}">
+    <section class="pd">
+        <div class="pd-hero d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2>Payroll dashboard</h2>
+                <p th:if="${hasData}">MAHAIT employee payroll at a glance</p>
+                <p th:unless="${hasData}">Set up the rules and employees, then generate your first payroll.</p>
+                <span class="pd-pill" th:if="${hasData}"><i class="fa-solid fa-calendar-days"></i> Latest month: <strong th:text="${latestLabel}">March 2026</strong></span>
+            </div>
+            <a class="btn" th:href="@{/payroll/runs}"><i class="fa-solid fa-play"></i>
+                <span th:text="${canCreate} ? 'Generate payroll' : 'Open payroll runs'">Generate payroll</span></a>
+        </div>
+
+        <!-- one card per Kpi supplied by the controller -->
+        <div class="pd-kpis">
+            <a class="pd-kpi" th:each="k : ${kpis}" th:classappend="${k.tone}" th:attr="href=${k.url != ''} ? @{${k.url}} : null">
+                <span class="ico"><i th:class="${k.icon}"></i></span>
+                <div>
+                    <div class="label" th:text="${k.label}">Label</div>
+                    <div class="value" th:text="${k.value}">0</div>
+                    <div class="hint" th:classappend="${k.trend}" th:text="${k.hint}">hint</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="pd-grid">
+            <div class="pd-card">
+                <h3>Net payable <small>last 6 months</small></h3>
+                <svg th:if="${hasData}" class="pd-chart" viewBox="0 0 640 220" role="img" aria-label="Net payable per month">
+                    <line x1="0" y1="190" x2="640" y2="190"></line>
+                    <th:block th:each="b : ${bars}">
+                        <rect class="bar" th:classappend="${b.latest} ? 'latest'" rx="6"
+                              th:attr="x=${b.x},y=${b.y},width=${b.width},height=${b.height}"></rect>
+                        <text class="amt" text-anchor="middle" th:attr="x=${b.x + b.width / 2},y=${b.y - 6}" th:text="${b.amount}"></text>
+                        <text text-anchor="middle" th:attr="x=${b.x + b.width / 2}" y="209" th:text="${b.label}"></text>
+                    </th:block>
+                </svg>
+                <div class="pd-empty" th:unless="${hasData}">
+                    <i class="big fa-solid fa-chart-column"></i>
+                    The monthly trend appears after the first payroll run.
+                </div>
+            </div>
+
+            <div class="pd-card">
+                <h3>Needs attention</h3>
+                <a class="pd-task" th:href="@{/payroll/runs}"><span class="name">Bills to verify</span>
+                    <span class="count" th:classappend="${awaitingVerify > 0} ? 'on'" th:text="${awaitingVerify}">0</span></a>
+                <a class="pd-task" th:href="@{/payroll/runs}"><span class="name">Bills to approve</span>
+                    <span class="count" th:classappend="${awaitingApproval > 0} ? 'on'" th:text="${awaitingApproval}">0</span></a>
+                <a class="pd-task" th:href="@{/payroll/runs}"><span class="name">Bills to lock</span>
+                    <span class="count" th:classappend="${awaitingLock > 0} ? 'on'" th:text="${awaitingLock}">0</span></a>
+                <a class="pd-task" th:href="@{/payroll/arrears}">
+                    <span class="name">Arrears awaiting approval
+                        <span class="d-block small text-muted" th:text="${pendingArrearsAmount}">&#8377;0</span></span>
+                    <span class="count" th:classappend="${pendingArrears > 0} ? 'on'" th:text="${pendingArrears}">0</span></a>
+                <div class="mt-3" th:if="${hasData and !statuses.isEmpty()}">
+                    <div class="small text-muted mb-1">Bill status, <span th:text="${latestLabel}">month</span></div>
+                    <span class="pd-chip" th:each="s : ${statuses}" th:classappend="${s.status}" th:text="${s.status + ' ' + s.count}">LOCKED 1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- getting started: shown until every step is done -->
+        <div class="pd-card mb-3" th:unless="${setupComplete}">
+            <h3>Getting started <small th:text="${setupDone + ' of ' + setupTotal + ' done'}">0 of 5 done</small></h3>
+            <div class="pd-setup">
+                <svg class="pd-ring" viewBox="0 0 36 36" role="img" th:attr="aria-label=${setupPercent + '% set up'}">
+                    <circle class="track" cx="18" cy="18" r="15.9155"></circle>
+                    <circle class="fill" cx="18" cy="18" r="15.9155" pathLength="100"
+                            th:attr="stroke-dasharray=${setupPercent + ' 100'}"></circle>
+                    <text x="18" y="20.5" text-anchor="middle" th:text="${setupPercent + '%'}">0%</text>
+                </svg>
+                <div class="flex-grow-1">
+                    <a class="pd-step" th:each="st : ${setup}" th:classappend="${st.done} ? 'done'" th:href="@{${st.url}}">
+                        <span class="tick"><i class="fa-solid fa-check"></i></span>
+                        <span><span class="t d-block" th:text="${st.title}">Step</span><span class="d" th:text="${st.text}">text</span></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="pd-card mb-3">
+            <h3>Quick actions</h3>
+            <div class="pd-shortcuts">
+                <th:block th:each="q : ${shortcuts}">
+                    <a class="pd-short" th:if="${q.perm == null or payrollPerms == null or payrollPerms.contains(q.perm)}" th:href="@{${q.url}}">
+                        <span class="ico"><i th:class="${q.icon}"></i></span>
+                        <span><span class="t d-block" th:text="${q.title}">Title</span><span class="d" th:text="${q.text}">text</span></span>
+                    </a>
+                </th:block>
+            </div>
+        </div>
+
+        <div class="pd-card">
+            <h3>Recent bills <small><a th:href="@{/payroll/runs}">View all</a></small></h3>
+            <div class="table-responsive" th:unless="${recent.isEmpty()}">
+                <table class="table pd-table mb-0">
+                    <thead><tr><th>Bill</th><th>Period</th><th>Type</th><th class="text-end">Employees</th>
+                        <th class="text-end">Gross</th><th class="text-end">Net</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr th:each="r : ${recent}">
+                            <td><a th:href="@{/payroll/runs/{id}(id=${r.id})}" th:text="${r.billNumber != null ? r.billNumber : '#' + r.id}">B-1</a></td>
+                            <td th:text="${r.month + '/' + r.year}">3/2026</td>
+                            <td th:text="${r.billType.label()}">Regular</td>
+                            <td class="text-end" th:text="${r.employeeCount}">0</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(r.totalGross, 0, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(r.totalNet, 0, 'COMMA', 2, 'POINT')}">0</td>
+                            <td><span class="pd-chip" th:classappend="${r.status.name()}" th:text="${r.status}">LOCKED</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pd-empty" th:if="${recent.isEmpty()}">
+                <i class="big fa-solid fa-file-invoice"></i>
+                No bills yet. Generated payroll bills will be listed here.
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

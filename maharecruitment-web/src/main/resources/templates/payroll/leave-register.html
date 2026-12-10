@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Leave register</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <style>
+        .lr-table { border-collapse: separate; border-spacing: 0; width: 100%; }
+        .lr-table th, .lr-table td { border: 1px solid #1b2a3a22; text-align: center; padding: .45rem .6rem; white-space: nowrap; }
+        .lr-table td.emp { text-align: left; font-weight: 600; position: sticky; left: 0; background: #fff; z-index: 1; }
+        .lr-table th.emp { text-align: left; position: sticky; left: 0; z-index: 2; background: #f4f6f8; }
+        .lr-group { color: #fff; font-size: 1rem; letter-spacing: .02em; }
+        .lr-group.opening { background: #6f4410; } .lr-group.addition { background: #a62f12; }
+        .lr-group.adjusted { background: #1aa3e6; } .lr-group.closing { background: #1faa59; }
+        .lr-sub { font-size: .8rem; font-weight: 700; }
+        .lr-sub.opening { background: #cfd5bc; } .lr-sub.addition { background: #6aab92; }
+        .lr-sub.adjusted { background: #ffc000; } .lr-sub.closing { background: #c4ddd2; }
+        .lr-cell.opening { background: #e2e8d8; } .lr-cell.addition { background: #7ab59d; }
+        .lr-cell.adjusted { background: #ffc000; } .lr-cell.closing { background: #e1eee8; font-weight: 700; }
+        .lr-cell.zero { color: #6b7785; }
+        .lr-empty { text-align: center; color: #6b7785; padding: 2rem 0; }
+    </style>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Reports', 'Leave register', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Leave register</h2>
+                <p class="mb-0 text-muted">Opening balance, leave added, leave adjusted by payroll and closing balance of every MAHAIT employee for one month.
+                    Figures come from the Leave balances ledger and the payroll runs.</p>
+            </div>
+            <div class="card-body">
+                <form method="get" th:action="@{/payroll/leave-register}" class="row g-2 align-items-end mb-3" autocomplete="off">
+                    <div class="col-auto">
+                        <label class="form-label" for="month">Month</label>
+                        <select class="form-select" id="month" name="month">
+                            <option th:each="mo : ${months}" th:value="${mo[0]}" th:text="${mo[1]}" th:selected="${mo[0] == month.toString()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label" for="year">Year</label>
+                        <input class="form-control" type="number" id="year" name="year" min="2000" max="2100" th:value="${year}">
+                    </div>
+                    <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div>
+                    <div class="col-auto ms-auto d-flex gap-2">
+                        <a class="btn btn-success" th:href="@{/payroll/leave-register/export(month=${month},year=${year})}"><i class="fa-solid fa-file-excel"></i> Export to Excel</a>
+                        <a class="btn btn-outline-secondary" th:href="@{/payroll/masters/leave-balances}">Enter balances</a>
+                    </div>
+                </form>
+
+                <div class="table-responsive" th:unless="${rows.isEmpty() or types.isEmpty()}">
+                    <table class="lr-table">
+                        <thead>
+                            <tr>
+                                <th class="emp" rowspan="2">Employee</th>
+                                <th class="lr-group opening" th:colspan="${types.size()}">Opening Balance</th>
+                                <th class="lr-group addition" th:colspan="${types.size()}">Leave Addition</th>
+                                <th class="lr-group adjusted" th:colspan="${types.size()}">Leave Adjusted</th>
+                                <th class="lr-group closing" th:colspan="${types.size()}">Closing Balance</th>
+                            </tr>
+                            <tr>
+                                <th th:each="t : ${types}" class="lr-sub opening" th:text="${t.code}" th:title="${t.name}">EL</th>
+                                <th th:each="t : ${types}" class="lr-sub addition" th:text="${t.code}" th:title="${t.name}">EL</th>
+                                <th th:each="t : ${types}" class="lr-sub adjusted" th:text="${t.code}" th:title="${t.name}">EL</th>
+                                <th th:each="t : ${types}" class="lr-sub closing" th:text="${t.code}" th:title="${t.name}">EL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${rows}">
+                                <td class="emp" th:text="${r.employee}">MH001 - Name</td>
+                                <td th:each="v : ${r.opening}" class="lr-cell opening" th:classappend="${v == '0' or v == '-'} ? 'zero'" th:text="${v}">0</td>
+                                <td th:each="v : ${r.addition}" class="lr-cell addition" th:classappend="${v == '0' or v == '-'} ? 'zero'" th:text="${v}">0</td>
+                                <td th:each="v : ${r.adjusted}" class="lr-cell adjusted" th:classappend="${v == '0' or v == '-'} ? 'zero'" th:text="${v}">0</td>
+                                <td th:each="v : ${r.closing}" class="lr-cell closing" th:classappend="${v == '0' or v == '-'} ? 'zero'" th:text="${v}">0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lr-empty" th:if="${rows.isEmpty() or types.isEmpty()}">
+                    No leave balances for <strong th:text="${periodLabel}">month</strong> yet. They appear once a payroll run is generated
+                    for the month or balances are entered under Leave balances.
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

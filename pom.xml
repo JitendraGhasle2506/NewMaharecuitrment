@@ -199,6 +199,7 @@
 		<module>maharecruitment-attendance</module>
 		<module>maharecruitment-scheduler</module>
 		<module>maharecruitment-invoice</module>
+		<module>maharecruitment-payroll</module>
 		<module>maharecruitment-workorder</module>
 		<module>maharecruitment-dashboard</module>
 		<module>maharecruitment-integration</module>
