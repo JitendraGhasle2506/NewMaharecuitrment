@@ -186,6 +186,13 @@ public class EmployeeComponentAssignController {
         Map<String, String> result = new java.util.LinkedHashMap<>();
         runService.liveAmounts(structureId, input, ctc, overrides)
                 .forEach((code, amount) -> result.put(code, amount.stripTrailingZeros().toPlainString()));
+        // PF by the salary rules alone, so the screen shows the "PF min 3000" tick only when that reaches 3000
+        Map<String, BigDecimal> withoutPf = new java.util.HashMap<>(overrides);
+        withoutPf.remove("PF_ER");
+        BigDecimal rulePf = runService.liveAmounts(structureId, input, ctc, withoutPf).get("PF_ER");
+        if (rulePf != null) {
+            result.put("PF_ER_RULE", rulePf.stripTrailingZeros().toPlainString());
+        }
         return result;
     }
 

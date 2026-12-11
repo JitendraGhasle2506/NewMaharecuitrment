@@ -135,12 +135,8 @@
                                                th:name="${'amt_' + r.employeeId + '_' + cell.componentId}" th:value="${cell.value}"
                                                th:attr="data-code=${cell.code},data-employee=${r.employeeId}">
                                         <label class="form-check small mb-0 mt-1 pf-min-label" th:if="${!cell.blocked and cell.code == 'PF_ER'}"
-                                               title="Ticked: PF is 3000">
+                                               title="Ticked: PF is 3000. Shown only when 12% PF reaches 3000" style="display:none">
                                             <input class="form-check-input pf-min" type="checkbox" data-floor="3000" th:attr="data-employee=${r.employeeId}"> PF min 3000
-                                        </label>
-                                        <label class="form-check small mb-0 mt-1 pf-min-label" th:if="${!cell.blocked and cell.code == 'PF_ER'}"
-                                               title="Ticked: PF is 2850. Untick both to follow the salary rules">
-                                            <input class="form-check-input pf-min" type="checkbox" data-floor="2850" th:attr="data-employee=${r.employeeId}"> PF min 2850
                                         </label>
                                         <span th:if="${cell.blocked}">in structure</span>
                                     </td>
@@ -189,20 +185,31 @@
                     var from = form ? form.querySelector('input[name="effectiveFrom"]') : null;
                     var url = form ? form.getAttribute('action').replace(/\/save$/, '/preview') : null;
                     var timers = {};
-                    function refresh(row, employeeId) {
+                    function refresh(row, employeeId, checkOnly) {
                         var cells = Array.prototype.slice.call(row.querySelectorAll('input.amount[data-code]'));
                         var body = new URLSearchParams();
                         body.append('employeeId', employeeId);
                         if (from) { body.append('effectiveFrom', from.value); }
                         if (token) { body.append('_csrf', token.value); }
                         cells.forEach(function (cell) {
-                            if (cell.getAttribute('data-edited') === '1' && cell.value !== '') {
+                            if (cell.value !== '' && (cell.getAttribute('data-edited') === '1' || (checkOnly && cell.getAttribute('data-code') !== 'PF_ER'))) {
                                 body.append('ov_' + cell.getAttribute('data-code'), cell.value);
                             }
                         });
                         fetch(url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                             .then(function (response) { return response.ok ? response.json() : {}; })
                             .then(function (amounts) {
+                                var pfCell = row.querySelector('input.amount[data-code="PF_ER"]');
+                                var ruleBox = row.querySelector('input.pf-min');
+                                if (ruleBox && amounts.PF_ER_RULE !== undefined) {
+                                    var show = parseFloat(amounts.PF_ER_RULE) >= 3000;
+                                    ruleBox.closest('label').style.display = show ? '' : 'none';
+                                    if (!show && ruleBox.checked) {
+                                        ruleBox.checked = false;
+                                        if (pfCell) { pfCell.removeAttribute('data-edited'); }
+                                    }
+                                }
+                                if (checkOnly) { return; }
                                 cells.forEach(function (cell) {
                                     var code = cell.getAttribute('data-code');
                                     var value = amounts[code];
@@ -224,8 +231,13 @@
                         if (timers[employeeId]) { window.clearTimeout(timers[employeeId]); }
                         timers[employeeId] = window.setTimeout(function () { refresh(row, employeeId); }, 300);
                     });
-                    // PF min 3000 / 2850: ticked sets the employee's PF_ER to that amount (the boxes exclude each other);
-                    // unticking both hands PF back to the salary rules
+                    // show the PF min 3000 tick only where the rules give 3000 or more; saved figures are left as they are
+                    grid.querySelectorAll('input.pf-min').forEach(function (box) {
+                        var row = box.closest('tr');
+                        if (box.checked) { box.closest('label').style.display = ''; }
+                        refresh(row, box.getAttribute('data-employee'), true);
+                    });
+                    // PF min 3000: ticked sets the employee's PF_ER to that amount ; unticking hands PF back to the salary rules
                     grid.querySelectorAll('input.pf-min').forEach(function (check) {
                         var row = check.closest('tr');
                         var pf = row.querySelector('input.amount[data-code="PF_ER"]');

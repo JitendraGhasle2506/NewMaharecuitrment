@@ -118,12 +118,8 @@
                                                    th:name="${'samt_' + l.componentId}" th:value="${l.amount}" th:disabled="${l.amount == ''}">
                                         </th:block>
                                         <label class="form-check small mb-0 mt-1" th:if="${l.code == 'PF_ER' and l.amount != ''}"
-                                               title="Ticked: PF is 3000">
+                                               title="Ticked: PF is 3000. Shown only when 12% PF reaches 3000" style="display:none">
                                             <input class="form-check-input pf-min" type="checkbox" data-floor="3000"> PF min 3000
-                                        </label>
-                                        <label class="form-check small mb-0 mt-1" th:if="${l.code == 'PF_ER' and l.amount != ''}"
-                                               title="Ticked: PF is 2850. Untick both to follow the salary rules">
-                                            <input class="form-check-input pf-min" type="checkbox" data-floor="2850"> PF min 2850
                                         </label>
                                     </td>
                                     <td class="text-center"><input th:if="${!l.inStructure}" class="form-check-input" type="checkbox"
@@ -181,14 +177,14 @@
                     var key = (input.getAttribute('data-code') || '').toUpperCase();
                     byCode[key] = input;
                 });
-                function refresh() {
+                function refresh(checkOnly) {
                     if (!employee || !previewUrl) { return; }
                     var body = new URLSearchParams();
                     body.append('employeeId', employee.value);
                     if (from) { body.append('effectiveFrom', from.value); }
                     if (token) { body.append('_csrf', token.value); }
                     inputs.forEach(function (input) {
-                        if (input.getAttribute('data-edited') === '1' && input.value !== '') {
+                        if (input.value !== '' && (input.getAttribute('data-edited') === '1' || (checkOnly === true && input.getAttribute('data-code') !== 'PF_ER'))) {
                             body.append('ov_' + input.getAttribute('data-code'), input.value);
                         }
                     });
@@ -196,6 +192,16 @@
                         headers: { 'Accept': 'application/json' } })
                         .then(function (response) { return response.ok ? response.json() : {}; })
                         .then(function (amounts) {
+                            var box = document.querySelector('input.pf-min');
+                            if (box && amounts.PF_ER_RULE !== undefined) {
+                                var show = parseFloat(amounts.PF_ER_RULE) >= 3000;
+                                box.closest('label').style.display = show ? '' : 'none';
+                                if (!show && box.checked) {
+                                    box.checked = false;
+                                    if (byCode['PF_ER']) { byCode['PF_ER'].removeAttribute('data-edited'); }
+                                }
+                            }
+                            if (checkOnly === true) { return; }
                             Object.keys(amounts).forEach(function (code) {
                                 var input = byCode[code.toUpperCase()];
                                 if (!input || input.getAttribute('data-edited') === '1') { return; }
@@ -218,8 +224,7 @@
                         timer = window.setTimeout(refresh, 300);
                     });
                 });
-                // PF min 3000 / 2850: ticking one sets PF_ER to that amount (the boxes exclude each other); typing the amount
-                // ticks its box; unticking both hands PF back to the salary rules
+                // PF min 3000: ticking sets PF_ER to 3000; typing 3000 ticks it; unticking hands PF back to the salary rules
                 var pfBoxes = Array.prototype.slice.call(document.querySelectorAll('input.pf-min'));
                 var pfInput = byCode['PF_ER'];
                 function syncPfBoxes() {
@@ -227,6 +232,8 @@
                 }
                 if (pfBoxes.length && pfInput) {
                     syncPfBoxes();
+                    if (pfBoxes[0].checked) { pfBoxes[0].closest('label').style.display = ''; }
+                    refresh(true);
                     pfInput.addEventListener('input', syncPfBoxes);
                     pfBoxes.forEach(function (box) {
                         box.addEventListener('change', function () {

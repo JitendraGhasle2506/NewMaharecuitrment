@@ -325,6 +325,7 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V179__employee_tax_invoice_deletion_token_length(),
                 new db.postmigration.V180__department_invoice_billing_master(),
                 new db.postmigration.V181__department_invoice_billing_history(),
+                new db.postmigration.V182__pf_employer_formula_twelve_percent(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 

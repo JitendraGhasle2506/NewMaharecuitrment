@@ -144,6 +144,14 @@ public class EmployeeComponentGridController {
         Map<String, String> result = new java.util.LinkedHashMap<>();
         runService.liveForEmployee(employeeId, date, typed)
                 .forEach((code, amount) -> result.put(code, amount.stripTrailingZeros().toPlainString()));
+        // PF by the salary rules alone (ignoring a PF typed or ticked on the grid): the grid shows the
+        // "PF min 3000" tick only for employees whose rule PF reaches 3000
+        Map<String, BigDecimal> withoutPf = new HashMap<>(typed);
+        withoutPf.remove("PF_ER");
+        BigDecimal rulePf = runService.liveForEmployee(employeeId, date, withoutPf).get("PF_ER");
+        if (rulePf != null) {
+            result.put("PF_ER_RULE", rulePf.stripTrailingZeros().toPlainString());
+        }
         return result;
     }
 
