@@ -1314,11 +1314,36 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 			}
 		}
 
-		com.maharecruitment.gov.in.recruitment.entity.EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
-				.findByEmployeeId(userId);
-		if (mapping == null) {
-			throw new RuntimeException(
-					"Reporting Manager Mapping not found. Please contact HR to be mapped before applying for manual attendance.");
+		EmployeeEntity employee = employeeRepository.findById(userId)
+				.orElseThrow(() -> new IllegalArgumentException("Employee record not found."));
+		EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
+				.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(userId, "PRIMARY")
+				.orElseThrow(() -> new IllegalArgumentException(
+						"Contact HR to configure your primary reporting mapping before applying for manual attendance."));
+
+		String recruitmentType = Objects.toString(employee.getRecruitmentType(), "").trim();
+		boolean usesAttendanceApprovers = "INTERNAL".equalsIgnoreCase(recruitmentType)
+				|| "MAHAIT".equalsIgnoreCase(recruitmentType);
+		Long hodId = usesAttendanceApprovers && mapping.getAttendanceHodUserId() != null
+				? mapping.getAttendanceHodUserId() : mapping.getHodUserId();
+		Long employeeUserId = employee.getUser() == null ? null : employee.getUser().getId();
+		if (hodId == null || Objects.equals(hodId, employeeUserId) || !userRepository.existsById(hodId)) {
+			throw new IllegalArgumentException("Contact HR to configure a valid attendance HOD.");
+		}
+
+		Long managerId = usesAttendanceApprovers ? mapping.getAttendanceManagerEmployeeId() : null;
+		if (managerId != null) {
+			Long managerUserId = employeeRepository.findById(managerId)
+					.map(EmployeeEntity::getUser)
+					.map(user -> user.getId())
+					.orElse(null);
+			if (managerUserId == null || Objects.equals(managerId, userId)
+					|| Objects.equals(managerUserId, employeeUserId)) {
+				throw new IllegalArgumentException("Contact HR to configure a valid attendance manager.");
+			}
+			if (Objects.equals(managerUserId, hodId)) {
+				managerId = null;
+			}
 		}
 
 		com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity request = new com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity();
@@ -1327,9 +1352,9 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 		request.setInTime(inTime);
 		request.setOutTime(outTime);
 		request.setReason(reason);
-		request.setManagerId(mapping.getManagerEmployeeId());
-		request.setHodId(mapping.getHodUserId());
-		request.setManagerStatus("APPROVED"); // Auto-approved to skip Manager step
+		request.setManagerId(managerId);
+		request.setHodId(hodId);
+		request.setManagerStatus(managerId == null ? "APPROVED" : "PENDING");
 		request.setHodStatus("PENDING");
 
 		manualAttendanceRequestRepository.save(request);
@@ -1344,7 +1369,7 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 				|| "PM".equalsIgnoreCase(roleType)) {
 			requests = manualAttendanceRequestRepository.findByManagerIdAndManagerStatus(approverId, "PENDING");
 		} else if ("HOD".equalsIgnoreCase(roleType)) {
-			requests = manualAttendanceRequestRepository.findByHodIdAndHodStatus(approverId, "PENDING");
+			requests = manualAttendanceRequestRepository.findByHodIdAndManagerStatusAndHodStatus(approverId, "APPROVED", "PENDING");
 		} else {
 			return new ArrayList<>();
 		}
@@ -1368,14 +1393,14 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 
 			// Fetch Project and Manager Names from Mapping
 			com.maharecruitment.gov.in.recruitment.entity.EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
-					.findByEmployeeId(req.getUserId());
+					.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(req.getUserId(), "PRIMARY").orElse(null);
 			if (mapping != null) {
 				if (mapping.getProjectId() != null) {
 					projectRepo.findById(mapping.getProjectId()).ifPresent(p -> dto.setProjectName(p.getProjectName()));
 				}
-				dto.setManagerName(resolveReportingAuthorityName(mapping));
 			}
 
+			populateManualApproverNames(dto, req);
 			return dto;
 		}).collect(Collectors.toList());
 	}
@@ -1385,7 +1410,7 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 			Integer year) {
 		List<com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity> requests;
 		if ("HOD".equalsIgnoreCase(roleType)) {
-			requests = manualAttendanceRequestRepository.findByHodIdAndHodStatus(approverId, "PENDING");
+			requests = manualAttendanceRequestRepository.findByHodIdAndManagerStatusAndHodStatus(approverId, "APPROVED", "PENDING");
 		} else {
 			requests = manualAttendanceRequestRepository.findByManagerIdAndManagerStatus(approverId, "PENDING");
 		}
@@ -1422,7 +1447,7 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 			});
 
 			com.maharecruitment.gov.in.recruitment.entity.EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
-					.findByEmployeeId(empId);
+					.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(empId, "PRIMARY").orElse(null);
 			if (mapping != null) {
 				if (mapping.getProjectId() != null) {
 					projectRepo.findById(mapping.getProjectId()).ifPresent(p -> summary.setProjectName(p.getProjectName()));
@@ -1439,7 +1464,7 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 			String roleType) {
 		List<com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity> requests;
 		if ("HOD".equalsIgnoreCase(roleType)) {
-			requests = manualAttendanceRequestRepository.findByHodIdAndHodStatus(approverId, "PENDING");
+			requests = manualAttendanceRequestRepository.findByHodIdAndManagerStatusAndHodStatus(approverId, "APPROVED", "PENDING");
 		} else {
 			requests = manualAttendanceRequestRepository.findByManagerIdAndManagerStatus(approverId, "PENDING");
 		}
@@ -1461,14 +1486,14 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 					// Names for detail view
 					employeeRepository.findById(req.getUserId()).ifPresent(e -> dto.setEmployeeName(e.getFullName()));
 					com.maharecruitment.gov.in.recruitment.entity.EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
-							.findByEmployeeId(req.getUserId());
+							.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(req.getUserId(), "PRIMARY").orElse(null);
 					if (mapping != null) {
 						if (mapping.getProjectId() != null) {
 							projectRepo.findById(mapping.getProjectId())
 									.ifPresent(p -> dto.setProjectName(p.getProjectName()));
 						}
-						dto.setManagerName(resolveReportingAuthorityName(mapping));
 					}
+					populateManualApproverNames(dto, req);
 					return dto;
 				}).collect(Collectors.toList());
 	}
@@ -1483,14 +1508,11 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 		EmployeeEntity employee = employeeRepository.findById(employeeId).orElse(null);
 		String employeeName = employee != null ? employee.getFullName() : null;
 		EmployeeReportingMappingEntity reportingMapping = employeeReportingMappingRepository
-				.findByEmployeeId(employeeId);
+				.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(employeeId, "PRIMARY").orElse(null);
 		String projectName = reportingMapping != null && reportingMapping.getProjectId() != null
 				? projectRepo.findById(reportingMapping.getProjectId())
 						.map(project -> project.getProjectName())
 						.orElse(null)
-				: null;
-		String managerName = reportingMapping != null
-				? resolveReportingAuthorityName(reportingMapping)
 				: null;
 
 		return entities.stream().map(req -> {
@@ -1508,23 +1530,45 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 			dto.setCreatedAt(req.getCreatedAt());
 			dto.setEmployeeName(employeeName);
 			dto.setProjectName(projectName);
-			dto.setManagerName(managerName);
+			populateManualApproverNames(dto, req);
 
 			return dto;
 		}).collect(Collectors.toList());
+	}
+
+	private void populateManualApproverNames(ManualAttendanceRequestDTO dto,
+			com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity request) {
+		if (request.getManagerId() != null) {
+			employeeRepository.findById(request.getManagerId())
+					.ifPresent(manager -> dto.setManagerName(manager.getFullName()));
+		}
+		dto.setHodName(resolveAuthorityUserName(request.getHodId()));
 	}
 
 	@Override
 	public void approveRejectManualAttendance(Long requestId, Long approverId, String status, String comments,
 			String roleType) {
 		com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity request = manualAttendanceRequestRepository
-				.findById(requestId)
-				.orElseThrow(() -> new RuntimeException("Request not found"));
+				.findForDecision(requestId)
+				.orElseThrow(() -> new IllegalArgumentException("Request not found"));
+		if ("APPROVED".equalsIgnoreCase(status)) {
+			status = "APPROVED";
+		} else if ("REJECTED".equalsIgnoreCase(status)) {
+			status = "REJECTED";
+		} else {
+			throw new IllegalArgumentException("Choose Approve or Reject.");
+		}
+		if (!"PENDING".equalsIgnoreCase(request.getHodStatus())) {
+			throw new IllegalStateException("This attendance request is already closed.");
+		}
 
 		if ("MANAGER".equalsIgnoreCase(roleType) || "STM".equalsIgnoreCase(roleType)
 				|| "PM".equalsIgnoreCase(roleType)) {
-			if (!Objects.equals(request.getManagerId(), approverId)) {
+			if (approverId == null || !Objects.equals(request.getManagerId(), approverId)) {
 				throw new RuntimeException("Unauthorized: You are not the assigned manager for this request.");
+			}
+			if (!"PENDING".equalsIgnoreCase(request.getManagerStatus())) {
+				throw new IllegalStateException("This request is no longer pending with the manager.");
 			}
 			request.setManagerStatus(status);
 			request.setManagerComments(comments);
@@ -1536,8 +1580,11 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 			}
 
 		} else if ("HOD".equalsIgnoreCase(roleType)) {
-			if (!request.getHodId().equals(approverId)) {
+			if (approverId == null || !Objects.equals(request.getHodId(), approverId)) {
 				throw new RuntimeException("Unauthorized: You are not the assigned HOD for this request.");
+			}
+			if (!"APPROVED".equalsIgnoreCase(request.getManagerStatus())) {
+				throw new IllegalStateException("This request is still pending with the attendance manager.");
 			}
 			request.setHodStatus(status);
 			request.setHodComments(comments);
@@ -1582,6 +1629,8 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 				daily.setYear(year);
 				dailyAttendanceInternalRepository.save(daily);
 			}
+		} else {
+			throw new IllegalArgumentException("Choose the Manager or HOD approval stage.");
 		}
 
 		manualAttendanceRequestRepository.save(request);

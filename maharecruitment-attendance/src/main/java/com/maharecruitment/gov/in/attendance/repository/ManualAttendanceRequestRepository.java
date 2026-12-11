@@ -2,11 +2,17 @@ package com.maharecruitment.gov.in.attendance.repository;
 
 import com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface ManualAttendanceRequestRepository extends JpaRepository<ManualAttendanceRequestEntity, Long> {
@@ -32,6 +38,8 @@ public interface ManualAttendanceRequestRepository extends JpaRepository<ManualA
 
     List<ManualAttendanceRequestEntity> findByHodIdAndManagerStatusAndHodStatus(Long hodId, String managerStatus, String hodStatus);
 
-    List<ManualAttendanceRequestEntity> findByHodIdAndHodStatus(Long hodId, String hodStatus);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select request from ManualAttendanceRequestEntity request where request.id = :id")
+    Optional<ManualAttendanceRequestEntity> findForDecision(@Param("id") Long id);
 
 }
