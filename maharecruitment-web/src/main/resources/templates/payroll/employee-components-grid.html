@@ -192,7 +192,7 @@
                         if (from) { body.append('effectiveFrom', from.value); }
                         if (token) { body.append('_csrf', token.value); }
                         cells.forEach(function (cell) {
-                            if (cell.value !== '' && (cell.getAttribute('data-edited') === '1' || (checkOnly && cell.getAttribute('data-code') !== 'PF_ER'))) {
+                            if (cell.value !== '' && (cell.getAttribute('data-edited') === '1' || cell.getAttribute('data-code') === 'BASIC' || (checkOnly && cell.getAttribute('data-code') !== 'PF_ER'))) {
                                 body.append('ov_' + cell.getAttribute('data-code'), cell.value);
                             }
                         });

@@ -184,7 +184,7 @@
                     if (from) { body.append('effectiveFrom', from.value); }
                     if (token) { body.append('_csrf', token.value); }
                     inputs.forEach(function (input) {
-                        if (input.value !== '' && (input.getAttribute('data-edited') === '1' || (checkOnly === true && input.getAttribute('data-code') !== 'PF_ER'))) {
+                        if (input.value !== '' && (input.getAttribute('data-edited') === '1' || input.getAttribute('data-code') === 'BASIC' || (checkOnly === true && input.getAttribute('data-code') !== 'PF_ER'))) {
                             body.append('ov_' + input.getAttribute('data-code'), input.value);
                         }
                     });

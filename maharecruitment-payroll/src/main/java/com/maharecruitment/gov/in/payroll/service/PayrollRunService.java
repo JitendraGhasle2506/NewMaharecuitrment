@@ -977,9 +977,21 @@ public class PayrollRunService {
         context.put("PAID_DAYS", BigDecimal.valueOf(daysInMonth));
         context.put("LOP_DAYS", BigDecimal.ZERO);
         try {
-            return new HashMap<>(SalaryCalculator.calculate(rules, new Inputs(input, ctc, normalise(overrides)),
-                    BigDecimal.ONE, Map.of(), context, newSlabLookup(),
+            Map<String, BigDecimal> amounts = new HashMap<>(SalaryCalculator.calculate(rules,
+                    new Inputs(input, ctc, normalise(overrides)), BigDecimal.ONE, Map.of(), context, newSlabLookup(),
                     settings.getInt(PayrollSettingService.AMOUNT_DECIMALS, 0)));
+            if (ctc == null || ctc.signum() == 0) {
+                // no CTC on the salary: a balancing amount (CTC minus the rest) would be a meaningless 0, so the
+                // screen keeps the figure it already has
+                Map<String, BigDecimal> typed = normalise(overrides);
+                for (Rule rule : rules) {
+                    if (rule.method() == CalcMethod.BALANCING
+                            && !typed.containsKey(rule.code().toUpperCase(Locale.ROOT))) {
+                        amounts.remove(rule.code());
+                    }
+                }
+            }
+            return amounts;
         } catch (RuntimeException ex) {
             return new HashMap<>();
         }
