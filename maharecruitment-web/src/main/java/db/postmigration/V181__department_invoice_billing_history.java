@@ -11,7 +11,7 @@ public class V181__department_invoice_billing_history extends BaseJavaMigration 
     public void migrate(Context context) throws Exception {
         try (Statement statement = context.getConnection().createStatement()) {
             statement.execute("""
-                    create table invoice_department_billing_history (
+                    create table if not exists invoice_department_billing_history (
                         history_id bigint generated always as identity primary key,
                         department_id bigint not null,
                         action varchar(10) not null,
@@ -24,10 +24,11 @@ public class V181__department_invoice_billing_history extends BaseJavaMigration 
                     )
                     """);
             statement.execute("""
-                    create index on invoice_department_billing_history (department_id, history_id desc)
+                    create index if not exists invoice_department_billing_history_department_id_history_id_idx
+                    on invoice_department_billing_history (department_id, history_id desc)
                     """);
             statement.execute("""
-                    create function record_department_billing_history() returns trigger
+                    create or replace function record_department_billing_history() returns trigger
                     language plpgsql as $$
                     begin
                         if tg_op = 'INSERT' then
@@ -45,6 +46,9 @@ public class V181__department_invoice_billing_history extends BaseJavaMigration 
                         return new;
                     end;
                     $$
+                    """);
+            statement.execute("""
+                    drop trigger if exists department_billing_history on invoice_department_billing_master
                     """);
             statement.execute("""
                     create trigger department_billing_history

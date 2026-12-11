@@ -24,12 +24,43 @@
         .tax-generation-shell .card-header { padding: 10px 12px 2px !important; background: #fff; border: 0; }
         .tax-generation-form { display: grid; gap: 8px 10px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
         .tax-generation-field { min-width: 0; grid-column: span 3; }
-        .tax-generation-field.department { grid-column: span 4; }
-        .tax-generation-field.project { grid-column: span 5; }
-        .tax-generation-field.subdepartment { grid-column: span 3; }
-        .tax-generation-field.date { grid-column: span 2; }
+        .tax-generation-field.department { grid-column: span 6; }
+        .tax-generation-field.subdepartment { grid-column: span 6; }
+        .tax-generation-field.project { grid-column: span 12; }
+        .tax-generation-field.date { grid-column: span 3; }
+        .tax-generation-field.actions { grid-column: span 6; display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+        .tax-generation-shell .form-select, .tax-generation-shell .form-control { height: 32px; font-size: 12px; padding: 0 .6rem; line-height: 30px; border-color: #cfd9e6; border-radius: 6px; }
+        .tax-generation-shell .form-select { padding-right: 1.8rem; }
+        .tax-generation-form { align-items: end; }
+        .tax-generation-field .form-label { margin-bottom: 4px; font-size: 11px; }
+        .tax-generation-field.actions .btn { height: 32px; padding: 0 1rem; display: inline-flex; align-items: center; }
+        .tax-generation-field.date .form-control { width: 100%; }
+        .tg-dd { position: relative; }
+        .tg-dd > select { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; opacity: 0; pointer-events: none; }
+        .tg-dd-btn { width: 100%; height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 .6rem; border: 1px solid #cfd9e6; border-radius: 6px; background: #fff; font-size: 12px; color: #1c2b3a; text-align: left; cursor: pointer; }
+        .tg-dd-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tg-dd-btn::after { content: ""; flex: 0 0 auto; width: 7px; height: 7px; border-right: 2px solid #5b6b7c; border-bottom: 2px solid #5b6b7c; transform: rotate(45deg) translateY(-2px); }
+        .tg-dd-btn:focus, .tg-dd.open .tg-dd-btn { outline: 0; border-color: #2f6fb3; box-shadow: 0 0 0 .2rem rgba(47,111,179,.15); }
+        .tg-dd-btn:disabled { background: #f3f6fa; color: #8a97a6; cursor: not-allowed; }
+        .tg-dd-btn.placeholder span { color: #7a8796; }
+        .tg-dd-panel { display: none; position: absolute; z-index: 50; left: 0; right: 0; top: calc(100% + 2px); background: #fff; border: 1px solid #cfd9e6; border-radius: 6px; box-shadow: 0 6px 18px rgba(23,54,93,.15); }
+        .tg-dd.open .tg-dd-panel { display: block; }
+        .tg-dd-search { display: block; width: calc(100% - 12px); margin: 6px; height: 28px; padding: 0 .5rem; font-size: 12px; border: 1px solid #cfd9e6; border-radius: 6px; }
+        .tg-dd-search:focus { outline: 0; border-color: #2f6fb3; box-shadow: 0 0 0 .15rem rgba(47,111,179,.15); }
+        .tg-dd-list { max-height: 220px; overflow-y: auto; margin: 0; padding: 0 0 4px; list-style: none; }
+        .tg-dd-list li.tg-dd-empty { color: #7a8796; cursor: default; font-style: italic; }
+        .tg-dd-list li.tg-dd-empty:hover { background: transparent; }
+        .tg-dd-list li { padding: 6px 10px; font-size: 12px; line-height: 1.4; white-space: normal; word-break: break-word; cursor: pointer; }
+        .tg-dd-list li:hover, .tg-dd-list li.active { background: #e6eef8; }
+        .tg-dd-list li.selected { background: #17365d; color: #fff; }
+        .tax-generation-shell .form-select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+        .tax-generation-shell .form-select:focus, .tax-generation-shell .form-control:focus { border-color: #2f6fb3; box-shadow: 0 0 0 .2rem rgba(47,111,179,.15); }
+        .tax-generation-shell .form-select:disabled { background-color: #f3f6fa; color: #8a97a6; }
+        .tax-generation-shell .form-label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+        .tax-generation-project-hint { display: none; margin-top: 6px; padding: 6px 10px; border-left: 3px solid #2f6fb3; background: #f1f6fc; border-radius: 4px; color: #17365d; font-size: 12px; line-height: 1.45; word-break: break-word; }
+        .tax-generation-project-hint.show { display: block; }
         .tax-generation-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-        .tax-generation-note { margin-top: 6px; color: #5b6b7c; font-size: 11px; text-align: right; }
+        .tax-generation-note { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #dde6f0; color: #5b6b7c; font-size: 11px; text-align: left; }
         .tax-generation-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
         .tax-generation-stat { border: 1px solid #dde6f0; border-radius: 10px; padding: 8px 12px; background: #fff; }
         .tax-generation-stat-label { color: #5b6b7c; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
@@ -55,8 +86,8 @@
         .tax-generation-empty { padding: 28px 12px; text-align: center; color: #5b6b7c; }
         @media (max-width: 1199.98px) {
             .tax-generation-form { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-            .tax-generation-field, .tax-generation-field.department, .tax-generation-field.project { grid-column: span 3; }
-            .tax-generation-field.subdepartment { grid-column: span 3; }
+            .tax-generation-field, .tax-generation-field.department, .tax-generation-field.subdepartment { grid-column: span 3; }
+            .tax-generation-field.project, .tax-generation-field.actions { grid-column: span 6; }
             .tax-generation-field.date { grid-column: span 3; }
             .tax-generation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -64,7 +95,7 @@
             .tax-generation-shell h2 { font-size: 16px; }
             .tax-generation-form, .tax-generation-summary { grid-template-columns: 1fr; }
             .tax-generation-field, .tax-generation-field.department, .tax-generation-field.project,
-            .tax-generation-field.subdepartment, .tax-generation-field.date { grid-column: auto; }
+            .tax-generation-field.subdepartment, .tax-generation-field.date, .tax-generation-field.actions { grid-column: auto; }
             .tax-generation-actions { justify-content: stretch; }
             .tax-generation-actions .btn { width: 100%; }
             .tax-generation-note { text-align: left; }
@@ -163,6 +194,7 @@
                                         Project
                                     </option>
                                 </select>
+                                <div id="projectHint" class="tax-generation-project-hint"></div>
                             </div>
 
                             <div class="tax-generation-field date">
@@ -174,9 +206,7 @@
                                 <label class="form-label fw-semibold" for="endDate">End Date</label>
                                 <input id="endDate" type="date" class="form-control" th:field="*{endDate}" required>
                             </div>
-                        </div>
-
-                        <div class="tax-generation-actions">
+                            <div class="tax-generation-field actions">
                             <button type="submit" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
                                 <i class="fa-solid fa-users me-1"></i> Load
                             </button>
@@ -186,6 +216,7 @@
                                 th:formaction="@{${previewAction ?: '/invoice/tax-invoices/generate/employee-preview'}}">
                                 <i class="fa-solid fa-file-invoice me-1"></i> <span th:text="${previewLabel ?: 'Preview Tax Invoice'}">Preview Tax Invoice</span>
                             </button>
+                            </div>
                         </div>
                         <div class="tax-generation-note" th:text="${selectionNote ?: 'Select a department and project, then Load employees and Preview Tax Invoice. Enter billing details in the preview before generating the invoice.'}">
                             Select a department and project, then Load employees and Preview Tax Invoice.
@@ -546,6 +577,116 @@
                     field.addEventListener('change', invalidateLoadedEmployees);
                 }
             });
+
+            // Long project names are truncated in the select, so echo the full selection below it.
+            const projectHint = document.getElementById('projectHint');
+            function updateProjectHint() {
+                const option = projectSelect.options[projectSelect.selectedIndex];
+                const text = option && projectSelect.value ? option.text : '';
+                projectSelect.title = text;
+                if (projectHint) {
+                    projectHint.textContent = text;
+                    projectHint.classList.toggle('show', !!text);
+                }
+            }
+            projectSelect.addEventListener('change', updateProjectHint);
+            new MutationObserver(updateProjectHint).observe(projectSelect, { childList: true });
+            updateProjectHint();
+
+            // Custom dropdown: native <option> text cannot wrap, so mirror each select with a wrapping list.
+            function enhanceSelect(select) {
+                const wrap = document.createElement('div');
+                wrap.className = 'tg-dd';
+                select.parentNode.insertBefore(wrap, select);
+                wrap.appendChild(select);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'tg-dd-btn';
+                const label = document.createElement('span');
+                btn.appendChild(label);
+                const list = document.createElement('ul');
+                list.className = 'tg-dd-list';
+                const panel = document.createElement('div');
+                panel.className = 'tg-dd-panel';
+                const search = document.createElement('input');
+                search.type = 'text';
+                search.className = 'tg-dd-search';
+                search.placeholder = 'Search...';
+                search.autocomplete = 'off';
+                panel.appendChild(search);
+                panel.appendChild(list);
+                wrap.appendChild(btn);
+                wrap.appendChild(panel);
+
+                function filterList() {
+                    const term = search.value.trim().toLowerCase();
+                    let visible = 0;
+                    list.querySelectorAll('li:not(.tg-dd-empty)').forEach(function (li) {
+                        const show = !term || li.textContent.toLowerCase().indexOf(term) !== -1;
+                        li.style.display = show ? '' : 'none';
+                        if (show) { visible++; }
+                    });
+                    let empty = list.querySelector('.tg-dd-empty');
+                    if (!visible) {
+                        if (!empty) {
+                            empty = document.createElement('li');
+                            empty.className = 'tg-dd-empty';
+                            empty.textContent = 'No matches found';
+                            list.appendChild(empty);
+                        }
+                    } else if (empty) {
+                        empty.remove();
+                    }
+                }
+                search.addEventListener('input', filterList);
+
+                function refresh() {
+                    const selected = select.options[select.selectedIndex];
+                    label.textContent = selected ? selected.text : '';
+                    btn.classList.toggle('placeholder', !select.value);
+                    btn.disabled = select.disabled;
+                    list.innerHTML = '';
+                    Array.prototype.forEach.call(select.options, function (option) {
+                        const li = document.createElement('li');
+                        li.textContent = option.text;
+                        li.dataset.value = option.value;
+                        if (option.value === select.value) { li.classList.add('selected'); }
+                        list.appendChild(li);
+                    });
+                }
+                function close() { wrap.classList.remove('open'); }
+
+                btn.addEventListener('click', function () {
+                    const open = !wrap.classList.contains('open');
+                    document.querySelectorAll('.tg-dd.open').forEach(function (el) { el.classList.remove('open'); });
+                    if (open) {
+                        wrap.classList.add('open');
+                        search.value = '';
+                        filterList();
+                        search.focus();
+                        const sel = list.querySelector('.selected');
+                        if (sel) { list.scrollTop = sel.offsetTop - 40; }
+                    }
+                });
+                list.addEventListener('click', function (event) {
+                    const li = event.target.closest('li');
+                    if (!li || li.classList.contains('tg-dd-empty')) { return; }
+                    select.value = li.dataset.value;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    refresh();
+                    close();
+                });
+                document.addEventListener('click', function (event) {
+                    if (!wrap.contains(event.target)) { close(); }
+                });
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') { close(); }
+                });
+                new MutationObserver(refresh).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+                select.addEventListener('change', refresh);
+                refresh();
+            }
+            [departmentSelect, subDepartmentSelect, projectSelect].forEach(enhanceSelect);
 
             // The server renders lists already scoped to the posted selection; lock dependents until a department is chosen.
             if (!departmentSelect.value) {
