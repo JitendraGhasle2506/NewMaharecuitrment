@@ -408,12 +408,25 @@ class PayrollRunServiceIntegrationTest {
                             org.assertj.core.api.Assertions.tuple(1L, "G_PROJ", 3500),
                             org.assertj.core.api.Assertions.tuple(2L, "G_PROJ", 1500));
 
-            // an overlapping period for a component the employee already has is skipped, not duplicated
-            var overlap = inTx(() -> grid.saveGrid(List.of(
+            // a later date carries forward: April keeps the old amount, May onward gets the new one
+            var later = inTx(() -> grid.saveGrid(List.of(
                     new EmployeeComponentService.Cell(1L, project.getId(), new BigDecimal("999"), true)),
                     LocalDate.of(2026, 5, 1), null, null, "tester"));
-            assertThat(overlap.created()).isZero();
-            assertThat(overlap.skipped()).singleElement().asString().contains("already given");
+            assertThat(later.created()).isZero();
+            assertThat(later.updated()).isEqualTo(1);
+            assertThat(later.skipped()).isEmpty();
+            var april = inTx(() -> employeeComponentRepository.findEffective(from, from.plusDays(29)));
+            assertThat(april).filteredOn(r -> r.getEmployeeId() == 1L && r.getComponent().getCode().equals("G_PROJ"))
+                    .extracting(r -> r.getAmount().intValue()).containsExactly(3500);
+            var may = inTx(() -> employeeComponentRepository.findEffective(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31)));
+            assertThat(may).filteredOn(r -> r.getEmployeeId() == 1L && r.getComponent().getCode().equals("G_PROJ"))
+                    .extracting(r -> r.getAmount().intValue()).containsExactly(999);
+
+            // an unchanged cell is left alone
+            var same = inTx(() -> grid.saveGrid(List.of(
+                    new EmployeeComponentService.Cell(1L, project.getId(), new BigDecimal("999"), true)),
+                    LocalDate.of(2026, 5, 1), null, null, "tester"));
+            assertThat(same.created() + same.updated() + same.removed()).isZero();
         } finally {
             inTx(() -> {
                 employeeComponentRepository.findAll().stream()

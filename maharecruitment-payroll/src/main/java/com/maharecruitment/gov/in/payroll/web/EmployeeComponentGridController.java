@@ -99,10 +99,13 @@ public class EmployeeComponentGridController {
             for (PayComponent component : selected) {
                 String value = "";
                 boolean blocked = context.inStructure(employee.getEmployeeId(), component.getId());
-                for (EmployeeComponent existing : context.existingFor(employee.getEmployeeId())) {
-                    if (existing.getComponent().getId().equals(component.getId()) && from.equals(existing.getEffectiveFrom())) {
+                // the amount already in force on the chosen date (or the latest earlier one), so the grid starts from
+                // the previous figures and only the changes need typing
+                for (EmployeeComponent existing : service.coveringRows(context, employee.getEmployeeId(), from)) {
+                    if (existing.getComponent().getId().equals(component.getId())) {
                         value = existing.getAmount().stripTrailingZeros().toPlainString();
                         prorate.putIfAbsent(component.getId(), existing.isProrate());
+                        break;
                     }
                 }
                 cells.add(new GridCell(component.getId(), value, blocked, component.getCode()));

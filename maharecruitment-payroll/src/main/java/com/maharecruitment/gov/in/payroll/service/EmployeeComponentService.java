@@ -140,8 +140,10 @@ public class EmployeeComponentService {
     }
 
     /**
-     * Saves a grid. A cell with an amount creates a row (or updates the row that starts on the same date), a blank
-     * cell switches that row off. Cells that break a rule are skipped and reported; the others are still saved.
+     * Saves a grid from one date. Months before the date keep their old amounts: a row that started earlier is ended
+     * the day before and the new amount starts on the date. A row that starts on the date is updated, an unchanged
+     * cell is left alone and a blank cell removes the component from the date onward. Cells that break a rule are
+     * skipped and reported; the others are still saved.
      */
     @Transactional
     public Result saveGrid(List<Cell> cells, LocalDate from, LocalDate to, String remarks, String actor) {
@@ -159,50 +161,101 @@ public class EmployeeComponentService {
                 skipped.add(who + ": component not found");
                 continue;
             }
-            EmployeeComponent sameStart = null;
-            for (EmployeeComponent row : context.existingFor(cell.employeeId())) {
-                if (row.getComponent().getId().equals(component.getId()) && from.equals(row.getEffectiveFrom())) {
-                    sameStart = row;
+            EmployeeComponent current = null;
+            for (EmployeeComponent row : coveringRows(context, cell.employeeId(), from)) {
+                if (row.getComponent().getId().equals(component.getId())) {
+                    current = row;
                     break;
                 }
             }
             if (cell.amount() == null) {
-                if (sameStart != null) {
-                    sameStart.setActive(false);
-                    sameStart.setUpdatedBy(actor);
-                    repository.save(sameStart);
-                    context.existing.get(cell.employeeId()).remove(sameStart);
+                if (current != null) {
+                    if (current.getEffectiveFrom().isBefore(from)) {
+                        current.setEffectiveTo(from.minusDays(1));
+                    } else {
+                        current.setActive(false);
+                        context.existing.get(cell.employeeId()).remove(current);
+                    }
+                    current.setUpdatedBy(actor);
+                    repository.save(current);
                     removed++;
                 }
                 continue;
             }
             try {
-                check(context, cell.employeeId(), component, cell.amount(), from, to, sameStart == null ? null : sameStart.getId());
+                if (current != null) {
+                    if (current.getAmount().compareTo(cell.amount()) == 0 && current.isProrate() == cell.prorate()) {
+                        continue; // nothing changed
+                    }
+                    LocalDate end = to != null ? to : current.getEffectiveTo();
+                    if (current.getEffectiveFrom().isBefore(from)) {
+                        guardLater(context, cell.employeeId(), component, from, end, current.getId());
+                        check(context, cell.employeeId(), component, cell.amount(), from, end, current.getId());
+                        // carry forward: months before the date keep the old amount, the new one starts on the date
+                        current.setEffectiveTo(from.minusDays(1));
+                        current.setUpdatedBy(actor);
+                        repository.save(current);
+                        EmployeeComponent next = new EmployeeComponent();
+                        next.setEmployeeId(cell.employeeId());
+                        next.setComponent(component);
+                        next.setAmount(cell.amount());
+                        next.setProrate(cell.prorate());
+                        next.setEffectiveFrom(from);
+                        next.setEffectiveTo(end);
+                        next.setRemarks(remarks != null ? remarks : current.getRemarks());
+                        next.setCreatedBy(actor);
+                        next.setUpdatedBy(actor);
+                        next = repository.save(next);
+                        context.existing.computeIfAbsent(cell.employeeId(), id -> new ArrayList<>()).add(next);
+                    } else {
+                        check(context, cell.employeeId(), component, cell.amount(), current.getEffectiveFrom(), end, current.getId());
+                        current.setAmount(cell.amount());
+                        current.setProrate(cell.prorate());
+                        current.setEffectiveTo(end);
+                        if (remarks != null) {
+                            current.setRemarks(remarks);
+                        }
+                        current.setUpdatedBy(actor);
+                        repository.save(current);
+                    }
+                    updated++;
+                } else {
+                    guardLater(context, cell.employeeId(), component, from, to, null);
+                    check(context, cell.employeeId(), component, cell.amount(), from, to, null);
+                    EmployeeComponent row = new EmployeeComponent();
+                    row.setEmployeeId(cell.employeeId());
+                    row.setComponent(component);
+                    row.setAmount(cell.amount());
+                    row.setProrate(cell.prorate());
+                    row.setEffectiveFrom(from);
+                    row.setEffectiveTo(to);
+                    row.setRemarks(remarks);
+                    row.setCreatedBy(actor);
+                    row.setUpdatedBy(actor);
+                    row = repository.save(row);
+                    context.existing.computeIfAbsent(cell.employeeId(), id -> new ArrayList<>()).add(row);
+                    created++;
+                }
             } catch (IllegalArgumentException ex) {
                 skipped.add(who + " / " + component.getCode() + ": " + ex.getMessage());
-                continue;
-            }
-            EmployeeComponent row = sameStart != null ? sameStart : new EmployeeComponent();
-            if (sameStart == null) {
-                row.setEmployeeId(cell.employeeId());
-                row.setComponent(component);
-                row.setEffectiveFrom(from);
-                row.setCreatedBy(actor);
-                created++;
-            } else {
-                updated++;
-            }
-            row.setAmount(cell.amount());
-            row.setProrate(cell.prorate());
-            row.setEffectiveTo(to);
-            row.setRemarks(remarks);
-            row.setUpdatedBy(actor);
-            row = repository.save(row);
-            if (sameStart == null) {
-                context.existing.computeIfAbsent(cell.employeeId(), id -> new ArrayList<>()).add(row);
             }
         }
         return new Result(created, updated, removed, skipped);
+    }
+
+    /** A later amount of the same component would be overlapped by the new one: say so in plain words. */
+    private void guardLater(Context context, Long employeeId, PayComponent component, LocalDate from, LocalDate to,
+            Long selfId) {
+        for (EmployeeComponent other : context.existingFor(employeeId)) {
+            if (!other.getComponent().getId().equals(component.getId())
+                    || (selfId != null && selfId.equals(other.getId()))) {
+                continue;
+            }
+            if (other.getEffectiveFrom().isAfter(from) && (to == null || !other.getEffectiveFrom().isAfter(to))) {
+                throw new IllegalArgumentException("a later amount from " + other.getEffectiveFrom()
+                        + " already exists; change that date first");
+            }
+        }
     }
 
     /** One line of the per-employee screen: is the component assigned, and with which amount. */

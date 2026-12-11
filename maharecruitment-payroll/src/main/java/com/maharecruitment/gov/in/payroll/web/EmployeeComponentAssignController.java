@@ -101,6 +101,14 @@ public class EmployeeComponentAssignController {
         for (EmployeeComponent row : service.coveringRows(context, employeeId, from)) {
             current.putIfAbsent(row.getComponent().getId(), row);
         }
+        // a component not in force on the chosen date but given in an earlier period: its last amount is shown as the
+        // starting point (not ticked), so only what changes needs typing
+        Map<Long, EmployeeComponent> previous = new java.util.HashMap<>();
+        for (EmployeeComponent row : context.existingFor(employeeId)) { // newest start date first
+            if (row.getEffectiveFrom().isBefore(from) && !current.containsKey(row.getComponent().getId())) {
+                previous.putIfAbsent(row.getComponent().getId(), row);
+            }
+        }
         // amounts of the components that come from the salary structure (with the employee's overrides applied)
         var salary = service.currentSalary(employeeId, from);
         Map<String, BigDecimal> structureAmounts = new java.util.HashMap<>();
@@ -139,11 +147,13 @@ public class EmployeeComponentAssignController {
                         effectiveProrate.getOrDefault(code, true), "Salary structure", overridden,
                         percentOf(structureRules.get(code)), basesOf(structureRules.get(code))));
             } else {
+                EmployeeComponent shown = row != null ? row : previous.get(component.getId());
                 lines.add(new ComponentLine(component.getId(), component.getCode(), component.getName(),
                         component.getType().name(), false, row != null,
-                        row == null ? "" : row.getAmount().stripTrailingZeros().toPlainString(),
-                        row == null || row.isProrate(),
-                        row == null ? "" : row.getEffectiveFrom() + " to " + (row.getEffectiveTo() == null ? "open" : row.getEffectiveTo()),
+                        shown == null ? "" : shown.getAmount().stripTrailingZeros().toPlainString(),
+                        shown == null || shown.isProrate(),
+                        shown == null ? "" : (row == null ? "Earlier: " : "") + shown.getEffectiveFrom() + " to "
+                                + (shown.getEffectiveTo() == null ? "open" : shown.getEffectiveTo()),
                         false, percentOf(suggestedRules.get(component.getCode().toUpperCase(java.util.Locale.ROOT))),
                         basesOf(suggestedRules.get(component.getCode().toUpperCase(java.util.Locale.ROOT)))));
             }
