@@ -432,13 +432,22 @@ public class PayrollRunController {
 
     // ---------------------------------------------------------------- helpers
 
-    /** One cause of error lines and how many employees it affects. */
-    public record ProblemCount(String reason, long employees) {
+    /** One cause of error lines, how many employees it affects, how to fix it and which employees (with their dates). */
+    public record ProblemCount(String reason, long employees, String fix, List<String> details) {
+        public ProblemCount(String reason, long employees) {
+            this(reason, employees, null, List.of());
+        }
     }
 
-    /** Groups the messages of ERROR lines by cause (numbers and dates removed) so 48 errors read as a few reasons. */
+    /**
+     * Groups the messages of ERROR lines by cause (numbers and dates removed) so 48 errors read as a few reasons.
+     * A message may carry " Details: ..." (this employee's dates) and " Fix: ..." (what to do); those are kept apart
+     * so the reason stays the same for every employee while the details are listed per employee.
+     */
     static List<ProblemCount> summariseProblems(List<PayrollRunEmployee> lines) {
         Map<String, Long> counts = new LinkedHashMap<>();
+        Map<String, String> fixes = new LinkedHashMap<>();
+        Map<String, List<String>> details = new LinkedHashMap<>();
         for (PayrollRunEmployee line : lines) {
             if (!"ERROR".equals(line.getLineStatus())) {
                 continue;
@@ -446,7 +455,29 @@ public class PayrollRunController {
             String message = line.getMessage() == null || line.getMessage().isBlank() ? "Unknown error" : line.getMessage();
             java.util.Set<String> reasons = new java.util.LinkedHashSet<>();
             for (String part : message.split(";\\s*")) {
-                reasons.add(part.replaceAll("\\d{4}-\\d{2}-\\d{2}|\\d+/\\d{4}|\\d+(\\.\\d+)?", "#").trim());
+                String text = part;
+                String fix = null;
+                String detail = null;
+                int fixAt = text.indexOf(" Fix: ");
+                if (fixAt >= 0) {
+                    fix = text.substring(fixAt + 6).trim();
+                    text = text.substring(0, fixAt);
+                }
+                int detailAt = text.indexOf(" Details: ");
+                if (detailAt >= 0) {
+                    detail = text.substring(detailAt + 10).trim();
+                    text = text.substring(0, detailAt);
+                }
+                String reason = text.replaceAll("\\d{4}-\\d{2}-\\d{2}|\\d+/\\d{4}|\\d+(\\.\\d+)?", "#").trim();
+                reasons.add(reason);
+                if (fix != null) {
+                    fixes.putIfAbsent(reason, fix);
+                }
+                if (detail != null) {
+                    String who = (line.getEmployeeCode() == null ? "" : line.getEmployeeCode() + " - ")
+                            + (line.getEmployeeName() == null ? "" : line.getEmployeeName());
+                    details.computeIfAbsent(reason, k -> new ArrayList<>()).add(who + ": " + detail);
+                }
             }
             for (String reason : reasons) {
                 counts.merge(reason, 1L, Long::sum);
@@ -454,7 +485,8 @@ public class PayrollRunController {
         }
         return counts.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .map(e -> new ProblemCount(e.getKey(), e.getValue()))
+                .map(e -> new ProblemCount(e.getKey(), e.getValue(), fixes.get(e.getKey()),
+                        details.getOrDefault(e.getKey(), List.of())))
                 .toList();
     }
 

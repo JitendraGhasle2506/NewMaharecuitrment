@@ -96,7 +96,13 @@
                 <div th:if="${problems != null and !problems.isEmpty()}" class="alert alert-danger" role="alert">
                     <strong th:text="${run.errorCount + ' employee(s) cannot be paid. Why:'}">Why</strong>
                     <ul class="mb-0">
-                        <li th:each="p : ${problems}"><strong th:text="${p.employees}">1</strong> &times; <span th:text="${p.reason}">reason</span></li>
+                        <li th:each="p : ${problems}" class="mb-2"><strong th:text="${p.employees}">1</strong> &times; <span th:text="${p.reason}">reason</span>
+                            <div class="small" th:if="${p.fix != null}"><strong>How to fix:</strong> <span th:text="${p.fix}">fix</span></div>
+                            <details class="small" th:if="${!p.details.isEmpty()}">
+                                <summary>Employees and their dates</summary>
+                                <ul class="mb-0"><li th:each="d : ${p.details}" th:text="${d}">Name: dates</li></ul>
+                            </details>
+                        </li>
                     </ul>
                     <div class="small mt-1">Employees with errors are left out of the totals below. Fix the cause, then click Regenerate.</div>
                 </div>

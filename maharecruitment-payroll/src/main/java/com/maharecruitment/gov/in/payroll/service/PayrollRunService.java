@@ -255,6 +255,8 @@ public class PayrollRunService {
         BigDecimal totalGross = BigDecimal.ZERO;
         BigDecimal totalNet = BigDecimal.ZERO;
         List<PayrollRunEmployee> processed = new ArrayList<>();
+        Map<Long, List<String>> periodsOfSalary = null;
+        Map<Long, List<String>> periodsOfComponents = null;
         int errors = 0;
         List<LeaveBalance> ledger = new ArrayList<>();
 
@@ -391,7 +393,29 @@ public class PayrollRunService {
                 errors++;
             } else if (salary == null && !hasOwnComponents) {
                 line.setLineStatus("ERROR");
-                messages.add("Nothing to pay: Basic Salary is unavailable - no salary and no components are assigned for this month");
+                if (periodsOfSalary == null) {
+                    periodsOfSalary = new HashMap<>();
+                    for (EmployeeSalary any : salaryRepository.findAllByOrderByEmployeeIdAscEffectiveFromDesc()) {
+                        if (any.isActive()) {
+                            periodsOfSalary.computeIfAbsent(any.getEmployeeId(), id -> new ArrayList<>())
+                                    .add(periodText(any.getEffectiveFrom(), any.getEffectiveTo()));
+                        }
+                    }
+                    periodsOfComponents = new HashMap<>();
+                    for (EmployeeComponent any : employeeComponentRepository.findAllByOrderByEmployeeIdAscEffectiveFromDesc()) {
+                        if (any.isActive()) {
+                            periodsOfComponents.computeIfAbsent(any.getEmployeeId(), id -> new ArrayList<>())
+                                    .add(any.getComponent().getCode() + " " + periodText(any.getEffectiveFrom(), any.getEffectiveTo()));
+                        }
+                    }
+                }
+                messages.add("Nothing to pay: no salary and no components are assigned for this month"
+                        + " Details: pay month " + monthStart + " to " + monthEnd
+                        + ". Salary on file: " + String.join(", ", periodsOfSalary.getOrDefault(employee.getEmployeeId(), List.of("none")))
+                        + ". Components on file: " + String.join(", ", limited(periodsOfComponents.getOrDefault(employee.getEmployeeId(), List.of("none"))))
+                        + " Fix: open Employee Salary and add a salary whose dates cover " + monthStart + " to " + monthEnd
+                        + " (or extend the end date of the existing one), or assign components under Employee components"
+                        + " with Apply from on or before " + monthStart + ". Then click Regenerate.");
                 errors++;
             } else {
                 line.setStructureName(salary == null ? COMPONENTS_ONLY : salary.getStructure().getName());
@@ -981,12 +1005,32 @@ public class PayrollRunService {
         context.put("PAID_DAYS", BigDecimal.valueOf(daysInMonth));
         context.put("LOP_DAYS", BigDecimal.ZERO);
         try {
-            return new HashMap<>(SalaryCalculator.calculate(rules, new Inputs(input, ctc, normalise(overrides)),
-                    BigDecimal.ONE, Map.of(), context, newSlabLookup(),
+            Map<String, BigDecimal> amounts = new HashMap<>(SalaryCalculator.calculate(rules,
+                    new Inputs(input, ctc, normalise(overrides)), BigDecimal.ONE, Map.of(), context, newSlabLookup(),
                     settings.getInt(PayrollSettingService.AMOUNT_DECIMALS, 0)));
+            if (ctc == null || ctc.signum() == 0) {
+                // no CTC on the salary: a balancing amount (CTC minus the rest) would be a meaningless 0, so the
+                // screen keeps the figure it already has
+                Map<String, BigDecimal> typed = normalise(overrides);
+                for (Rule rule : rules) {
+                    if (rule.method() == CalcMethod.BALANCING
+                            && !typed.containsKey(rule.code().toUpperCase(Locale.ROOT))) {
+                        amounts.remove(rule.code());
+                    }
+                }
+            }
+            return amounts;
         } catch (RuntimeException ex) {
             return new HashMap<>();
         }
+    }
+
+    private static String periodText(LocalDate from, LocalDate to) {
+        return from + " to " + (to == null ? "open" : to.toString());
+    }
+
+    private static List<String> limited(List<String> items) {
+        return items.size() <= 4 ? items : new ArrayList<>(items.subList(0, 4));
     }
 
     /** Rules of the first structure that has any, for employees who have no salary structure of their own. */

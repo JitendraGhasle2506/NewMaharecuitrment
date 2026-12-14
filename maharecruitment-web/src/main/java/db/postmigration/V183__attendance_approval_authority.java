@@ -9,6 +9,8 @@ public class V183__attendance_approval_authority extends BaseJavaMigration {
 
     @Override
     public void migrate(Context context) throws Exception {
+        // Some databases recorded the payroll formula update as version 182.
+        new V182__attendance_reporting_approvers().migrate(context);
         try (Statement statement = context.getConnection().createStatement()) {
             statement.execute("""
                     create table if not exists attendance_approval_authority (
