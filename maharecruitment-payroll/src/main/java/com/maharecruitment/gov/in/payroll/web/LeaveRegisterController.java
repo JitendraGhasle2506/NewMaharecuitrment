@@ -90,6 +90,7 @@ public class LeaveRegisterController {
         }
 
         List<Row> rows = new ArrayList<>();
+        Map<Row, java.time.LocalDateTime> lastChange = new java.util.IdentityHashMap<>();
         for (EmployeeEntity employee : employeeRepository.findAllMahait()) {
             Map<String, LeaveBalance> own = byEmployee.get(employee.getEmployeeId());
             if (own == null) {
@@ -97,10 +98,16 @@ public class LeaveRegisterController {
             }
             String code = employee.getEmployeeCode() == null || employee.getEmployeeCode().isBlank() ? "-"
                     : employee.getEmployeeCode();
-            rows.add(new Row(code + " - " + employee.getFullName(),
+            Row row = new Row(code + " - " + employee.getFullName(),
                     values(types, own, LeaveBalance::getOpening), values(types, own, LeaveBalance::getAddition),
-                    values(types, own, LeaveBalance::getAdjusted), values(types, own, LeaveBalance::getClosing)));
+                    values(types, own, LeaveBalance::getAdjusted), values(types, own, LeaveBalance::getClosing));
+            rows.add(row);
+            own.values().stream().map(LeaveBalance::getUpdatedDate).filter(java.util.Objects::nonNull)
+                    .max(java.util.Comparator.naturalOrder()).ifPresent(d -> lastChange.put(row, d));
         }
+        // most recently changed employees first (stable: the name order from the query is kept for ties)
+        rows.sort(java.util.Comparator.comparing((Row r) -> lastChange.get(r),
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
         return new Data(m, y, types, rows);
     }
 
