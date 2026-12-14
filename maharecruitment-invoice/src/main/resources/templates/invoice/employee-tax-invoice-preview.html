@@ -220,12 +220,12 @@
                             th:formaction="@{/invoice/tax-invoices/generate/invoices/{id}/resubmit(id=${taxWorkflow.id()})}">Resubmit for review</button>
                     </div>
                 </form>
-                <form class="wf-actions" method="post" th:if="${canDelete}"
-                    th:action="@{/invoice/tax-invoices/generate/invoices/{id}/delete(id=${taxWorkflow.id()})}">
+                <form class="wf-actions" method="post" th:if="${canCancel}"
+                    th:action="@{/invoice/tax-invoices/generate/invoices/{id}/cancel(id=${taxWorkflow.id()})}">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <textarea name="reason" rows="2" maxlength="1000" required aria-label="Reason for deleting"
-                        placeholder="Reason for deleting this tax invoice (required, kept in the log)"></textarea>
-                    <div class="wf-buttons"><button type="submit" class="btn btn-outline-danger">Delete tax invoice</button></div>
+                    <textarea name="reason" rows="2" maxlength="1000" required aria-label="Reason for cancelling"
+                        placeholder="Reason for cancelling this tax invoice (required, kept in the log)"></textarea>
+                    <div class="wf-buttons"><button type="submit" class="btn btn-outline-danger">Cancel tax invoice</button></div>
                 </form>
                 <table class="wf-history" th:if="${!#lists.isEmpty(taxHistory)}">
                     <thead><tr><th>When</th><th>Action</th><th>By</th><th>Remark</th></tr></thead>
@@ -267,8 +267,8 @@
                     A tax invoice was generated from this proforma invoice.
                     <a th:href="@{${taxInvoiceUrl}}">View tax invoice</a>
                 </div>
-                <div class="wf-remark" th:if="${proforma.taxInvoiceDeleted()}">
-                    The previous tax invoice for this proforma was deleted.
+                <div class="wf-remark" th:if="${proforma.taxInvoiceInactive()}">
+                    The previous tax invoice is inactive. A replacement can be generated from this approved proforma.
                 </div>
                 <form class="wf-actions" method="post" th:if="${canGenerateTaxInvoice}"
                     th:action="@{/invoice/proforma/{id}/tax-invoice(id=${proforma.id()})}">

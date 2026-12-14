@@ -193,7 +193,21 @@
                             </div>
 
                             <div class="wo-field span-12">
-                                <label for="purposeSummary">Additional Instructions</label>
+                                <label for="subjectLine">Subject</label>
+                                <input class="form-control" th:field="*{subjectLine}" maxlength="500"
+                                    placeholder="Leave blank to use the project subject">
+                                <div class="text-danger small" th:errors="*{subjectLine}"></div>
+                                <label for="agencyAddress" class="mt-2">Agency address on this work order</label>
+                                <textarea class="form-control" th:field="*{agencyAddress}" rows="3" maxlength="500"
+                                    placeholder="Leave blank to use the agency’s saved address"></textarea>
+                                <div class="text-danger small" th:errors="*{agencyAddress}"></div>
+                                <label for="referenceNumber" class="mt-2">Dept Ref / WO No</label>
+                                <input class="form-control" th:field="*{referenceNumber}" maxlength="100">
+                                <div class="text-danger small" th:errors="*{referenceNumber}"></div>
+                                <label for="referenceText" class="mt-2">Reference</label>
+                                <textarea class="form-control" th:field="*{referenceText}" rows="2" maxlength="2000"></textarea>
+                                <div class="text-danger small" th:errors="*{referenceText}"></div>
+                                <label for="purposeSummary" class="mt-2">Additional Instructions</label>
                                 <textarea class="form-control" id="purposeSummary" rows="2" th:field="*{purposeSummary}"></textarea>
                             </div>
                             <div class="wo-field span-12" th:if="${extensionMode}">

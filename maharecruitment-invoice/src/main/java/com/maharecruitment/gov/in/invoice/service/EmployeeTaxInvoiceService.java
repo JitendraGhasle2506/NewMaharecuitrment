@@ -195,22 +195,17 @@ public class EmployeeTaxInvoiceService {
         move(id, ProformaStatus.RETURNED, ProformaStatus.PENDING_REVIEW, "RESUBMITTED", actor, trim(remark));
     }
 
-    /** Only the approver (Level 1) may delete, and must give a reason; the deletion is kept in the log. */
     @Transactional
-    public void delete(long id, ProformaActor actor, String reason) {
-        requireRole(actor != null && actor.canApprove(), "Only the approver can delete a tax invoice.");
+    public void cancel(long id, ProformaActor actor, String reason) {
+        requireRole(actor != null && actor.canApprove(), "Only the approver can cancel a tax invoice.");
         String text = trim(reason);
         if (text == null) {
-            throw new TaxInvoiceException("Enter the reason for deleting this tax invoice.");
+            throw new TaxInvoiceException("Enter the reason for cancelling this tax invoice.");
         }
         if (text.length() > 1000) {
-            throw new TaxInvoiceException("The deletion reason must be 1,000 characters or fewer.");
+            throw new TaxInvoiceException("The cancellation reason must be 1,000 characters or fewer.");
         }
-        WorkflowRecord record = workflow(id);
-        if (!repository.softDelete(id, actor.loginId(), text)) {
-            throw new TaxInvoiceException("This tax invoice was already deleted.");
-        }
-        repository.addAction(id, "DELETED", record.status(), actor.loginId(), actor.level(), text);
+        move(id, ProformaStatus.APPROVED, ProformaStatus.CANCELLED, "CANCELLED", actor, text);
     }
 
     public Page<EmployeeTaxInvoiceRepository.DeletedInvoice> deleted(int page) {

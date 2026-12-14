@@ -5,7 +5,7 @@ import java.sql.Statement;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
-public class V180__attendance_reporting_approvers extends BaseJavaMigration {
+public class V182__attendance_reporting_approvers extends BaseJavaMigration {
 
     @Override
     public void migrate(Context context) throws Exception {

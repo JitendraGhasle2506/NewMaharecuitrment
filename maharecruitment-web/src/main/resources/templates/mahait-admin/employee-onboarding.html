@@ -11,7 +11,7 @@
             <div class="card-body">
                 <h1 id="onboarding-title" class="h4">Add MahaIT Employee</h1>
                 <p>Saving creates an active employee record and an employee login.</p>
-                <form method="post" th:action="@{/mahait-admin/employees/new}" th:object="${onboardingForm}"
+                <form autocomplete="off" method="post" th:action="@{/mahait-admin/employees/new}" th:object="${onboardingForm}"
                       data-encrypt-sensitive="true" data-sensitive-purpose="MAHAIT_EMPLOYEE_ONBOARDING"
                       th:attr="data-sensitive-key-url=@{/security/credential-encryption/public-key}">
                     <div class="alert alert-danger d-none" data-sensitive-encryption-status role="alert"></div>

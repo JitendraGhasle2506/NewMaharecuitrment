@@ -257,7 +257,7 @@ public class DepartmentTaxInvoiceGenerationController {
             status = awaiting;
         }
         String owner = actor != null && actor.canGenerate() ? actor.loginId() : null;
-        model.addAttribute("canDelete", actor != null && actor.canApprove());
+        model.addAttribute("canCancel", actor != null && actor.canApprove());
         model.addAttribute("status", status);
         model.addAttribute("awaiting", awaiting);
         model.addAttribute("awaitingCount", awaiting == null ? 0L : employeeInvoiceService.countAwaiting(awaiting));
@@ -289,7 +289,7 @@ public class DepartmentTaxInvoiceGenerationController {
         model.addAttribute("canApprove", actor != null && actor.canApprove() && record.status() == ProformaStatus.PENDING_APPROVAL);
         model.addAttribute("canReturn", actor != null && ((actor.canReview() && record.status() == ProformaStatus.PENDING_REVIEW)
                 || (actor.canApprove() && record.status() == ProformaStatus.PENDING_APPROVAL)));
-        model.addAttribute("canDelete", actor != null && actor.canApprove());
+        model.addAttribute("canCancel", actor != null && actor.canApprove() && record.status() == ProformaStatus.APPROVED);
         model.addAttribute("canResubmit", actor != null && actor.canGenerate() && record.status() == ProformaStatus.RETURNED
                 && actor.loginId().equalsIgnoreCase(record.generatedBy()));
         TaxInvoiceView invoice = employeeInvoiceService.getInvoice(invoiceId);
@@ -353,20 +353,21 @@ public class DepartmentTaxInvoiceGenerationController {
                 () -> employeeInvoiceService.resubmit(invoiceId, actor, remark));
     }
 
-    @PostMapping("/invoices/{invoiceId}/delete")
-    public String delete(@PathVariable long invoiceId, @RequestParam(required = false) String reason,
+    @PostMapping("/invoices/{invoiceId}/cancel")
+    public String cancel(@PathVariable long invoiceId, @RequestParam(required = false) String reason,
             Authentication authentication, RedirectAttributes redirectAttributes) {
         ProformaActor actor = actorResolver.tryResolve(authentication);
         try {
-            employeeInvoiceService.delete(invoiceId, actor, reason);
-            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice deleted.");
+            employeeInvoiceService.cancel(invoiceId, actor, reason);
+            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice cancelled. The billing period is available for regeneration.");
+            return "redirect:/invoice/tax-invoices/generate/invoices?status=CANCELLED";
         } catch (TaxInvoiceException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         } catch (DataAccessException ex) {
-            log.error("Failed to delete tax invoice {}", invoiceId, ex);
-            redirectAttributes.addFlashAttribute("errorMessage", "Unable to delete the tax invoice. Please try again.");
+            log.error("Failed to cancel tax invoice {}", invoiceId, ex);
+            redirectAttributes.addFlashAttribute("errorMessage", "Unable to cancel the tax invoice. Please try again.");
         }
-        return "redirect:/invoice/tax-invoices/generate/invoices?status=";
+        return "redirect:/invoice/tax-invoices/generate/invoices?status=APPROVED";
     }
 
     private String act(long invoiceId, RedirectAttributes redirectAttributes, String success, Runnable action) {

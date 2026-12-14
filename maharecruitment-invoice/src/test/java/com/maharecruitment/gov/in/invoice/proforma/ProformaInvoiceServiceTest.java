@@ -182,21 +182,21 @@ class ProformaInvoiceServiceTest {
     }
 
     @Test
-    void deletedTaxInvoiceCanBeReplacedAndRetriesReturnTheReplacement() {
+    void inactiveTaxInvoiceCanBeReplacedAndRetriesReturnTheReplacement() {
         when(repository.lockById(7L)).thenReturn(
                 Optional.of(new ProformaInvoiceRecord(7L, "PI-1226-00001", ProformaStatus.APPROVED,
                         "gen@x.org", BigDecimal.TEN, null, "{}", 99L, true)),
                 Optional.of(approved("{}", 42L)));
         var selection = new TaxInvoiceGenerationFilter();
         when(repository.findSelection(7L)).thenReturn(Optional.of(selection));
-        when(taxInvoices.generate(eq("PI-7"), eq(selection), any(), any(), eq("gen@x.org"))).thenReturn(42L);
+        when(taxInvoices.generate(eq("PI-7-after-99"), eq(selection), any(), any(), eq("gen@x.org"))).thenReturn(42L);
         when(repository.linkTaxInvoice(7L, 42L)).thenReturn(true);
 
         assertThat(service.generateTaxInvoice(7L, GENERATOR)).isEqualTo(42L);
         assertThat(service.generateTaxInvoice(7L, GENERATOR)).isEqualTo(42L);
-        verify(taxInvoices).generate(eq("PI-7"), eq(selection), any(), any(), eq("gen@x.org"));
+        verify(taxInvoices).generate(eq("PI-7-after-99"), eq(selection), any(), any(), eq("gen@x.org"));
         verify(repository).addAction(7L, "TAX_INVOICE_GENERATED", ProformaStatus.APPROVED, "gen@x.org", 3,
-                "Replaced deleted tax invoice ID 99 with tax invoice ID 42");
+                "Replaced tax invoice ID 99 with tax invoice ID 42");
     }
 
     private static ProformaInvoiceRecord approved(String snapshot, Long taxInvoiceId) {

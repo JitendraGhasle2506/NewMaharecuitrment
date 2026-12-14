@@ -330,6 +330,9 @@ public class PayrollRunService {
                 }
             }
             lop = lop.add(BigDecimal.valueOf(absentLop));
+            if (absentLop > 0) {
+                messages.add(absentLop + " absence day(s) counted as loss of pay");
+            }
 
             BigDecimal paid = BigDecimal.valueOf((long) att.present + att.weekOff + att.holiday + att.tour + att.compOff)
                     .add(adjusted);
@@ -818,6 +821,7 @@ public class PayrollRunService {
         for (EmployeeComponent extra : extras) {
             String code = extra.getComponent().getCode().toUpperCase(Locale.ROOT);
             if (structureCodes.contains(code)) {
+                messages.add(code + " ignored because it is already in the salary structure");
                 continue;
             }
             if (paidBefore.containsKey(code)) {

@@ -40,7 +40,7 @@
                     <div class="row g-3">
                         <div class="col-md-4"><strong>Request ID</strong><div th:text="${detail.requestId}">REQ-001</div></div>
                         <div class="col-md-4"><strong>Project</strong><div th:text="${detail.projectName}">Project</div></div>
-                        <div class="col-md-4"><strong>Reference Number</strong><div th:text="${detail.referenceNumber}">REF-001</div></div>
+                        <div class="col-md-4"><strong>Dept Ref / WO No</strong><div th:text="${detail.referenceNumber}">REF-001</div></div>
                         <div class="col-md-4"><strong>Department</strong><div th:text="${detail.departmentName}">Department</div></div>
                         <div class="col-md-4"><strong>Sub Department</strong><div th:text="${detail.subDepartmentName != null ? detail.subDepartmentName : '-'}">-</div></div>
                         <div class="col-md-4"><strong>Agency</strong><div th:text="${detail.agencyName}">Agency</div></div>
@@ -52,6 +52,14 @@
                         <div class="col-md-4"><strong>Effective To</strong><div th:text="${#temporals.format(detail.effectiveTo, 'dd-MMM-yyyy')}">31-Mar-2027</div></div>
                     </div>
 
+                    <div class="mt-4" th:if="${detail.agencyAddress != null}">
+                        <strong>Agency Address</strong>
+                        <div style="white-space: pre-line" th:text="${detail.agencyAddress}"></div>
+                    </div>
+                    <div class="mt-4" th:if="${detail.referenceText != null}">
+                        <strong>Reference</strong>
+                        <div style="white-space: pre-line" th:text="${detail.referenceText}"></div>
+                    </div>
                     <div class="mt-4" th:if="${detail.purposeSummary != null}">
                         <strong>Additional Instructions</strong>
                         <p class="mb-0 text-muted" th:text="${detail.purposeSummary}">Instructions</p>
@@ -77,6 +85,7 @@
                                         <th class="ps-3">Designation</th>
                                         <th>Level</th>
                                         <th class="text-center">Resources</th>
+                                    <th>Period</th>
                                         <th class="text-end">Rate</th>
                                         <th class="text-end">Comm. (10%)</th>
                                         <th class="text-end">GST (18%)</th>
@@ -85,23 +94,23 @@
                                 </thead>
                                 <tbody>
                                     <!-- Using local variable to track unique designation/level combos -->
-                                    <tr th:each="entry : ${detail.employees}"
-                                        th:if="${entryStat.first || (detail.employees[entryStat.index - 1].designationName != entry.designationName || detail.employees[entryStat.index - 1].levelCode != entry.levelCode)}">
-                                        <td class="ps-3 fw-semibold" th:text="${entry.designationName}">Designation</td>
-                                        <td th:text="${entry.levelCode}">L1</td>
+                                    <tr th:each="line : ${detail.deploymentLines}" th:with="entry=${line.deployment()}">
+                                        <td class="ps-3 fw-semibold" th:text="${entry.designationName()}">Designation</td>
+                                        <td th:text="${entry.levelCode()}">L1</td>
                                         <td class="text-center">
                                             <span class="badge bg-secondary"
-                                                th:text="${#lists.size(detail.employees.?[designationName == '__${entry.designationName}__' && levelCode == '__${entry.levelCode}__'])}">
+                                                th:text="${line.resources()}">
                                                 1
                                             </span>
                                         </td>
-                                        <td class="text-end" th:text="${#numbers.formatDecimal(entry.monthlyRate, 1, 'COMMA', 2, 'POINT')}">30000.00</td>
-                                        <td class="text-end" th:text="${#numbers.formatDecimal(entry.agencyCommissionAmount, 1, 'COMMA', 2, 'POINT')}">3000.00</td>
-                                        <td class="text-end" th:text="${#numbers.formatDecimal(entry.gstAmount, 1, 'COMMA', 2, 'POINT')}">5940.00</td>
-                                        <td class="text-end pe-3 fw-bold" th:text="${#numbers.formatDecimal(entry.totalAmount, 1, 'COMMA', 2, 'POINT')}">38940.00</td>
+                                        <td th:text="${#temporals.format(entry.start(), 'dd/MM/yyyy') + ' to ' + #temporals.format(detail.effectiveTo, 'dd/MM/yyyy')}"></td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(entry.monthlyRate(), 1, 'COMMA', 2, 'POINT')}">30000.00</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(entry.commission(), 1, 'COMMA', 2, 'POINT')}">3000.00</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(entry.gst(), 1, 'COMMA', 2, 'POINT')}">5940.00</td>
+                                        <td class="text-end pe-3 fw-bold" th:text="${#numbers.formatDecimal(entry.total(), 1, 'COMMA', 2, 'POINT')}">38940.00</td>
                                     </tr>
                                     <tr th:if="${#lists.isEmpty(detail.employees)}">
-                                        <td colspan="7" class="text-center py-4 text-muted">No resources mapped.</td>
+                                        <td colspan="8" class="text-center py-4 text-muted">No resources mapped.</td>
                                     </tr>
                                 </tbody>
                             </table>

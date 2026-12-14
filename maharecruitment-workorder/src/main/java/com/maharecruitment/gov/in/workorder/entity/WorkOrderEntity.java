@@ -116,6 +116,9 @@ public class WorkOrderEntity extends Auditable {
     @Column(name = "reference_number", nullable = false, length = 100)
     private String referenceNumber;
 
+    @Column(name = "reference_text", length = 2000)
+    private String referenceText;
+
     @Column(name = "subject_line", nullable = false, length = 500)
     private String subjectLine;
 

@@ -5,6 +5,22 @@
     <meta charset="UTF-8">
     <title>Work Order Preview</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+
+    <style>
+        .wo-letter { max-width: 1120px; margin: 0 auto 1.5rem; padding: clamp(1rem, 4vw, 3rem); background: white; color: #151515; border: 1px solid #dbe0e6; }
+        .wo-letterhead { display: grid; grid-template-columns: minmax(3rem, 7rem) minmax(0, 1fr); gap: .8rem; align-items: center; text-align: center; }
+        .wo-letterhead img { width: 100%; height: auto; }
+        .wo-letterhead h2 { color: #153d72; font-size: clamp(1rem, 2.4vw, 1.55rem); margin: 0 0 .2rem; font-weight: 700; }
+        .wo-office { border-block: 1px solid #222; padding: .35rem 0; margin-top: .6rem; font-size: .9rem; }
+        .wo-document-title { text-align: center; font-size: 1.25rem; margin: 1.1rem 0; }
+        .wo-letter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1.4rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
+        .wo-letter-text { white-space: pre-line; }
+        .wo-letter-table { border-color: #444; font-size: .875rem; }
+        .wo-letter-table th { background: #eef3f8; }
+        @media (max-width: 575px) {
+            .wo-letter-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 
 <body class="hr-shell">
@@ -22,7 +38,7 @@
                         <div class="text-muted small">Review each work order below, then confirm to generate.</div>
                     </div>
                     <div class="d-flex gap-2 flex-wrap">
-                        <form method="post" th:action="@{/hr/work-orders/edit}" th:object="${workOrderForm}">
+                        <form class="d-flex gap-2 flex-wrap" method="post" th:action="@{/hr/work-orders}" th:object="${workOrderForm}">
                             <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                             <input type="hidden" th:field="*{parentWorkOrderId}">
                             <input type="hidden" th:field="*{agencyId}">
@@ -34,123 +50,96 @@
                                 th:value="${workOrderForm.effectiveFrom != null ? #temporals.format(workOrderForm.effectiveFrom, 'yyyy-MM-dd') : ''}">
                             <input type="hidden" name="effectiveTo"
                                 th:value="${workOrderForm.effectiveTo != null ? #temporals.format(workOrderForm.effectiveTo, 'yyyy-MM-dd') : ''}">
+                            <input type="hidden" th:field="*{subjectLine}">
+                            <textarea hidden th:field="*{agencyAddress}"></textarea>
+                            <input type="hidden" th:field="*{referenceNumber}">
+                            <textarea hidden th:field="*{referenceText}"></textarea>
                             <input type="hidden" th:field="*{purposeSummary}">
                             <input type="hidden" th:field="*{extensionReason}">
                             <input type="hidden" name="employeeIds"
                                 th:each="employeeId : *{employeeIds}"
                                 th:value="${employeeId}">
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">Edit Details</button>
-                        </form>
-                        <form method="post" th:action="@{/hr/work-orders}" th:object="${workOrderForm}">
-                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            <input type="hidden" th:field="*{parentWorkOrderId}">
-                            <input type="hidden" th:field="*{agencyId}">
-                            <input type="hidden" th:field="*{recruitmentType}">
-                            <input type="hidden" th:field="*{workOrderType}">
-                            <input type="hidden" name="workOrderDate"
-                                th:value="${workOrderForm.workOrderDate != null ? #temporals.format(workOrderForm.workOrderDate, 'yyyy-MM-dd') : ''}">
-                            <input type="hidden" name="effectiveFrom"
-                                th:value="${workOrderForm.effectiveFrom != null ? #temporals.format(workOrderForm.effectiveFrom, 'yyyy-MM-dd') : ''}">
-                            <input type="hidden" name="effectiveTo"
-                                th:value="${workOrderForm.effectiveTo != null ? #temporals.format(workOrderForm.effectiveTo, 'yyyy-MM-dd') : ''}">
-                            <input type="hidden" th:field="*{purposeSummary}">
-                            <input type="hidden" th:field="*{extensionReason}">
-                            <input type="hidden" name="employeeIds"
-                                th:each="employeeId : *{employeeIds}"
-                                th:value="${employeeId}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm" th:formaction="@{/hr/work-orders/edit}">Edit Details</button>
                             <button type="submit" class="btn btn-primary btn-sm">Confirm &amp; Generate</button>
                         </form>
                     </div>
                 </div>
             </div>
 
-            <th:block th:each="detail, previewStat : ${workOrderPreviews}">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white d-flex justify-content-between align-items-start flex-wrap gap-3">
-                    <div>
-                        <h2 class="mb-1" th:text="${#lists.size(workOrderPreviews) > 1 ? 'Work order ' + (previewStat.index + 1) + ' of ' + #lists.size(workOrderPreviews) : detail.workOrderNumber}">Preview</h2>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-primary-subtle text-primary-emphasis" th:text="${detail.workOrderType}">NEW</span>
-                            <span class="badge bg-warning-subtle text-warning-emphasis">Not Generated</span>
-                            <span class="badge bg-secondary-subtle text-secondary-emphasis" th:text="${detail.employeeCount} + ' employee(s)'">1 employee(s)</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-4"><strong>Request ID</strong><div th:text="${detail.requestId}">REQ-001</div></div>
-                        <div class="col-md-4"><strong>Project</strong><div th:text="${detail.projectName}">Project</div></div>
-                        <div class="col-md-4"><strong>Reference Number</strong><div th:text="${detail.referenceNumber}">Auto</div></div>
-                        <div class="col-md-4"><strong>Department</strong><div th:text="${detail.departmentName}">Department</div></div>
-                        <div class="col-md-4"><strong>Sub Department</strong><div th:text="${detail.subDepartmentName != null ? detail.subDepartmentName : '-'}">-</div></div>
-                        <div class="col-md-4"><strong>Agency</strong><div th:text="${detail.agencyName}">Agency</div></div>
-                        <div class="col-md-4"><strong>Agency Contact</strong><div th:text="${detail.agencyContactName != null ? detail.agencyContactName : '-'}">-</div></div>
-                        <div class="col-md-4"><strong>Agency Email</strong><div th:text="${detail.agencyOfficialEmail != null ? detail.agencyOfficialEmail : '-'}">-</div></div>
-                        <div class="col-md-4"><strong>Version</strong><div th:text="${detail.versionNumber}">1</div></div>
-                        <div class="col-md-4"><strong>Work-Order Date</strong><div th:text="${#temporals.format(detail.workOrderDate, 'dd-MMM-yyyy')}">01-Apr-2026</div></div>
-                        <div class="col-md-4"><strong>Effective From</strong><div th:text="${#temporals.format(detail.effectiveFrom, 'dd-MMM-yyyy')}">01-Apr-2026</div></div>
-                        <div class="col-md-4"><strong>Effective To</strong><div th:text="${#temporals.format(detail.effectiveTo, 'dd-MMM-yyyy')}">31-Mar-2027</div></div>
-                    </div>
 
-                    <div class="mt-4" th:if="${detail.purposeSummary != null}">
-                        <strong>Additional Instructions</strong>
-                        <p class="mb-0 text-muted" th:text="${detail.purposeSummary}">Instructions</p>
-                    </div>
-                    <div class="mt-3" th:if="${detail.extensionReason != null}">
-                        <strong>Extension Reason</strong>
-                        <p class="mb-0 text-muted" th:text="${detail.extensionReason}">Reason</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <article class="wo-letter" th:each="detail : ${workOrderPreviews}">
+                <div class="wo-letterhead">
+                    <img th:src="@{/img/mahait_logo.png}" alt="MahaIT">
                     <div>
-                        <h5 class="mb-0">Employees to be Mapped</h5>
-                        <p class="text-muted mb-0 small">
-                            <span th:text="${detail.employeeCount}">0</span> employee(s) selected for this work order.
-                        </p>
+                        <h2 th:text="${detail.issuedByOrganizationName}">Maharashtra Information Technology Corporation Limited.</h2>
+                        <div>(A Government of Maharashtra Enterprise)</div>
+                        <div class="wo-office"><strong>Office Address</strong> <span th:text="${detail.issuedByAddress}"></span></div>
                     </div>
                 </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="ps-3">Designation</th>
-                                    <th>Level</th>
-                                    <th class="text-center">Resources</th>
-                                    <th class="text-end">Rate</th>
-                                    <th class="text-end">Comm. (10%)</th>
-                                    <th class="text-end">GST (18%)</th>
-                                    <th class="text-end pe-3">Total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="entry : ${detail.employees}"
-                                    th:if="${entryStat.first || (detail.employees[entryStat.index - 1].designationName != entry.designationName || detail.employees[entryStat.index - 1].levelCode != entry.levelCode)}">
-                                    <td class="ps-3 fw-semibold" th:text="${entry.designationName}">Designation</td>
-                                    <td th:text="${entry.levelCode}">L1</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-secondary"
-                                            th:text="${#lists.size(detail.employees.?[designationName == '__${entry.designationName}__' && levelCode == '__${entry.levelCode}__'])}">
-                                            1
-                                        </span>
-                                    </td>
-                                    <td class="text-end" th:text="${#numbers.formatDecimal(entry.monthlyRate, 1, 'COMMA', 2, 'POINT')}">30000.00</td>
-                                    <td class="text-end" th:text="${#numbers.formatDecimal(entry.agencyCommissionAmount, 1, 'COMMA', 2, 'POINT')}">3000.00</td>
-                                    <td class="text-end" th:text="${#numbers.formatDecimal(entry.gstAmount, 1, 'COMMA', 2, 'POINT')}">5940.00</td>
-                                    <td class="text-end pe-3 fw-bold" th:text="${#numbers.formatDecimal(entry.totalAmount, 1, 'COMMA', 2, 'POINT')}">38940.00</td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(detail.employees)}">
-                                    <td colspan="7" class="text-center py-4 text-muted">No resources selected.</td>
-                                </tr>
-                            </tbody>
-                        </table>
+
+                <h3 class="wo-document-title">WORK ORDER</h3>
+                <div class="wo-letter-grid">
+                    <div><strong>Dept Ref / WO No</strong> <span th:text="${detail.referenceNumber}"></span></div>
+                    <div><strong>WO ID</strong> Assigned on generation</div>
+                    <div>
+                        To,<br>
+                        <strong th:text="${detail.agencyName}"></strong>
+                        <div class="wo-letter-text" th:text="${detail.agencyAddress}"></div>
+                        <div th:if="${detail.agencyOfficialEmail != null}" th:text="${detail.agencyOfficialEmail}"></div>
+                    </div>
+                    <div>
+                        <div><strong>Date</strong> <span th:text="${#temporals.format(detail.workOrderDate, 'dd/MM/yyyy')}"></span></div>
+                        <div><strong>Project</strong> <span th:text="${detail.projectName}"></span></div>
+                        <div><strong>Request</strong> <span th:text="${detail.requestId}"></span></div>
+                        <div><strong>Department</strong> <span th:text="${detail.departmentName}"></span>
+                            <span th:if="${detail.subDepartmentName != null}" th:text="${' / ' + detail.subDepartmentName}"></span></div>
+                        <div th:if="${detail.parentWorkOrderNumber != null}"><strong>Extends</strong>
+                            <span th:text="${detail.parentWorkOrderNumber}"></span></div>
                     </div>
                 </div>
-            </div>
-            </th:block>
+
+                <p><strong>Subject</strong> <span th:text="${detail.subjectLine}"></span></p>
+                <p class="wo-letter-text" th:if="${detail.referenceText != null}"><strong>Reference</strong> <span th:text="${detail.referenceText}"></span></p>
+                <p th:text="${'Dear ' + (detail.agencyContactName ?: 'Authorized Signatory') + ','}"></p>
+                <p>We are pleased to issue this work order for the following resources from
+                    <strong th:text="${#temporals.format(detail.effectiveFrom, 'dd/MM/yyyy')}"></strong> to
+                    <strong th:text="${#temporals.format(detail.effectiveTo, 'dd/MM/yyyy')}"></strong>.</p>
+                <p class="wo-letter-text" th:if="${detail.purposeSummary != null}"><strong>Additional Instructions</strong> <span th:text="${detail.purposeSummary}"></span></p>
+                <p class="wo-letter-text" th:if="${detail.extensionReason != null}"><strong>Extension Reason</strong> <span th:text="${detail.extensionReason}"></span></p>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm wo-letter-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Sr No</th><th scope="col">Designation</th><th scope="col">Level</th>
+                                <th scope="col">Resources</th><th scope="col">Period</th><th scope="col">Rate / Month</th>
+                                <th scope="col">Commission</th><th scope="col">GST</th><th scope="col">Monthly Total / Resource</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="line, row : ${detail.deploymentLines}" th:with="entry=${line.deployment()}">
+                                <td th:text="${row.count}"></td>
+                                <td th:text="${entry.designationName()}"></td>
+                                <td th:text="${entry.levelCode()}"></td>
+                                <td th:text="${line.resources()}"></td>
+                                <td class="text-nowrap" th:text="${#temporals.format(entry.start(), 'dd/MM/yyyy') + ' to ' + #temporals.format(detail.effectiveTo, 'dd/MM/yyyy')}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(entry.monthlyRate(), 1, 'COMMA', 2, 'POINT')}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(entry.commission(), 1, 'COMMA', 2, 'POINT')}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(entry.gst(), 1, 'COMMA', 2, 'POINT')}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(entry.total(), 1, 'COMMA', 2, 'POINT')}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <details class="mt-3">
+                    <summary th:text="${'Selected employees (' + detail.employeeCount + ')'}"></summary>
+                    <ul class="mt-2">
+                        <li th:each="employee : ${detail.employees}"
+                            th:text="${employee.employeeName + ' (' + employee.employeeCode + ') — ' + employee.designationName + (employee.joiningDate == null ? '' : ' — Joined ' + #temporals.format(employee.joiningDate, 'dd/MM/yyyy'))}"></li>
+                    </ul>
+                </details>
+            </article>
         </section>
     </th:block>
 </body>

@@ -86,7 +86,8 @@ public class ProformaInvoiceController {
                 filter(awaiting, null, null, null, null), org.springframework.data.domain.PageRequest.of(0, 1))
                 .getTotalElements());
         model.addAttribute("status", status);
-        model.addAttribute("statuses", ProformaStatus.values());
+        model.addAttribute("statuses", List.of(ProformaStatus.PENDING_REVIEW, ProformaStatus.PENDING_APPROVAL,
+                ProformaStatus.RETURNED, ProformaStatus.APPROVED));
         model.addAttribute("proformas", result.getContent());
         model.addAttribute("page", result);
         model.addAttribute("month", blankToNull(month));

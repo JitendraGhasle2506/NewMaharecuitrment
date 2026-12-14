@@ -16,7 +16,7 @@
             <div class="card-body">
                 <div class="alert alert-info" th:if="${months.isEmpty()}">No bill has been locked yet. The advice appears once a month's payroll is locked.</div>
                 <th:block th:unless="${months.isEmpty()}">
-                    <form method="get" th:action="@{/payroll/bank-advice}" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                    <form autocomplete="off" method="get" th:action="@{/payroll/bank-advice}" class="d-flex flex-wrap gap-2 align-items-end mb-3">
                         <div>
                             <label class="form-label" for="period">Month</label>
                             <select class="form-select form-select-sm" id="period">

@@ -199,12 +199,16 @@ public class ProformaInvoiceService {
         TaxInvoiceView invoice = taxInvoiceDraft(record);
         TaxInvoiceBillingDetails details = TaxInvoiceBillingDetails.from(invoice);
         details.setInvoiceDate(invoiceDate);
-        long taxInvoiceId = taxInvoiceService.generate("PI-" + id, selection, invoice, details, actor.loginId());
+        String token = "PI-" + id;
+        if (record.taxInvoiceInactive()) {
+            token += "-after-" + record.taxInvoiceId();
+        }
+        long taxInvoiceId = taxInvoiceService.generate(token, selection, invoice, details, actor.loginId());
         if (!repository.linkTaxInvoice(id, taxInvoiceId)) {
             throw new TaxInvoiceException("Unable to link the tax invoice to its approved proforma invoice.");
         }
-        String remark = record.taxInvoiceDeleted()
-                ? "Replaced deleted tax invoice ID " + record.taxInvoiceId() + " with tax invoice ID " + taxInvoiceId
+        String remark = record.taxInvoiceInactive()
+                ? "Replaced tax invoice ID " + record.taxInvoiceId() + " with tax invoice ID " + taxInvoiceId
                 : null;
         repository.addAction(id, "TAX_INVOICE_GENERATED", ProformaStatus.APPROVED, actor.loginId(), actor.level(),
                 remark);
