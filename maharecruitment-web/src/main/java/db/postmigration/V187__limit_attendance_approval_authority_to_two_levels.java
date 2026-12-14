@@ -41,10 +41,21 @@ public class V187__limit_attendance_approval_authority_to_two_levels extends Bas
                                 else stage_name end
                     from attendance_approval_levels_to_keep
                     """);
+            // safe to re-run: the constraint may already exist (added by hand or by an earlier partial run)
             statement.execute("""
-                    alter table attendance_approval_authority
-                        add constraint chk_attendance_approval_authority_two_levels
-                        check (approval_level between 1 and 2)
+                    do $$
+                    begin
+                        if not exists (
+                            select 1 from pg_constraint
+                            where conname = 'chk_attendance_approval_authority_two_levels'
+                              and conrelid = 'attendance_approval_authority'::regclass
+                        ) then
+                            alter table attendance_approval_authority
+                                add constraint chk_attendance_approval_authority_two_levels
+                                check (approval_level between 1 and 2);
+                        end if;
+                    end
+                    $$
                     """);
         }
     }
