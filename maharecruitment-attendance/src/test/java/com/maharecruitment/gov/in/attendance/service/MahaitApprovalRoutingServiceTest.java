@@ -2,8 +2,12 @@ package com.maharecruitment.gov.in.attendance.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.util.Optional;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +25,7 @@ import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 @ExtendWith(MockitoExtension.class)
 class MahaitApprovalRoutingServiceTest {
 
+    @Mock private JdbcTemplate jdbc;
     @Mock private ApprovalRecruitmentTypeRuleRepository ruleRepository;
     @Mock private EmployeeRepository employeeRepository;
     @Mock private EmployeeReportingMappingRepository mappingRepository;
@@ -30,7 +35,25 @@ class MahaitApprovalRoutingServiceTest {
     @BeforeEach
     void setUp() {
         service = new RecruitmentTypeApprovalRoutingService(
-                ruleRepository, employeeRepository, mappingRepository);
+                jdbc, ruleRepository, employeeRepository, mappingRepository);
+    }
+
+    @Test
+    void configuredLevelsOverrideTheReportingRoute() {
+        when(jdbc.queryForList("""
+                select approver_user_id from attendance_approval_authority
+                where employee_id = ? order by approval_level desc
+                """, Long.class, 101L)).thenReturn(List.of(5L, 7L, 8L, 9L));
+
+        var route = service.routeNewRequest(101L);
+        assertThat(route.managerUserId()).isEqualTo(5L);
+        assertThat(route.hodUserId()).isEqualTo(9L);
+        var next = RecruitmentTypeApprovalRoutingService.nextIntermediateStep(route.remainingIntermediateApprovers());
+        assertThat(next.approverId()).isEqualTo(7L);
+        next = RecruitmentTypeApprovalRoutingService.nextIntermediateStep(next.remaining());
+        assertThat(next.approverId()).isEqualTo(8L);
+        assertThat(next.remaining()).isNull();
+        verifyNoInteractions(ruleRepository, mappingRepository);
     }
 
     @Test

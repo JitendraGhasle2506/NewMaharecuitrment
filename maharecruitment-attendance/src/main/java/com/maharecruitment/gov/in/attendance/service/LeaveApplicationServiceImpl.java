@@ -93,6 +93,7 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
         RecruitmentTypeApprovalRoutingService.ApprovalRoute route =
                 approvalRoutingService.routeNewRequest(leaveApplication.getEmployeeId());
         leaveApplication.setApprovalStage(route.initialStage());
+        leaveApplication.setRemainingIntermediateApprovers(route.remainingIntermediateApprovers());
         leaveApplication.setManagerApproverUserId(route.managerUserId());
         leaveApplication.setHodApproverUserId(route.hodUserId());
     }
@@ -565,7 +566,14 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             leave.setManagerDecisionByUserId(actorUserId);
             leave.setManagerRemarks(remarks);
             if ("APPROVED".equalsIgnoreCase(status)) {
-                leave.setApprovalStage(RecruitmentTypeApprovalRoutingService.STAGE_HOD);
+                var next = RecruitmentTypeApprovalRoutingService.nextIntermediateStep(
+                        leave.getRemainingIntermediateApprovers());
+                if (next == null) {
+                    leave.setApprovalStage(RecruitmentTypeApprovalRoutingService.STAGE_HOD);
+                } else {
+                    leave.setManagerApproverUserId(next.approverId());
+                    leave.setRemainingIntermediateApprovers(next.remaining());
+                }
                 return;
             }
         } else {

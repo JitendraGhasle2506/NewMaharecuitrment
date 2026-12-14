@@ -69,6 +69,7 @@ public class TourApplicationServiceImpl implements TourApplicationService {
         RecruitmentTypeApprovalRoutingService.ApprovalRoute route =
                 approvalRoutingService.routeNewRequest(tourApplication.getEmployeeId());
         tourApplication.setApprovalStage(route.initialStage());
+        tourApplication.setRemainingIntermediateApprovers(route.remainingIntermediateApprovers());
         tourApplication.setManagerApproverUserId(route.managerUserId());
         tourApplication.setHodApproverUserId(route.hodUserId());
         tourApplicationRepository.save(tourApplication);
@@ -349,7 +350,14 @@ public class TourApplicationServiceImpl implements TourApplicationService {
             tour.setManagerDecisionByUserId(actorUserId);
             tour.setManagerRemarks(remarks);
             if ("APPROVED".equalsIgnoreCase(status)) {
-                tour.setApprovalStage(RecruitmentTypeApprovalRoutingService.STAGE_HOD);
+                var next = RecruitmentTypeApprovalRoutingService.nextIntermediateStep(
+                        tour.getRemainingIntermediateApprovers());
+                if (next == null) {
+                    tour.setApprovalStage(RecruitmentTypeApprovalRoutingService.STAGE_HOD);
+                } else {
+                    tour.setManagerApproverUserId(next.approverId());
+                    tour.setRemainingIntermediateApprovers(next.remaining());
+                }
                 return;
             }
         } else {

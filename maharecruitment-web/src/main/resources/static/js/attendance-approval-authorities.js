@@ -1,9 +1,12 @@
 (() => {
     const levels = document.getElementById('approval-levels');
+    const addButton = document.getElementById('add-approval-level');
+    const maxLevels = Number(addButton.dataset.maxLevels);
     const template = levels.querySelector('.approval-row').cloneNode(true);
 
     function updateLevels() {
         const rows = Array.from(levels.querySelectorAll('.approval-row'));
+        addButton.disabled = rows.length >= maxLevels;
         rows.forEach((row, index) => {
             const level = rows.length - index;
             const position = index === 0 ? ' · Approves first' : (level === 1 ? ' · Final approval' : '');
@@ -14,7 +17,10 @@
         });
     }
 
-    document.getElementById('add-approval-level').addEventListener('click', () => {
+    addButton.addEventListener('click', () => {
+        if (levels.children.length >= maxLevels) {
+            return;
+        }
         const row = template.cloneNode(true);
         row.querySelector('select').value = '';
         levels.append(row);

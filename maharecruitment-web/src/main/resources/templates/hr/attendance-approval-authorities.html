@@ -68,7 +68,7 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-2 mt-3">
-                                <button class="btn btn-outline-primary" type="button" id="add-approval-level">Add Level</button>
+                                <button class="btn btn-outline-primary" type="button" id="add-approval-level" th:data-max-levels="${maxApprovalLevels}" th:disabled="${#lists.size(levels) >= maxApprovalLevels}">Add Level</button>
                                 <button class="btn btn-primary" type="submit">Save Approvers</button>
                                 <a class="btn btn-outline-secondary" th:href="@{/hr/attendance-approval-authorities(type=${employee.recruitment_type})}">Back to Employees</a>
                             </div>

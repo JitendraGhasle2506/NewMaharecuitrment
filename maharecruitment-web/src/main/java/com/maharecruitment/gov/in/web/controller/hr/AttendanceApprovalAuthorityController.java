@@ -26,6 +26,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AttendanceApprovalAuthorityController {
 
     private static final int PAGE_SIZE = 25;
+    private static final int MAX_APPROVAL_LEVELS = 2;
     private static final String VIEW = "hr/attendance-approval-authorities";
     private static final String REDIRECT = "redirect:/hr/attendance-approval-authorities/";
     private static final String EMPLOYEES = """
@@ -90,6 +91,7 @@ public class AttendanceApprovalAuthorityController {
                 where employee_id = :id order by approval_level desc
                 """, Map.of("id", employeeId));
         model.addAttribute("levels", levels.isEmpty() ? List.of(Map.of()) : levels);
+        model.addAttribute("maxApprovalLevels", MAX_APPROVAL_LEVELS);
         model.addAttribute("approvers", jdbc.queryForList("""
                 select u.id, u.name, u.email, u.is_active as active
                 from users u
@@ -112,6 +114,10 @@ public class AttendanceApprovalAuthorityController {
         String target = REDIRECT + employeeId;
         if (approverIds == null || approverIds.isEmpty() || approverIds.contains(null)) {
             redirect.addFlashAttribute("errorMessage", "Select an approver for every level.");
+            return target;
+        }
+        if (approverIds.size() > MAX_APPROVAL_LEVELS) {
+            redirect.addFlashAttribute("errorMessage", "Attendance supports at most two approval levels.");
             return target;
         }
         if (new HashSet<>(approverIds).size() != approverIds.size()

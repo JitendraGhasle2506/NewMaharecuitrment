@@ -55,6 +55,9 @@ public class TourApplicationEntity {
     @Column(name = "manager_remarks")
     private String managerRemarks;
 
+    @Column(name = "remaining_intermediate_approvers", columnDefinition = "text")
+    private String remainingIntermediateApprovers;
+
     @Column(name = "approval_stage", length = 20)
     private String approvalStage;
 

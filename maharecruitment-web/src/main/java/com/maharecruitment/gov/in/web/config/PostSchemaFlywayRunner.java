@@ -329,6 +329,8 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V183__attendance_approval_authority(),
                 new db.postmigration.V184__attendance_approval_level_priority(),
                 new db.postmigration.V185__populate_attendance_approval_hierarchy(),
+                new db.postmigration.V186__leave_tour_intermediate_approvers(),
+                new db.postmigration.V187__limit_attendance_approval_authority_to_two_levels(),
                 new R__hr_employee_cell_mapping_navigation());
     }
 
