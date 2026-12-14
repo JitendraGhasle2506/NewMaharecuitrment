@@ -86,6 +86,16 @@ public abstract class AbstractMasterController<E extends PayrollBaseEntity, ID> 
         return true;
     }
 
+    /** Optional list filters (dropdowns above the table); the value field is filled in from the request. */
+    protected List<MasterPage.Filter> filters() {
+        return List.of();
+    }
+
+    /** Rows to list; {@code selected} maps filter name to chosen value (only filters that were chosen). */
+    protected List<E> findAll(Map<String, String> selected) {
+        return findAll();
+    }
+
     protected String formHint() {
         return null;
     }
@@ -99,8 +109,8 @@ public abstract class AbstractMasterController<E extends PayrollBaseEntity, ID> 
     }
 
     @GetMapping
-    public String page(@RequestParam(name = "edit", required = false) String edit, Authentication authentication,
-            Model model) {
+    public String page(@RequestParam(name = "edit", required = false) String edit,
+            @RequestParam Map<String, String> allParams, Authentication authentication, Model model) {
         access.require(authentication, viewPermission());
         boolean canManage = access.has(authentication, managePermission());
         E editing = null;
@@ -108,13 +118,23 @@ public abstract class AbstractMasterController<E extends PayrollBaseEntity, ID> 
             editing = repository().findById(parseId(edit)).orElse(null);
         }
         List<MasterPage.Row> rows = new ArrayList<>();
-        for (E entity : findAll()) {
+        Map<String, String> selected = new java.util.LinkedHashMap<>();
+        List<MasterPage.Filter> shownFilters = new ArrayList<>();
+        for (MasterPage.Filter f : filters()) {
+            String v = allParams.get(f.name());
+            v = v == null || v.isBlank() ? null : v.trim();
+            if (v != null) {
+                selected.put(f.name(), v);
+            }
+            shownFilters.add(new MasterPage.Filter(f.name(), f.label(), f.options(), v));
+        }
+        for (E entity : findAll(selected)) {
             rows.add(new MasterPage.Row(idText(entity), cells(entity), entity.isActive(), isEditable(entity),
                     extraLinkLabel(entity), extraLinkUrl(entity)));
         }
         model.addAttribute("page", new MasterPage(title(), subtitle(), basePath(), tab(), columns(), rows,
                 fields(editing), editing == null ? null : idText(editing), canManage,
-                canCreate() && canManage, canToggle(), formHint()));
+                canCreate() && canManage, canToggle(), formHint(), shownFilters));
         model.addAttribute("payrollTab", tab());
         return "payroll/master";
     }

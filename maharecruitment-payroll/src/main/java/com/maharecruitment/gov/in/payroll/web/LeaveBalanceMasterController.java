@@ -89,16 +89,82 @@ public class LeaveBalanceMasterController extends AbstractMasterController<Leave
         return repository;
     }
 
+    private static final String EMPLOYEES_ATTR = LeaveBalanceMasterController.class.getName() + ".employees";
+
+    /** Loaded once per request: this used to run once per table row (hundreds of queries per page). */
+    @SuppressWarnings("unchecked")
     private Map<Long, EmployeeEntity> employees() {
-        return employeeRepository.findAllMahait().stream()
+        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs != null) {
+            Object cached = attrs.getAttribute(EMPLOYEES_ATTR, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+            if (cached != null) {
+                return (Map<Long, EmployeeEntity>) cached;
+            }
+        }
+        Map<Long, EmployeeEntity> loaded = employeeRepository.findAllMahait().stream()
                 .collect(Collectors.toMap(EmployeeEntity::getEmployeeId, Function.identity(), (a, b) -> a));
+        if (attrs != null) {
+            attrs.setAttribute(EMPLOYEES_ATTR, loaded, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        }
+        return loaded;
     }
 
     @Override
     protected List<LeaveBalance> findAll() {
         Map<Long, EmployeeEntity> employees = employees();
+        // most recently updated first, so a row just saved or regenerated is at the top
         return repository.findAllByOrderByYearDescMonthDescEmployeeIdAscLeaveTypeCodeAsc().stream()
-                .filter(b -> employees.containsKey(b.getEmployeeId())).toList();
+                .filter(b -> employees.containsKey(b.getEmployeeId()))
+                .sorted(java.util.Comparator
+                        .comparing(LeaveBalance::getUpdatedDate, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
+                        .thenComparing(LeaveBalance::getId, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+    }
+
+    /** Years that have data, plus a window around the current year so a new year can be entered. */
+    private List<Integer> years() {
+        int now = java.time.Year.now().getValue();
+        java.util.TreeSet<Integer> years = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        for (int y = now - 2; y <= now + 1; y++) {
+            years.add(y);
+        }
+        years.addAll(repository.findDistinctYears());
+        return List.copyOf(years);
+    }
+
+    private List<MasterPage.Option> yearOptions() {
+        return years().stream().map(y -> new MasterPage.Option(String.valueOf(y), String.valueOf(y))).toList();
+    }
+
+    @Override
+    protected List<MasterPage.Filter> filters() {
+        List<MasterPage.Option> employeeOptions = employees().values().stream()
+                .map(e -> new MasterPage.Option(String.valueOf(e.getEmployeeId()), dash(e.getEmployeeCode()) + " - " + e.getFullName()))
+                .toList();
+        List<MasterPage.Option> types = leaveTypeRepository.findByActiveTrueOrderByPriorityAscIdAsc().stream()
+                .filter(PayrollLeaveType::isDeductsBalance)
+                .map(t -> new MasterPage.Option(t.getCode(), t.getCode())).toList();
+        List<MasterPage.Option> months = java.util.stream.IntStream.rangeClosed(1, 12)
+                .mapToObj(m -> new MasterPage.Option(String.valueOf(m), Month.of(m).getDisplayName(TextStyle.FULL, Locale.ENGLISH)))
+                .toList();
+        return List.of(new MasterPage.Filter("year", "Year", yearOptions(), null),
+                new MasterPage.Filter("month", "Month", months, null),
+                new MasterPage.Filter("leave", "Leave", types, null),
+                new MasterPage.Filter("employee", "Employee", employeeOptions, null));
+    }
+
+    @Override
+    protected List<LeaveBalance> findAll(Map<String, String> selected) {
+        return findAll().stream()
+                .filter(b -> matches(selected.get("year"), String.valueOf(b.getYear())))
+                .filter(b -> matches(selected.get("month"), String.valueOf(b.getMonth())))
+                .filter(b -> matches(selected.get("leave"), b.getLeaveTypeCode()))
+                .filter(b -> matches(selected.get("employee"), String.valueOf(b.getEmployeeId())))
+                .toList();
+    }
+
+    private static boolean matches(String wanted, String actual) {
+        return wanted == null || wanted.equals(actual);
     }
 
     @Override
@@ -134,7 +200,9 @@ public class LeaveBalanceMasterController extends AbstractMasterController<Leave
                         null, employeeOptions),
                 MasterPage.Field.select("leaveTypeCode", "Leave type", edit ? editing.getLeaveTypeCode() : "", true, null, types),
                 MasterPage.Field.select("month", "Month", edit ? String.valueOf(editing.getMonth()) : "", true, null, months),
-                MasterPage.Field.number("year", "Year", edit ? String.valueOf(editing.getYear()) : "", true, null),
+                MasterPage.Field.select("year", "Year",
+                        edit ? String.valueOf(editing.getYear()) : String.valueOf(java.time.Year.now().getValue()), true, null,
+                        yearOptions()),
                 MasterPage.Field.number("closing", "Balance at month end (days)", edit ? plain(editing.getClosing()) : "", true, null));
     }
 

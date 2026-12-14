@@ -15,9 +15,21 @@ public record MasterPage(
         boolean canManage,
         boolean canCreate,
         boolean canToggle,
-        String formHint) {
+        String formHint,
+        List<Filter> filters) {
+
+    public MasterPage(String title, String subtitle, String basePath, String activeTab, List<String> columns,
+            List<Row> rows, List<Field> fields, String editId, boolean canManage, boolean canCreate,
+            boolean canToggle, String formHint) {
+        this(title, subtitle, basePath, activeTab, columns, rows, fields, editId, canManage, canCreate, canToggle,
+                formHint, List.of());
+    }
 
     public record Row(String id, List<String> cells, boolean active, boolean editable, String extraLinkLabel, String extraLinkUrl) {
+    }
+
+    /** A list filter dropdown: request parameter name, label, choices and the chosen value (null = all). */
+    public record Filter(String name, String label, List<Option> options, String value) {
     }
 
     public record Option(String value, String label) {

@@ -72,6 +72,33 @@
                     </div>
                 </form>
 
+                <!-- list filters: generic, driven by page.filters(); add a filter in the controller and it appears here -->
+                <form th:if="${!page.filters().isEmpty()}" method="get" th:action="@{${page.basePath()}}" id="listFilters"
+                      class="mpf-card mb-3">
+                    <div class="mpf-head">
+                        <span class="mpf-title"><i class="bi bi-funnel"></i> Filters</span>
+                        <span class="mpf-count"><strong th:text="${page.rows().size()}">0</strong> record(s)</span>
+                    </div>
+                    <div class="mpf-grid">
+                        <div class="mpf-field" th:each="f : ${page.filters()}">
+                            <label class="mpf-label" th:for="${'flt_' + f.name()}" th:text="${f.label()}">Filter</label>
+                            <select class="form-select form-select-sm" data-searchable data-autosubmit
+                                    th:id="${'flt_' + f.name()}" th:name="${f.name()}" th:attr="data-label=${f.label()}">
+                                <option value="">All</option>
+                                <option th:each="o : ${f.options()}" th:value="${o.value()}" th:text="${o.label()}"
+                                        th:selected="${o.value() == f.value()}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mpf-foot">
+                        <div class="mpf-chips" id="mpfChips" aria-live="polite"></div>
+                        <div class="mpf-actions">
+                            <a class="btn btn-link btn-sm text-decoration-none" th:href="@{${page.basePath()}}">Clear all</a>
+                            <button class="btn btn-primary btn-sm px-3" type="submit">Apply</button>
+                        </div>
+                    </div>
+                </form>
+
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover align-middle">
                         <thead class="table-light">
@@ -84,7 +111,7 @@
                         </thead>
                         <tbody>
                             <tr th:if="${page.rows().isEmpty()}">
-                                <td th:colspan="${page.columns().size() + 3}" class="text-center text-muted">No records found</td>
+                                <td th:colspan="${page.columns().size() + 3}" class="text-center text-muted py-4">No records found<span th:if="${!page.filters().?[value() != null].isEmpty()}"> for the selected filters. Try changing or clearing them.</span></td>
                             </tr>
                             <tr th:each="row, st : ${page.rows()}" th:classappend="${!row.active()} ? 'text-muted'">
                                 <td th:text="${st.count}">1</td>
@@ -113,6 +140,42 @@
             </div>
         </div>
         <th:block th:replace="~{payroll/_search :: search}"></th:block>
+<style>
+            .mpf-card { border: 1px solid #dfe5ee; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(20,40,80,.06); }
+            .mpf-head { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid #eef1f6; background: #f7f9fc; border-radius: 10px 10px 0 0; }
+            .mpf-title { font-weight: 600; color: #1f3a5f; }
+            .mpf-count { font-size: .85rem; color: #6b7a90; }
+            .mpf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem 1rem; padding: 1rem; }
+            .mpf-label { display: block; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b7a90; margin-bottom: .25rem; }
+            .mpf-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .6rem 1rem; border-top: 1px solid #eef1f6; }
+            .mpf-chips { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 1.6rem; align-items: center; }
+            .mpf-chips:empty::before { content: 'No filters applied'; font-size: .82rem; color: #9aa6b8; }
+            .mpf-chip { display: inline-flex; align-items: center; gap: .35rem; background: #e8f0fb; color: #1f4e8c; border-radius: 999px; padding: .15rem .35rem .15rem .7rem; font-size: .8rem; }
+            .mpf-chip button { border: 0; background: #cddcf3; color: #1f4e8c; width: 1.25rem; height: 1.25rem; border-radius: 50%; line-height: 1; cursor: pointer; padding: 0; }
+            .mpf-chip button:hover { background: #1f4e8c; color: #fff; }
+            #listFilters .select2-container { width: 100% !important; }
+        </style>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var form = document.getElementById('listFilters');
+                if (!form) { return; }
+                var chips = document.getElementById('mpfChips');
+                form.querySelectorAll('select[data-autosubmit]').forEach(function (el) {
+                    el.addEventListener('change', function () { form.submit(); });
+                    if (!el.value) { return; }
+                    var chip = document.createElement('span');
+                    chip.className = 'mpf-chip';
+                    chip.appendChild(document.createTextNode(el.dataset.label + ': ' + el.options[el.selectedIndex].text));
+                    var x = document.createElement('button');
+                    x.type = 'button';
+                    x.setAttribute('aria-label', 'Remove ' + el.dataset.label + ' filter');
+                    x.textContent = '\u00d7';
+                    x.addEventListener('click', function () { el.value = ''; form.submit(); });
+                    chip.appendChild(x);
+                    chips.appendChild(chip);
+                });
+            });
+        </script>
     </section>
 </th:block>
 </body>

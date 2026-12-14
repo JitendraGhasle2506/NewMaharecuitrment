@@ -13,6 +13,9 @@ public interface LeaveBalanceRepository extends JpaRepository<LeaveBalance, Long
 
     List<LeaveBalance> findAllByOrderByYearDescMonthDescEmployeeIdAscLeaveTypeCodeAsc();
 
+    @Query("select distinct b.year from LeaveBalance b")
+    List<Integer> findDistinctYears();
+
     List<LeaveBalance> findByYearAndMonthAndActiveTrueOrderByIdAsc(int year, int month);
 
     /** Latest hand-entered balance change; rows written by payroll runs themselves are not counted. */
