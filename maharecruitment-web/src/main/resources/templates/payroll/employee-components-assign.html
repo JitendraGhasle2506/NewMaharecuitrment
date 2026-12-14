@@ -117,8 +117,8 @@
                                                    th:attr="data-code=${l.code},data-percent=${l.percent},data-bases=${l.bases}"
                                                    th:name="${'samt_' + l.componentId}" th:value="${l.amount}" th:disabled="${l.amount == ''}">
                                         </th:block>
-                                        <label class="form-check small mb-0 mt-1" th:if="${l.code == 'PF_ER' and l.amount != ''}"
-                                               title="Ticked: PF is 3000. Shown only when 12% PF reaches 3000" style="display:none">
+                                        <label class="form-check small mb-0 mt-1 d-none" th:if="${l.code == 'PF_ER' and l.amount != ''}"
+                                               title="Ticked: PF is 3000. Shown only when 12% PF reaches 3000">
                                             <input class="form-check-input pf-min" type="checkbox" data-floor="3000"> PF min 3000
                                         </label>
                                     </td>
@@ -195,7 +195,7 @@
                             var box = document.querySelector('input.pf-min');
                             if (box && amounts.PF_ER_RULE !== undefined) {
                                 var show = parseFloat(amounts.PF_ER_RULE) >= 3000;
-                                box.closest('label').style.display = show ? '' : 'none';
+                                box.closest('label').classList.toggle('d-none', !show);
                                 if (!show && box.checked) {
                                     box.checked = false;
                                     if (byCode['PF_ER']) { byCode['PF_ER'].removeAttribute('data-edited'); }
@@ -232,7 +232,7 @@
                 }
                 if (pfBoxes.length && pfInput) {
                     syncPfBoxes();
-                    if (pfBoxes[0].checked) { pfBoxes[0].closest('label').style.display = ''; }
+                    if (pfBoxes[0].checked) { pfBoxes[0].closest('label').classList.remove('d-none'); }
                     refresh(true);
                     pfInput.addEventListener('input', syncPfBoxes);
                     pfBoxes.forEach(function (box) {

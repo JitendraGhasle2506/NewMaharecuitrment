@@ -73,7 +73,7 @@
                 </form>
 
                 <!-- list filters: generic, driven by page.filters(); add a filter in the controller and it appears here -->
-                <form th:if="${!page.filters().isEmpty()}" method="get" th:action="@{${page.basePath()}}" id="listFilters"
+                <form autocomplete="off" th:if="${!page.filters().isEmpty()}" method="get" th:action="@{${page.basePath()}}" id="listFilters"
                       class="mpf-card mb-3">
                     <div class="mpf-head">
                         <span class="mpf-title"><i class="bi bi-funnel"></i> Filters</span>
