@@ -64,6 +64,7 @@
                     <form autocomplete="off" th:if="${canCreate and (run.status.name() == 'DRAFT' or run.status.name() == 'VERIFIED')}" method="post" th:action="@{/payroll/runs/generate}" class="d-inline">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <input type="hidden" name="billGroupId" th:if="${run.billGroup != null}" th:value="${run.billGroup.id}">
+                        <input type="hidden" name="regenerate" value="true">
                         <input type="hidden" name="month" th:value="${run.month}">
                         <input type="hidden" name="year" th:value="${run.year}">
                         <button class="btn btn-outline-primary btn-sm" type="submit">Regenerate</button>

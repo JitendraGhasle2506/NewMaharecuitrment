@@ -27,6 +27,21 @@ public interface PayrollRunEmployeeRepository extends JpaRepository<PayrollRunEm
 
     List<PayrollRunEmployee> findByRunId(Long runId);
 
+    /** Bulk delete of a bill's component lines (one statement instead of one per row). */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("delete from PayrollRunComponent c where c.runEmployee.id in "
+            + "(select e.id from PayrollRunEmployee e where e.run.id = :runId)")
+    void deleteComponentsByRunId(@Param("runId") Long runId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("delete from PayrollRunEmployee e where e.run.id = :runId")
+    void deleteLinesByRunId(@Param("runId") Long runId);
+
+    /** Same, then empties the persistence context so lines loaded earlier in the transaction are not flushed again. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from PayrollRunEmployee e where e.run.id = :runId")
+    void deleteLinesByRunIdAndClear(@Param("runId") Long runId);
+
     /**
      * Component codes already paid to employees of the month by other live regular or supplementary bills, so the
      * same component is never paid twice for the same employee and month. Rows: employee id, component code, bill number.

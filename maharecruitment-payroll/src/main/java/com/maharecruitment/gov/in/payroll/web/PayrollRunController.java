@@ -128,7 +128,11 @@ public class PayrollRunController {
         model.addAttribute("runs", allRuns);
         model.addAttribute("salaryChanges", access.has(authentication, PayrollPermission.STATEMENT_VIEW)
                 ? salaryChangeColumn(allRuns) : java.util.Map.of());
-        model.addAttribute("billGroups", billGroupService.activeGroups());
+        // Regular bills first so the form defaults to the regular bill; then supplementary, then arrears (name order kept)
+        model.addAttribute("billGroups", billGroupService.activeGroups().stream()
+                .sorted(java.util.Comparator.comparing(g -> g.getBillType() == com.maharecruitment.gov.in.payroll.entity.BillType.REGULAR ? 0
+                        : g.getBillType() == com.maharecruitment.gov.in.payroll.entity.BillType.ARREARS ? 2 : 1))
+                .toList());
         model.addAttribute("groupCounts", billGroupService.currentMemberCounts());
         model.addAttribute("canDelete", access.has(authentication, PayrollPermission.BILL_DELETE));
         model.addAttribute("canCancel", access.has(authentication, PayrollPermission.BILL_CANCEL));
@@ -158,10 +162,11 @@ public class PayrollRunController {
     @PostMapping("/runs/generate")
     public String generate(@RequestParam("month") int month, @RequestParam("year") int year,
             @RequestParam(name = "billGroupId", required = false) Long billGroupId,
+            @RequestParam(name = "regenerate", defaultValue = "false") boolean regenerate,
             Authentication authentication, RedirectAttributes redirectAttributes) {
         access.require(authentication, PayrollPermission.RUN_CREATE);
         try {
-            PayrollRun run = runService.generate(year, month, billGroupId, authentication.getName());
+            PayrollRun run = runService.generate(year, month, billGroupId, authentication.getName(), regenerate);
             redirectAttributes.addFlashAttribute("successMessage", run.getBillType().label() + " bill "
                     + run.getBillNumber() + " generated for "
                     + monthLabel(month, year) + ": " + run.getEmployeeCount() + " employee(s), " + run.getErrorCount()

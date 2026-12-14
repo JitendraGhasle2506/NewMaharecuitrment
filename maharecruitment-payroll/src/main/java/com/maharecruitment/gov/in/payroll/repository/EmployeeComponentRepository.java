@@ -20,7 +20,7 @@ public interface EmployeeComponentRepository extends JpaRepository<EmployeeCompo
     java.time.LocalDateTime latestChange();
 
     /** Active rows whose period touches the month; the component must be active too. */
-    @Query("select c from EmployeeComponent c where c.active = true and c.component.active = true "
+    @Query("select c from EmployeeComponent c join fetch c.component where c.active = true and c.component.active = true "
             + "and c.effectiveFrom <= :monthEnd and (c.effectiveTo is null or c.effectiveTo >= :monthStart) "
             + "order by c.employeeId, c.component.displayOrder, c.id")
     List<EmployeeComponent> findEffective(@Param("monthStart") LocalDate monthStart, @Param("monthEnd") LocalDate monthEnd);

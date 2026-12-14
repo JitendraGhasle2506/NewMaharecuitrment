@@ -19,7 +19,7 @@ public interface EmployeeSalaryRepository extends JpaRepository<EmployeeSalary, 
     @Query("select max(s.updatedDate) from EmployeeSalary s")
     java.time.LocalDateTime latestChange();
 
-    @Query("select s from EmployeeSalary s where s.active = true and s.effectiveFrom <= :monthEnd "
+    @Query("select s from EmployeeSalary s left join fetch s.structure where s.active = true and s.effectiveFrom <= :monthEnd "
             + "and (s.effectiveTo is null or s.effectiveTo >= :monthStart) "
             + "order by s.employeeId, s.effectiveFrom desc, s.id desc")
     List<EmployeeSalary> findEffective(@Param("monthStart") LocalDate monthStart, @Param("monthEnd") LocalDate monthEnd);
