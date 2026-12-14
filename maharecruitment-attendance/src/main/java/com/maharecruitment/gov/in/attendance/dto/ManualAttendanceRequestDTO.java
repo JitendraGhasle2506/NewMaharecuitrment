@@ -15,6 +15,7 @@ public class ManualAttendanceRequestDTO {
     private String reason;
     private String projectName;
     private String managerName;
+    private String hodName;
     private String managerStatus;
     private String hodStatus;
     private String managerComments;

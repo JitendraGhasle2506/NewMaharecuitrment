@@ -1,6 +1,10 @@
 package com.maharecruitment.gov.in.attendance.service;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
+
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,21 +23,40 @@ public class RecruitmentTypeApprovalRoutingService {
     public static final String STAGE_MANAGER = "MANAGER";
     public static final String STAGE_HOD = "HOD";
 
+    private final JdbcTemplate jdbc;
     private final ApprovalRecruitmentTypeRuleRepository ruleRepository;
     private final EmployeeRepository employeeRepository;
     private final EmployeeReportingMappingRepository mappingRepository;
 
     public RecruitmentTypeApprovalRoutingService(
+            JdbcTemplate jdbc,
             ApprovalRecruitmentTypeRuleRepository ruleRepository,
             EmployeeRepository employeeRepository,
             EmployeeReportingMappingRepository mappingRepository) {
+        this.jdbc = jdbc;
         this.ruleRepository = ruleRepository;
         this.employeeRepository = employeeRepository;
         this.mappingRepository = mappingRepository;
     }
 
     public ApprovalRoute routeNewRequest(Long employeeId) {
-        if (employeeId == null || !ruleRepository.isEnabledForEmployee(employeeId)) {
+        if (employeeId == null) {
+            return ApprovalRoute.legacy();
+        }
+        List<Long> approvers = jdbc.queryForList("""
+                select approver_user_id from attendance_approval_authority
+                where employee_id = ? order by approval_level desc
+                """, Long.class, employeeId);
+        if (approvers.size() == 1) {
+            return new ApprovalRoute(STAGE_HOD, null, approvers.getFirst());
+        }
+        if (!approvers.isEmpty()) {
+            String remaining = approvers.subList(1, approvers.size() - 1).stream()
+                    .map(String::valueOf).collect(Collectors.joining(","));
+            return new ApprovalRoute(STAGE_MANAGER, approvers.getFirst(), approvers.getLast(),
+                    remaining.isEmpty() ? null : remaining);
+        }
+        if (!ruleRepository.isEnabledForEmployee(employeeId)) {
             return ApprovalRoute.legacy();
         }
 
@@ -51,6 +74,17 @@ public class RecruitmentTypeApprovalRoutingService {
                 ? STAGE_HOD
                 : STAGE_MANAGER;
         return new ApprovalRoute(initialStage, managerUserId, hodUserId);
+    }
+
+    static IntermediateStep nextIntermediateStep(String remaining) {
+        if (remaining == null || remaining.isEmpty()) {
+            return null;
+        }
+        String[] parts = remaining.split(",", 2);
+        return new IntermediateStep(Long.valueOf(parts[0]), parts.length == 2 ? parts[1] : null);
+    }
+
+    record IntermediateStep(Long approverId, String remaining) {
     }
 
     public boolean canAct(
@@ -82,7 +116,12 @@ public class RecruitmentTypeApprovalRoutingService {
                 .orElse(null);
     }
 
-    public record ApprovalRoute(String initialStage, Long managerUserId, Long hodUserId) {
+    public record ApprovalRoute(String initialStage, Long managerUserId, Long hodUserId,
+            String remainingIntermediateApprovers) {
+
+        public ApprovalRoute(String initialStage, Long managerUserId, Long hodUserId) {
+            this(initialStage, managerUserId, hodUserId, null);
+        }
 
         public static ApprovalRoute legacy() {
             return new ApprovalRoute(null, null, null);

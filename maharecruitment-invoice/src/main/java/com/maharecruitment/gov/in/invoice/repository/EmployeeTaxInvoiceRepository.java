@@ -102,7 +102,8 @@ public class EmployeeTaxInvoiceRepository {
                 select line.employee_id, invoice.ti_number, line.billed_from, line.billed_to
                 from employee_tax_invoice_line line
                 join employee_tax_invoice invoice on invoice.id = line.employee_tax_invoice_id
-                where invoice.deleted_on is null and line.employee_id in (:employeeIds) and line.billed_from <= :to and line.billed_to >= :from
+                where invoice.deleted_on is null and invoice.status <> 'CANCELLED'
+                  and line.employee_id in (:employeeIds) and line.billed_from <= :to and line.billed_to >= :from
                 order by line.billed_from, invoice.id
                 """, new MapSqlParameterSource("employeeIds", employeeIds).addValue("from", from).addValue("to", to),
                 (rs, row) -> new InvoicedEmployee(rs.getLong("employee_id"), rs.getString("ti_number"),
@@ -152,7 +153,7 @@ public class EmployeeTaxInvoiceRepository {
     public boolean transition(long id, ProformaStatus from, ProformaStatus to, String remark) {
         return jdbc.update("""
                 update employee_tax_invoice set status = :to, last_remark = :remark
-                where id = :id and status = :from
+                where id = :id and status = :from and deleted_on is null
                 """, new MapSqlParameterSource().addValue("id", id).addValue("from", from.name())
                 .addValue("to", to.name()).addValue("remark", remark)) == 1;
     }
@@ -178,16 +179,6 @@ public class EmployeeTaxInvoiceRepository {
                     (Integer) rs.getObject("actor_level"), rs.getString("remark"),
                     at == null ? null : at.toLocalDateTime(), ProformaStatus.valueOf(rs.getString("to_status")));
         });
-    }
-
-    /** Soft deletion retains the proforma link until a replacement is issued. */
-    public boolean softDelete(long id, String deletedBy, String reason) {
-        return jdbc.update("""
-                update employee_tax_invoice set deleted_on = current_timestamp, deleted_by = :by,
-                    delete_reason = :reason, generation_token = generation_token || '-deleted-' || id
-                where id = :id and deleted_on is null
-                """, new MapSqlParameterSource().addValue("id", id).addValue("by", deletedBy)
-                .addValue("reason", reason)) == 1;
     }
 
     /** The deletion log, newest first. */

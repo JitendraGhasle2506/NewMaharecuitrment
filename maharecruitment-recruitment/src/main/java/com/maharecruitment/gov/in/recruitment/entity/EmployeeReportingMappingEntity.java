@@ -33,6 +33,12 @@ public class EmployeeReportingMappingEntity extends RecruitmentAuditable {
     @Column(name = "manager_employee_id")
     private Long managerEmployeeId; // The selected manager's Employee ID
 
+    @Column(name = "attendance_manager_employee_id")
+    private Long attendanceManagerEmployeeId;
+
+    @Column(name = "attendance_hod_user_id")
+    private Long attendanceHodUserId;
+
     @Column(name = "project_id")
     private Long projectId;
 

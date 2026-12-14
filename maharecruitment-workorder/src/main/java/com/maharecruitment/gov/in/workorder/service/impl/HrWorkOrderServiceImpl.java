@@ -142,10 +142,8 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 form.getEmployeeIds().add(selectedEmployee.getEmployeeId());
             }
             EmployeeCohort cohort = resolveCohort(selectedEmployee);
-            form.setSubjectLine(buildDefaultSubject(cohort, WorkOrderType.NEW));
             form.setPurposeSummary(buildDefaultPurposeSummary(cohort, WorkOrderType.NEW));
         } else {
-            form.setSubjectLine("Work order for deployment of approved technical resources");
             form.setPurposeSummary("Deployment of approved technical resources as per the HR-approved onboarding roster.");
         }
 
@@ -229,7 +227,6 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 ? Math.max(ChronoUnit.DAYS.between(parentWorkOrder.getEffectiveFrom(), parentWorkOrder.getEffectiveTo()), 30L)
                 : 364L;
         form.setEffectiveTo(form.getEffectiveFrom().plusDays(previousDays));
-        form.setSubjectLine(buildDefaultSubject(cohort, WorkOrderType.EXTENSION));
         form.setPurposeSummary(parentWorkOrder.getPurposeSummary());
         form.setExtensionReason("Continuity of service delivery for the deployed project resources.");
         form.setEmployeeIds(parentWorkOrder.getEmployeeMappings().stream()
@@ -258,7 +255,10 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
         List<WorkOrderEmployeeView> employees = toWorkOrderEmployeeViews(buildEmployeeMappings(
                 preparedWorkOrder.selectedEmployees()));
 
+        MahaItProfile profile = resolveActiveProfile();
         return WorkOrderDetailView.builder()
+                .issuedByOrganizationName(profile.getCompanyName())
+                .issuedByAddress(profile.getCompanyAddress())
                 .workOrderNumber("Preview - number will be generated")
                 .parentWorkOrderNumber(parentWorkOrder == null ? null : parentWorkOrder.getWorkOrderNumber())
                 .parentWorkOrderId(parentWorkOrder == null ? null : parentWorkOrder.getWorkOrderId())
@@ -275,9 +275,10 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 .agencyName(cohort.agencyName())
                 .agencyContactName(cohort.agencyContactName())
                 .agencyOfficialEmail(cohort.agencyOfficialEmail())
-                .agencyAddress(cohort.agencyAddress())
-                .referenceNumber("Auto-generated on confirmation")
-                .subjectLine(form.getSubjectLine())
+                .agencyAddress(defaultText(form.getAgencyAddress(), cohort.agencyAddress()))
+                .referenceNumber(defaultText(form.getReferenceNumber(), "-"))
+                .referenceText(form.getReferenceText())
+                .subjectLine(defaultText(form.getSubjectLine(), buildDefaultSubject(cohort, form.getWorkOrderType())))
                 .purposeSummary(form.getPurposeSummary())
                 .extensionReason(form.getExtensionReason())
                 .workOrderDate(form.getWorkOrderDate())
@@ -340,7 +341,9 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
         copy.setEffectiveFrom(source.getEffectiveFrom());
         copy.setEffectiveTo(source.getEffectiveTo());
         copy.setReferenceNumber(source.getReferenceNumber());
+        copy.setReferenceText(source.getReferenceText());
         copy.setSubjectLine(source.getSubjectLine());
+        copy.setAgencyAddress(source.getAgencyAddress());
         copy.setPurposeSummary(source.getPurposeSummary());
         copy.setExtensionReason(source.getExtensionReason());
         copy.setEmployeeIds(new ArrayList<>(employeeIds));
@@ -356,7 +359,6 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
         EmployeeCohort cohort = preparedWorkOrder.cohort();
 
         String workOrderNumber = workOrderNumberGenerator.generate(form.getWorkOrderType(), form.getWorkOrderDate());
-        String referenceNumber = workOrderNumber;
 
         WorkOrderEntity workOrder = WorkOrderEntity.builder()
                 .workOrderNumber(workOrderNumber)
@@ -378,9 +380,10 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 .agencyName(cohort.agencyName())
                 .agencyContactName(cohort.agencyContactName())
                 .agencyOfficialEmail(cohort.agencyOfficialEmail())
-                .agencyAddress(cohort.agencyAddress())
-                .referenceNumber(referenceNumber)
-                .subjectLine(form.getSubjectLine())
+                .agencyAddress(defaultText(form.getAgencyAddress(), cohort.agencyAddress()))
+                .referenceNumber(defaultText(form.getReferenceNumber(), "-"))
+                .referenceText(form.getReferenceText())
+                .subjectLine(defaultText(form.getSubjectLine(), buildDefaultSubject(cohort, form.getWorkOrderType())))
                 .purposeSummary(form.getPurposeSummary())
                 .extensionReason(form.getExtensionReason())
                 .workOrderDate(form.getWorkOrderDate())
@@ -491,6 +494,7 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 .agencyOfficialEmail(workOrder.getAgencyOfficialEmail())
                 .agencyAddress(workOrder.getAgencyAddress())
                 .referenceNumber(workOrder.getReferenceNumber())
+                .referenceText(workOrder.getReferenceText())
                 .subjectLine(workOrder.getSubjectLine())
                 .purposeSummary(workOrder.getPurposeSummary())
                 .extensionReason(workOrder.getExtensionReason())
@@ -575,6 +579,12 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
 
         List<EmployeeEntity> selectedEmployees = loadEmployees(form.getEmployeeIds());
         selectedEmployees.forEach(this::ensureEligibleForWorkOrder);
+        for (EmployeeEntity employee : selectedEmployees) {
+            if (employee.getJoiningDate() != null && employee.getJoiningDate().isAfter(form.getEffectiveTo())) {
+                throw new WorkOrderValidationException("Employee " + employee.getEmployeeCode()
+                        + " joins after the selected work-order end date.");
+            }
+        }
         validateNewWorkOrderRecruitmentTypeSelection(form, selectedEmployees);
         validateNewWorkOrderAgencySelection(form, selectedEmployees);
         validateNewWorkOrderEmployeesAreUnmapped(form, selectedEmployees);
@@ -583,7 +593,7 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
         if (parentWorkOrder != null) {
             validateExtensionCohort(parentWorkOrder, cohort);
         }
-        applySystemGeneratedFields(form, cohort);
+        normalizeLetterFields(form);
 
         List<Long> overlappingEmployeeIds = workOrderEmployeeMappingRepository.findEmployeeIdsWithOverlappingWorkOrders(
                 selectedEmployees.stream().map(EmployeeEntity::getEmployeeId).toList(),
@@ -605,9 +615,11 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
         return new PreparedWorkOrder(parentWorkOrder, selectedEmployees, cohort);
     }
 
-    private void applySystemGeneratedFields(WorkOrderForm form, EmployeeCohort cohort) {
-        form.setReferenceNumber(null);
-        form.setSubjectLine(buildDefaultSubject(cohort, form.getWorkOrderType()));
+    private void normalizeLetterFields(WorkOrderForm form) {
+        form.setReferenceNumber(trimToNull(form.getReferenceNumber()));
+        form.setReferenceText(trimToNull(form.getReferenceText()));
+        form.setAgencyAddress(trimToNull(form.getAgencyAddress()));
+        form.setSubjectLine(trimToNull(form.getSubjectLine()));
     }
 
     private WorkOrderEntity getManagedWorkOrder(Long workOrderId) {
@@ -978,6 +990,7 @@ public class HrWorkOrderServiceImpl implements HrWorkOrderService {
                 .workOrderNumber(workOrder.getWorkOrderNumber())
                 .parentWorkOrderNumber(parentWorkOrder == null ? null : parentWorkOrder.getWorkOrderNumber())
                 .referenceNumber(workOrder.getReferenceNumber())
+                .referenceText(workOrder.getReferenceText())
                 .workOrderType(workOrder.getWorkOrderType())
                 .workOrderDate(workOrder.getWorkOrderDate())
                 .effectiveFrom(workOrder.getEffectiveFrom())

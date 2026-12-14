@@ -124,8 +124,8 @@
                                         <input th:if="${!cell.blocked}" class="form-control form-control-sm amount" type="number" min="0" step="any"
                                                th:name="${'amt_' + r.employeeId + '_' + cell.componentId}" th:value="${cell.value}"
                                                th:attr="data-code=${cell.code},data-employee=${r.employeeId}">
-                                        <label class="form-check small mb-0 mt-1 pf-min-label" th:if="${!cell.blocked and cell.code == 'PF_ER'}"
-                                               title="Ticked: PF is 3000. Shown only when 12% PF reaches 3000" style="display:none">
+                                        <label class="form-check small mb-0 mt-1 pf-min-label d-none" th:if="${!cell.blocked and cell.code == 'PF_ER'}"
+                                               title="Ticked: PF is 3000. Shown only when 12% PF reaches 3000">
                                             <input class="form-check-input pf-min" type="checkbox" data-floor="3000" th:attr="data-employee=${r.employeeId}"> PF min 3000
                                         </label>
                                         <span th:if="${cell.blocked}">in structure</span>
@@ -193,7 +193,7 @@
                                 var ruleBox = row.querySelector('input.pf-min');
                                 if (ruleBox && amounts.PF_ER_RULE !== undefined) {
                                     var show = parseFloat(amounts.PF_ER_RULE) >= 3000;
-                                    ruleBox.closest('label').style.display = show ? '' : 'none';
+                                    ruleBox.closest('label').classList.toggle('d-none', !show);
                                     if (!show && ruleBox.checked) {
                                         ruleBox.checked = false;
                                         if (pfCell) { pfCell.removeAttribute('data-edited'); }
@@ -224,7 +224,7 @@
                     // show the PF min 3000 tick only where the rules give 3000 or more; saved figures are left as they are
                     grid.querySelectorAll('input.pf-min').forEach(function (box) {
                         var row = box.closest('tr');
-                        if (box.checked) { box.closest('label').style.display = ''; }
+                        if (box.checked) { box.closest('label').classList.remove('d-none'); }
                         refresh(row, box.getAttribute('data-employee'), true);
                     });
                     // PF min 3000: ticked sets the employee's PF_ER to that amount ; unticking hands PF back to the salary rules

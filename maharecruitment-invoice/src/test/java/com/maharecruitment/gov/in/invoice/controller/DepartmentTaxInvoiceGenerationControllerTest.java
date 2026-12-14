@@ -22,6 +22,7 @@ import com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceRepository.ApprovedProformaOption;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceService;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaStage;
+import com.maharecruitment.gov.in.invoice.proforma.ProformaStatus;
 import com.maharecruitment.gov.in.invoice.exception.TaxInvoiceExceptionHandler;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
@@ -154,6 +155,34 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 .andExpect(redirectedUrl(URL + "/invoices/42"));
         verify(proformas).generateTaxInvoice(7L, actor, invoice.getTiDate());
         verifyNoInteractions(savedInvoices);
+    }
+
+    @Test
+    void approverCanCancelAnApprovedTaxInvoiceAndRecordTheReason() throws Exception {
+        var approver = new ProformaActor("approver@example.com", 1, ProformaStage.APPROVE);
+        when(actors.tryResolve(any())).thenReturn(approver);
+        when(savedInvoices.transition(42L, ProformaStatus.APPROVED, ProformaStatus.CANCELLED, "Incorrect rates"))
+                .thenReturn(true);
+
+        mvc.perform(post(URL + "/invoices/42/cancel").param("reason", "  Incorrect rates  "))
+                .andExpect(redirectedUrl(URL + "/invoices?status=CANCELLED"))
+                .andExpect(flash().attributeExists("successMessage"));
+
+        verify(savedInvoices).addAction(42L, "CANCELLED", ProformaStatus.CANCELLED,
+                "approver@example.com", 1, "Incorrect rates");
+    }
+
+    @Test
+    void pendingInvoiceCannotBeCancelled() throws Exception {
+        when(savedInvoices.findWorkflow(42L)).thenReturn(Optional.of(new EmployeeTaxInvoiceRepository.WorkflowRecord(
+                42L, ProformaStatus.PENDING_APPROVAL, "auditor@example.com", null)));
+        when(actors.tryResolve(any())).thenReturn(new ProformaActor("approver@example.com", 1, ProformaStage.APPROVE));
+
+        mvc.perform(post(URL + "/invoices/42/cancel").param("reason", "Incorrect rates"))
+                .andExpect(redirectedUrl(URL + "/invoices?status=APPROVED"))
+                .andExpect(flash().attributeExists("errorMessage"));
+
+        verify(savedInvoices, never()).addAction(anyLong(), any(), any(), any(), any(), any());
     }
 
     @Test

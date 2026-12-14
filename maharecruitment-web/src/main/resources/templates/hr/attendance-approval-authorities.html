@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Attendance Approval Authority</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+<body class="hr-shell">
+    <th:block th:replace="~{header/header :: var-sidebar-header('HR', 'Attendance Approval Authority', ~{::section})}">
+        <section>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h4 mb-3" th:text="${employee == null ? 'Attendance Approval Authority' : 'Change Authority'}">Attendance Approval Authority</h2>
+                    <p th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></p>
+                    <p th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
+                    <div th:if="${employee == null}">
+                        <form autocomplete="off" class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get" th:action="@{/hr/attendance-approval-authorities}">
+                            <div>
+                                <label class="form-label" for="employee-search">Employee name or code</label>
+                                <input class="form-control" id="employee-search" name="search" type="search" th:value="${search}">
+                            </div>
+                            <div>
+                                <label class="form-label" for="employee-type">Employee type</label>
+                                <select class="form-select" id="employee-type" name="type">
+                                    <option value="INTERNAL" th:selected="${selectedType == 'INTERNAL'}">Internal</option>
+                                    <option value="MAHAIT" th:selected="${selectedType == 'MAHAIT'}">MahaIT</option>
+                                    <option value="EXTERNAL" th:selected="${selectedType == 'EXTERNAL'}">External</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Apply Filters</button>
+                        </form>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Approval Authority</th><th scope="col">Action</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="person : ${employees}">
+                                        <td th:text="${person.full_name}"></td>
+                                        <td th:text="${person.recruitment_type ?: '—'}"></td>
+                                        <td style="white-space: pre-line" th:text="${person.approver_names ?: 'Unassigned'}"></td>
+                                        <td><a class="btn btn-outline-primary btn-sm" th:href="@{/hr/attendance-approval-authorities/{id}(id=${person.employee_id})}">Change Authority</a></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(employees)}"><td colspan="4">No employees found.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a th:if="${page > 0}" class="btn btn-outline-secondary btn-sm" th:href="@{/hr/attendance-approval-authorities(page=${page - 1},search=${search},type=${selectedType})}">Previous</a>
+                            <a th:if="${hasNext}" class="btn btn-outline-secondary btn-sm" th:href="@{/hr/attendance-approval-authorities(page=${page + 1},search=${search},type=${selectedType})}">Next</a>
+                        </div>
+                    </div>
+                    <div th:if="${employee != null}">
+                        <h3 class="h5" th:text="${employee.full_name}"></h3>
+                        <p class="text-muted">Assign approvers in the order they should approve. The lowest authority approves first, and Level 1 approves last.</p>
+                        <form autocomplete="off" method="post" th:action="@{/hr/attendance-approval-authorities/{id}(id=${employee.employee_id})}" id="approval-chain">
+                            <div id="approval-levels">
+                                <div th:each="level, stat : ${levels}" class="d-flex align-items-end flex-wrap gap-2 mb-2 approval-row">
+                                    <label class="flex-grow-1">
+                                        <span class="form-label d-block approval-level-label" th:text="${'Level ' + (stat.size - stat.index) + (stat.first ? ' · Approves first' : (stat.last ? ' · Final approval' : '') )}"></span>
+                                        <select name="approverIds" class="form-select" required>
+                                            <option value="">Select an approver</option>
+                                            <option th:each="approver : ${approvers}" th:value="${approver.id}" th:selected="${level['approver_user_id'] == approver.id}"
+                                                    th:text="${approver.name + ' (' + approver.email + ')' + (approver.active ? '' : ' — inactive')}"></option>
+                                        </select>
+                                    </label>
+                                    <button class="btn btn-outline-secondary" type="button" data-move="up" aria-label="Move level up">Up</button>
+                                    <button class="btn btn-outline-secondary" type="button" data-move="down" aria-label="Move level down">Down</button>
+                                    <button class="btn btn-outline-danger" type="button" data-remove aria-label="Remove level">Remove</button>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button class="btn btn-outline-primary" type="button" id="add-approval-level" th:data-max-levels="${maxApprovalLevels}" th:disabled="${#lists.size(levels) >= maxApprovalLevels}">Add Level</button>
+                                <button class="btn btn-primary" type="submit">Save Approvers</button>
+                                <a class="btn btn-outline-secondary" th:href="@{/hr/attendance-approval-authorities(type=${employee.recruitment_type})}">Back to Employees</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <script th:if="${employee != null}" th:src="@{/js/attendance-approval-authorities.js}" defer></script>
+        </section>
+    </th:block>
+</body>
+</html>

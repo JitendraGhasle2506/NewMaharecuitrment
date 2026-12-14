@@ -9,7 +9,7 @@ import org.flywaydb.core.api.migration.Context;
  * PF employer is 12% of BASIC + DA with no 3000 cap in the rule. The "PF min 3000" tick on the component screens
  * sets 3000 for an employee when wanted. Only rules still holding the old capped formula are changed.
  */
-public class V182__pf_employer_formula_twelve_percent extends BaseJavaMigration {
+public class V188__pf_employer_formula_twelve_percent extends BaseJavaMigration {
 
     @Override
     public void migrate(Context context) throws Exception {

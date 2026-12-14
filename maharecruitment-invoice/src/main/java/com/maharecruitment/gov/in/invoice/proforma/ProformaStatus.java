@@ -4,7 +4,8 @@ public enum ProformaStatus {
     PENDING_REVIEW("Available for review", "warning"),
     PENDING_APPROVAL("Available for approval", "info"),
     RETURNED("Returned for correction", "danger"),
-    APPROVED("Approved", "success");
+    APPROVED("Approved", "success"),
+    CANCELLED("Cancelled", "danger");
 
     private final String label;
     private final String badge;

@@ -1,13 +1,22 @@
 package com.maharecruitment.gov.in.workorder.service;
 
+import java.awt.Font;
+import java.awt.image.BufferedImage;
+import java.awt.font.FontRenderContext;
+import java.awt.font.TextLayout;
+import java.awt.geom.PathIterator;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.HexFormat;
+
+import javax.imageio.ImageIO;
 
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -22,7 +31,7 @@ import com.maharecruitment.gov.in.workorder.service.model.WorkOrderEmployeeView;
 public class WorkOrderPdfGenerator {
 
     private static final String PDF_CONTENT_TYPE = "application/pdf";
-    private static final DateTimeFormatter DISPLAY_DATE_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    private static final DateTimeFormatter DISPLAY_DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final float PAGE_WIDTH = 595F;
     private static final float PAGE_HEIGHT = 842F;
     private static final float LEFT_MARGIN = 45F;
@@ -32,7 +41,7 @@ public class WorkOrderPdfGenerator {
     private static final float TABLE_ROW_HEIGHT = 22F;
     private static final float TABLE_TEXT_TOP_PADDING = 14F;
     private static final float TABLE_CELL_PADDING = 4F;
-    private static final float[] EMPLOYEE_TABLE_COLUMN_WIDTHS = { 25F, 120F, 50F, 50F, 65F, 65F, 65F, 65F };
+    private static final float[] EMPLOYEE_TABLE_COLUMN_WIDTHS = { 19F, 115F, 34F, 27F, 58F, 58F, 50F, 44F, 44F, 48F };
 
     public GeneratedWorkOrderDocument generate(WorkOrderDocumentContext context) {
         try {
@@ -47,21 +56,25 @@ public class WorkOrderPdfGenerator {
         }
     }
 
-    private List<PdfElement> buildDocumentElements(WorkOrderDocumentContext context) {
+    private List<PdfElement> buildDocumentElements(WorkOrderDocumentContext context) throws IOException {
         List<PdfElement> elements = new ArrayList<>();
+        elements.add(new PdfLetterhead(
+                defaultText(context.issuedByOrganizationName(), "Maharashtra Information Technology Corporation Limited."),
+                context.issuedByAddress(), loadLogo()));
         addLine(elements, "WORK ORDER", 16, PdfFont.BOLD, PdfAlign.CENTER, 12F);
-        addLine(elements, "Ref. No.: " + defaultText(context.referenceNumber(), context.workOrderNumber()), 10,
+        addWrappedLines(elements, "Dept Ref / WO No: " + defaultText(context.referenceNumber(), "-"), 88, 10,
                 PdfFont.BOLD, PdfAlign.LEFT, 2F);
-        addLine(elements, "Work Order No.: " + defaultText(context.workOrderNumber(), "-"), 10,
+        addLine(elements, "WO ID: " + defaultText(context.workOrderNumber(), "-"), 10,
                 PdfFont.BOLD, PdfAlign.LEFT, 2F);
         addLine(elements, "Date: " + formatDate(context.workOrderDate()), 10, PdfFont.BOLD, PdfAlign.LEFT, 8F);
 
         addLine(elements, "To,", 10, PdfFont.REGULAR, PdfAlign.LEFT, 2F);
         addLine(elements, defaultText(context.agencyContactName(), "Authorized Signatory") + ",", 10,
                 PdfFont.REGULAR, PdfAlign.LEFT, 2F);
-        addLine(elements, defaultText(context.agencyName(), "-"), 10, PdfFont.REGULAR, PdfAlign.LEFT, 2F);
-        addWrappedLines(elements, defaultText(context.agencyAddress(), "Address not available"), 88, 10,
-                PdfFont.REGULAR, PdfAlign.LEFT, 2F);
+        addLine(elements, defaultText(context.agencyName(), "-"), 10, PdfFont.BOLD, PdfAlign.LEFT, 2F);
+        for (String addressLine : defaultText(context.agencyAddress(), "Address not available").split("\\R")) {
+            addWrappedLines(elements, addressLine, 88, 10, PdfFont.REGULAR, PdfAlign.LEFT, 2F);
+        }
         if (StringUtils.hasText(context.agencyOfficialEmail())) {
             addLine(elements, "Email: " + context.agencyOfficialEmail(), 10, PdfFont.REGULAR, PdfAlign.LEFT, 8F);
         } else {
@@ -70,6 +83,10 @@ public class WorkOrderPdfGenerator {
 
         addWrappedLines(elements, "Subject: " + defaultText(context.subjectLine(), "Work Order"), 88, 10,
                 PdfFont.BOLD, PdfAlign.LEFT, 8F);
+        if (StringUtils.hasText(context.getReferenceText())) {
+            addWrappedLines(elements, "Reference: " + context.getReferenceText(), 88, 10,
+                    PdfFont.BOLD, PdfAlign.LEFT, 8F);
+        }
         addWrappedLines(elements, buildLeadParagraph(context), 100, 10, PdfFont.REGULAR, PdfAlign.LEFT, 6F);
         addWrappedLines(elements, buildScopeParagraph(context), 100, 10, PdfFont.REGULAR, PdfAlign.LEFT, 8F);
 
@@ -83,7 +100,7 @@ public class WorkOrderPdfGenerator {
         }
 
         addLine(elements, "Employee Mapping", 11, PdfFont.BOLD, PdfAlign.LEFT, 4F);
-        addEmployeeTable(elements, context.employees());
+        addEmployeeTable(elements, context);
 
         addWrappedLines(elements,
                 "This work order has been generated through the MahaRecruitment HR workflow. "
@@ -98,39 +115,31 @@ public class WorkOrderPdfGenerator {
         return elements;
     }
 
-    private void addEmployeeTable(List<PdfElement> elements, List<WorkOrderEmployeeView> employees) {
-        List<WorkOrderEmployeeView> safeEmployees = employees == null ? List.of() : employees;
+    private void addEmployeeTable(List<PdfElement> elements, WorkOrderDocumentContext context) {
+        var lines = WorkOrderEmployeeView.deploymentLines(context.employees(), context.effectiveFrom());
         elements.add(new PdfTableRow(
-                List.of("Sr", "Designation", "Level", "No.", "Rate", "Comm.", "GST", "Total"),
+                List.of("Sr", "Designation", "Level", "No.", "From", "To", "Rate", "Comm.", "GST", "Total"),
                 true,
                 0F));
 
-        if (safeEmployees.isEmpty()) {
+        if (lines.isEmpty()) {
             elements.add(new PdfTableRow(
-                    List.of("-", "No resources selected", "-", "-", "-", "-", "-", "-"),
+                    List.of("-", "No resources selected", "-", "-", "-", "-", "-", "-", "-", "-"),
                     false,
                     8F));
             return;
         }
 
-        // Aggregate by Designation and Level
-        java.util.Map<String, List<WorkOrderEmployeeView>> aggregated = new java.util.LinkedHashMap<>();
-        for (WorkOrderEmployeeView emp : safeEmployees) {
-            String key = defaultText(emp.designationName(), "Unknown") + "|" + defaultText(emp.levelCode(), "-");
-            aggregated.computeIfAbsent(key, k -> new ArrayList<>()).add(emp);
-        }
-
-        int index = 1;
+         int index = 1;
         java.math.BigDecimal grandTotal = java.math.BigDecimal.ZERO;
-        for (java.util.Map.Entry<String, List<WorkOrderEmployeeView>> entry : aggregated.entrySet()) {
-            List<WorkOrderEmployeeView> group = entry.getValue();
-            WorkOrderEmployeeView first = group.get(0);
-            int count = group.size();
+        for (var line : lines) {
+            var first = line.deployment();
+            int count = line.resources();
 
             java.math.BigDecimal rate = first.monthlyRate() != null ? first.monthlyRate() : java.math.BigDecimal.ZERO;
-            java.math.BigDecimal comm = first.agencyCommissionAmount() != null ? first.agencyCommissionAmount() : java.math.BigDecimal.ZERO;
-            java.math.BigDecimal gst = first.gstAmount() != null ? first.gstAmount() : java.math.BigDecimal.ZERO;
-            java.math.BigDecimal perResourceTotal = first.totalAmount() != null ? first.totalAmount() : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal comm = first.commission() != null ? first.commission() : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal gst = first.gst() != null ? first.gst() : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal perResourceTotal = first.total() != null ? first.total() : java.math.BigDecimal.ZERO;
             java.math.BigDecimal rowTotal = perResourceTotal.multiply(java.math.BigDecimal.valueOf(count));
             grandTotal = grandTotal.add(rowTotal);
 
@@ -140,6 +149,8 @@ public class WorkOrderPdfGenerator {
                             defaultText(first.designationName(), "-"),
                             defaultText(first.levelCode(), "-"),
                             String.valueOf(count),
+                            formatDate(first.start()),
+                            formatDate(context.effectiveTo()),
                             rate.toPlainString(),
                             comm.toPlainString(),
                             gst.toPlainString(),
@@ -149,7 +160,7 @@ public class WorkOrderPdfGenerator {
         }
 
         elements.add(new PdfTableRow(
-                List.of("", "Total Monthly Remuneration", "", "", "", "", "", grandTotal.toPlainString()),
+                List.of("", "Monthly Total", "", "", "", "", "", "", "", grandTotal.toPlainString()),
                 true,
                 10F));
     }
@@ -219,11 +230,59 @@ public class WorkOrderPdfGenerator {
         return Math.max(LEFT_MARGIN, (PAGE_WIDTH - estimatedWidth) / 2F);
     }
 
+    private byte[] loadLogo() throws IOException {
+        try (InputStream resource = getClass().getResourceAsStream("/static/img/mahait_logo.png")) {
+            if (resource == null) {
+                return new byte[0];
+            }
+            BufferedImage source = ImageIO.read(resource);
+            BufferedImage image = new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB);
+            var graphics = image.createGraphics();
+            try {
+                graphics.setColor(java.awt.Color.WHITE);
+                graphics.fillRect(0, 0, 100, 100);
+                double scale = 100.0 / Math.max(source.getWidth(), source.getHeight());
+                int width = (int) Math.round(source.getWidth() * scale);
+                int height = (int) Math.round(source.getHeight() * scale);
+                graphics.drawImage(source, (100 - width) / 2, (100 - height) / 2, width, height, null);
+            } finally {
+                graphics.dispose();
+            }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            ImageIO.write(image, "jpeg", bytes);
+            return bytes.toByteArray();
+        }
+    }
+
+    private void appendLetterhead(StringBuilder content, PdfLetterhead letterhead, float x, float top) {
+        float textX = x;
+        if (letterhead.logo().length > 0) {
+            content.append("q 57 0 0 57 ").append(formatPdfNumber(x)).append(' ')
+                    .append(formatPdfNumber(top - 58F))
+                    .append(" cm\nBI /W 100 /H 100 /CS /RGB /BPC 8 /F [/AHx /DCT] ID\n")
+                    .append(HexFormat.of().formatHex(letterhead.logo())).append(">\nEI\nQ\n");
+            textX += 68F;
+        }
+        content.append("0.08 0.24 0.45 rg\n");
+        appendText(content, letterhead.organization(), textX, top - 8F, 11, PdfFont.BOLD);
+        content.append("0 g\n");
+        appendText(content, "(A Government of Maharashtra Enterprise)", textX, top - 22F, 9, PdfFont.REGULAR);
+        if (StringUtils.hasText(letterhead.address())) {
+            float y = top - 36F;
+            for (String line : wrap("Office Address: " + letterhead.address(), 92)) {
+                appendText(content, line, textX, y, 8, PdfFont.REGULAR);
+                y -= 11F;
+            }
+        }
+    }
+
     private byte[] buildPageContent(List<PositionedPdfElement> pageElements) {
         StringBuilder content = new StringBuilder();
         for (PositionedPdfElement positionedElement : pageElements) {
             if (positionedElement.element() instanceof PdfLine line) {
                 appendText(content, line.text(), positionedElement.x(), positionedElement.y(), line.fontSize(), line.font());
+            } else if (positionedElement.element() instanceof PdfLetterhead letterhead) {
+                appendLetterhead(content, letterhead, positionedElement.x(), positionedElement.y());
             } else if (positionedElement.element() instanceof PdfTableRow tableRow) {
                 appendEmployeeTableRow(content, tableRow, positionedElement.x(), positionedElement.y());
             }
@@ -266,6 +325,10 @@ public class WorkOrderPdfGenerator {
     }
 
     private void appendText(StringBuilder content, String text, float x, float y, int fontSize, PdfFont font) {
+        if (text.chars().anyMatch(character -> character > 126)) {
+            appendUnicodeText(content, text, x, y, fontSize, font);
+            return;
+        }
         content.append("BT\n");
         content.append(font.resourceName()).append(' ').append(fontSize).append(" Tf\n");
         content.append("1 0 0 1 ")
@@ -275,6 +338,39 @@ public class WorkOrderPdfGenerator {
                 .append(" Tm\n");
         content.append('(').append(escapePdfText(text)).append(") Tj\n");
         content.append("ET\n");
+    }
+
+    private void appendUnicodeText(StringBuilder content, String text, float x, float y, int size, PdfFont style) {
+        int weight = style == PdfFont.BOLD ? Font.BOLD : Font.PLAIN;
+        Font font = new Font("SansSerif", weight, size);
+        for (String family : List.of("Noto Sans Devanagari", "Nirmala UI", "Mangal")) {
+            if (font.canDisplayUpTo(text) < 0) {
+                break;
+            }
+            Font candidate = new Font(family, weight, size);
+            if (candidate.canDisplayUpTo(text) < 0) {
+                font = candidate;
+            }
+        }
+        // Java shapes Indic text before the glyph outlines are written to the PDF.
+        TextLayout layout = new TextLayout(text, font, new FontRenderContext(null, true, true));
+        PathIterator path = layout.getOutline(null).getPathIterator(null, 0.08);
+        float[] point = new float[2];
+        content.append("/Span << /ActualText <FEFF")
+                .append(java.util.HexFormat.of().formatHex(text.getBytes(StandardCharsets.UTF_16BE)))
+                .append("> >> BDC\n");
+        while (!path.isDone()) {
+            int segment = path.currentSegment(point);
+            if (segment == PathIterator.SEG_CLOSE) {
+                content.append("h\n");
+            } else {
+                content.append(formatPdfNumber(x + point[0])).append(' ')
+                        .append(formatPdfNumber(y - point[1]))
+                        .append(segment == PathIterator.SEG_MOVETO ? " m\n" : " l\n");
+            }
+            path.next();
+        }
+        content.append("f\nEMC\n");
     }
 
     private byte[] serializePdf(List<PdfObject> objects, int highestObjectId) throws IOException {
@@ -448,6 +544,16 @@ public class WorkOrderPdfGenerator {
         float height();
 
         float spacingAfter();
+    }
+
+    private record PdfLetterhead(String organization, String address, byte[] logo) implements PdfElement {
+        public float height() {
+            return 75F;
+        }
+
+        public float spacingAfter() {
+            return 5F;
+        }
     }
 
     private record PdfLine(String text, int fontSize, PdfFont font, PdfAlign align, float spacingAfter) implements PdfElement {

@@ -44,6 +44,12 @@ public class WorkOrderForm {
     @Size(max = 100, message = "Reference number must be at most 100 characters.")
     private String referenceNumber;
 
+    @Size(max = 2000, message = "Reference must be at most 2000 characters.")
+    private String referenceText;
+
+    @Size(max = 500, message = "Agency address must be at most 500 characters.")
+    private String agencyAddress;
+
     @Size(max = 500, message = "Subject line must be at most 500 characters.")
     private String subjectLine;
 

@@ -175,7 +175,8 @@ public class BillGroupService {
                             && (to == null || !m.getEffectiveFrom().isAfter(to)))
                     .findFirst().orElse(null);
             if (existing != null) {
-                skipped.add(label + " - already in '" + group.getName() + "' from " + existing.getEffectiveFrom()
+                skipped.add(label + " - overlapping membership in '" + group.getName() + "' from "
+                        + existing.getEffectiveFrom()
                         + (existing.getEffectiveTo() == null ? " (no end date)" : " to " + existing.getEffectiveTo()));
                 continue;
             }

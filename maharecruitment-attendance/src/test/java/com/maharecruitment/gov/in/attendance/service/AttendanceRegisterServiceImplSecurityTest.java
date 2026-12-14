@@ -110,6 +110,56 @@ class AttendanceRegisterServiceImplSecurityTest {
         assertThat(dto.getOfficeLocation()).doesNotContain("Legacy department address");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"INTERNAL", "MAHAIT"})
+    void attendanceHodMustWaitForConfiguredManager(String recruitmentType) {
+        var service = new AttendanceRegisterServiceImpl();
+        var employees = mock(EmployeeRepository.class);
+        var mappings = mock(EmployeeReportingMappingRepository.class);
+        var users = mock(com.maharecruitment.gov.in.auth.repository.UserRepository.class);
+        var requests = mock(ManualAttendanceRequestRepository.class);
+        ReflectionTestUtils.setField(service, "employeeRepository", employees);
+        ReflectionTestUtils.setField(service, "employeeReportingMappingRepository", mappings);
+        ReflectionTestUtils.setField(service, "userRepository", users);
+        ReflectionTestUtils.setField(service, "manualAttendanceRequestRepository", requests);
+
+        var employee = new EmployeeEntity();
+        employee.setRecruitmentType(recruitmentType);
+        var manager = new EmployeeEntity();
+        var managerUser = new com.maharecruitment.gov.in.auth.entity.User();
+        managerUser.setId(21L);
+        manager.setUser(managerUser);
+        var mapping = new com.maharecruitment.gov.in.recruitment.entity.EmployeeReportingMappingEntity();
+        mapping.setHodUserId(31L);
+        mapping.setAttendanceManagerEmployeeId(20L);
+        mapping.setAttendanceHodUserId(30L);
+        when(employees.findById(10L)).thenReturn(Optional.of(employee));
+        when(employees.findById(20L)).thenReturn(Optional.of(manager));
+        when(mappings.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(10L, "PRIMARY"))
+                .thenReturn(Optional.of(mapping));
+        when(users.existsById(30L)).thenReturn(true);
+
+        assertThat(service.submitManualAttendance(10L, LocalDate.of(2026, 12, 1), "10:00", "18:00", "Correction"))
+                .isTrue();
+
+        var savedRequest = org.mockito.ArgumentCaptor.forClass(
+                com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity.class);
+        org.mockito.Mockito.verify(requests).save(savedRequest.capture());
+        var request = savedRequest.getValue();
+        assertThat(request.getManagerId()).isEqualTo(20L);
+        assertThat(request.getHodId()).isEqualTo(30L);
+        assertThat(request.getManagerStatus()).isEqualTo("PENDING");
+        when(requests.findForDecision(1L)).thenReturn(Optional.of(request));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> service.approveRejectManualAttendance(1L, 30L, "REJECTED", "", "HOD"))
+                .isInstanceOf(IllegalStateException.class);
+        service.approveRejectManualAttendance(1L, 20L, "APPROVED", "", "MANAGER");
+        assertThat(request.getHodStatus()).isEqualTo("PENDING");
+        service.approveRejectManualAttendance(1L, 30L, "REJECTED", "", "HOD");
+        assertThat(request.getHodStatus()).isEqualTo("REJECTED");
+    }
+
     private LocationMaster location(Long id, String officeName, String locationName) {
         LocationMaster location = new LocationMaster();
         location.setLocationId(id);

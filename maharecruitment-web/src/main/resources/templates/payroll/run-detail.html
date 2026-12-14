@@ -159,7 +159,7 @@
                                 <td class="num" th:each="c : ${employerColumns}"
                                     th:text="${amounts.get(l.id).get(c.key) != null} ? ${#numbers.formatDecimal(amounts.get(l.id).get(c.key), 1, 'COMMA', 0, 'POINT')} : '-'">0</td>
                                 <td><span class="badge text-bg-danger" th:if="${l.lineStatus == 'ERROR'}" th:text="${l.lineStatus}" th:title="${l.message}"></span>
-                                    <span class="badge" th:unless="${l.lineStatus == 'ERROR'}" th:text="${run.status}" th:title="${l.message}"
+                                    <span class="badge" th:unless="${l.lineStatus == 'ERROR'}" th:text="${run.status}"
                                           th:classappend="${run.status.name() == 'LOCKED'} ? 'text-bg-success' : (${run.status.name() == 'APPROVED'} ? 'text-bg-primary' : (${run.status.name() == 'VERIFIED'} ? 'text-bg-info' : (${run.status.name() == 'CANCELLED'} ? 'text-bg-danger' : 'text-bg-secondary')))"></span></td>
                                 <td><a class="btn btn-outline-primary btn-sm" th:if="${l.lineStatus != 'ERROR'}"
                                        th:href="@{/payroll/runs/{r}/employees/{l}/payslip(r=${run.id},l=${l.id})}">Payslip</a></td>

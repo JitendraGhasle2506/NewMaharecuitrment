@@ -99,6 +99,10 @@ public class HrWorkOrderController {
             @RequestParam(name = "effectiveTo", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveTo,
             @RequestParam(name = "purposeSummary", required = false) String purposeSummary,
+            @RequestParam(name = "subjectLine", required = false) String subjectLine,
+            @RequestParam(name = "agencyAddress", required = false) String agencyAddress,
+            @RequestParam(name = "referenceNumber", required = false) String referenceNumber,
+            @RequestParam(name = "referenceText", required = false) String referenceText,
             Model model) {
         WorkOrderFormView formView = hrWorkOrderService.prepareCreateForm(null, agencyId, recruitmentType);
         // Keep what HR already typed: loading employees must not wipe the dates or instructions.
@@ -106,6 +110,10 @@ public class HrWorkOrderController {
         form.setWorkOrderDate(workOrderDate);
         form.setEffectiveFrom(effectiveFrom);
         form.setEffectiveTo(effectiveTo);
+        form.setSubjectLine(subjectLine);
+        form.setAgencyAddress(agencyAddress);
+        form.setReferenceNumber(referenceNumber);
+        form.setReferenceText(referenceText);
         if (StringUtils.hasText(purposeSummary)) {
             form.setPurposeSummary(purposeSummary);
         }

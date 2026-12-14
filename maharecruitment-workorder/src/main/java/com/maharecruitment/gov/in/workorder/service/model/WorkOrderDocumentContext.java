@@ -21,6 +21,8 @@ public class WorkOrderDocumentContext {
     private String workOrderNumber;
     private String parentWorkOrderNumber;
     private String referenceNumber;
+
+    private String referenceText;
     private WorkOrderType workOrderType;
     private LocalDate workOrderDate;
     private LocalDate effectiveFrom;

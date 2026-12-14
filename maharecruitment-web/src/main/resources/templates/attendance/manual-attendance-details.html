@@ -47,7 +47,8 @@
                                     <th>In Time</th>
                                     <th>Out Time</th>
                                     <th>Reason</th>
-                                    <th>Manager</th>
+                                    <th>Attendance Manager</th>
+                                    <th>Attendance HOD</th>
                                     <th style="width: 150px;">Actions</th>
                                 </tr>
                             </thead>
@@ -60,7 +61,8 @@
                                     <td th:text="${req.inTime}"></td>
                                     <td th:text="${req.outTime}"></td>
                                     <td th:text="${req.reason}"></td>
-                                    <td th:text="${req.managerName}">-</td>
+                                    <td th:text="${req.managerName ?: '-'}">-</td>
+                                    <td th:text="${req.hodName ?: '-'}">-</td>
                                     <td>
                                         <form autocomplete="off" th:action="@{/hod1/manual-attendance/action}" method="post" class="d-inline">
                                             <input autocomplete="off" type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">

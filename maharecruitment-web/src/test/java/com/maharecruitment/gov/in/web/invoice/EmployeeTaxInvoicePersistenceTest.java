@@ -272,22 +272,25 @@ class EmployeeTaxInvoicePersistenceTest {
     }
 
     @Test
-    void deletesDirectInvoiceWithAFullLengthGenerationToken() {
+    void cancelsApprovedDirectInvoiceAndReleasesEmployeeBillingDays() {
         String token = UUID.randomUUID().toString();
         long id = generate(token, 500L);
         var approver = new com.maharecruitment.gov.in.invoice.proforma.ProformaActor(
                 "auditor@example.com", 1, com.maharecruitment.gov.in.invoice.proforma.ProformaStage.APPROVE);
 
-        service.delete(id, approver, "Billing correction");
+        jdbc.update("update employee_tax_invoice set status = 'APPROVED' where id = ?", id);
+        service.cancel(id, approver, "Billing correction");
 
         assertThat(jdbc.queryForObject("select generation_token from employee_tax_invoice where id = ?",
-                String.class, id)).isEqualTo(token + "-deleted-" + id);
-        assertThat(service.list("", null, null, null, 0).getContent()).isEmpty();
-        assertThat(service.history(id)).anyMatch(action -> "DELETED".equals(action.action()));
+                String.class, id)).isEqualTo(token);
+        assertThat(service.workflow(id).status()).isEqualTo(
+                com.maharecruitment.gov.in.invoice.proforma.ProformaStatus.CANCELLED);
+        assertThat(service.history(id)).anyMatch(action -> "CANCELLED".equals(action.action()));
+        assertThat(generate(UUID.randomUUID().toString(), 500L)).isNotEqualTo(id);
     }
 
     @Test
-    void softDeletionMakesProformaAvailableForReplacement() {
+    void cancellationMakesProformaAvailableForReplacement() {
         long converted = generate("PI-7", 500L);
         long direct = generate(UUID.randomUUID().toString(), 501L);
         jdbc.update("insert into employee_proforma_invoice (id, pi_number, tax_invoice_id) values (7, ?, ?)",
@@ -300,14 +303,16 @@ class EmployeeTaxInvoicePersistenceTest {
                 .extracting(EmployeeTaxInvoiceListItem::proformaNumber).containsExactly((String) null);
 
         var template = new NamedParameterJdbcTemplate(jdbc);
-        var repository = new EmployeeTaxInvoiceRepository(template);
         var proformas = new com.maharecruitment.gov.in.invoice.proforma.ProformaInvoiceRepository(template);
         assertThat(proformas.findAvailableForTaxInvoice(null)).isEmpty();
-        assertThat(repository.softDelete(converted, "auditor@example.com", "Test deletion")).isTrue();
+        jdbc.update("update employee_tax_invoice set status = 'APPROVED' where id = ?", converted);
+        var approver = new com.maharecruitment.gov.in.invoice.proforma.ProformaActor(
+                "auditor@example.com", 1, com.maharecruitment.gov.in.invoice.proforma.ProformaStage.APPROVE);
+        service.cancel(converted, approver, "Billing correction");
         assertThat(jdbc.queryForObject("select tax_invoice_id from employee_proforma_invoice where id = 7",
                 Long.class)).isEqualTo(converted);
         assertThat(proformas.findAvailableForTaxInvoice(null)).hasSize(1);
-        long replacement = generate("PI-7", 500L);
+        long replacement = generate("PI-7-after-" + converted, 500L);
         assertThat(replacement).isNotEqualTo(converted);
         assertThat(proformas.linkTaxInvoice(7L, replacement)).isTrue();
         assertThat(proformas.findAvailableForTaxInvoice(null)).isEmpty();

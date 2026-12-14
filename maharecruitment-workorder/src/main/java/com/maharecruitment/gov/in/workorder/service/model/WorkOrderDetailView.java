@@ -39,7 +39,11 @@ public class WorkOrderDetailView {
     private String agencyContactName;
     private String agencyOfficialEmail;
     private String agencyAddress;
+    private String issuedByOrganizationName;
+    private String issuedByAddress;
     private String referenceNumber;
+
+    private String referenceText;
     private String subjectLine;
     private String purposeSummary;
     private String extensionReason;
@@ -97,6 +101,10 @@ public class WorkOrderDetailView {
     public String updatedByName() { return updatedByName; }
     public String updatedByLoginId() { return updatedByLoginId; }
     public LocalDateTime updatedOn() { return updatedOn; }
+    public List<WorkOrderEmployeeView.DeploymentLine> getDeploymentLines() {
+        return WorkOrderEmployeeView.deploymentLines(employees, effectiveFrom);
+    }
+
     public List<WorkOrderEmployeeView> employees() { return employees; }
     public List<WorkOrderVersionView> versionHistory() { return versionHistory; }
     public List<AuditEventView> auditTrail() { return auditTrail; }

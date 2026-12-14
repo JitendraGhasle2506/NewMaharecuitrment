@@ -325,7 +325,15 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V179__employee_tax_invoice_deletion_token_length(),
                 new db.postmigration.V180__department_invoice_billing_master(),
                 new db.postmigration.V181__department_invoice_billing_history(),
-                new db.postmigration.V182__pf_employer_formula_twelve_percent(),
+
+                new db.postmigration.V182__attendance_reporting_approvers(),
+                new db.postmigration.V183__attendance_approval_authority(),
+                new db.postmigration.V184__attendance_approval_level_priority(),
+                new db.postmigration.V185__populate_attendance_approval_hierarchy(),
+                new db.postmigration.V186__leave_tour_intermediate_approvers(),
+                new db.postmigration.V187__limit_attendance_approval_authority_to_two_levels(),
+                new db.postmigration.V188__pf_employer_formula_twelve_percent(),
+
                 new R__hr_employee_cell_mapping_navigation());
     }
 

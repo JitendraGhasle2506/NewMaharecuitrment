@@ -32,6 +32,9 @@ public interface EmployeeReportingMappingRepository extends JpaRepository<Employ
 
     EmployeeReportingMappingEntity findByEmployeeId(Long employeeId);
 
+    Optional<EmployeeReportingMappingEntity> findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(
+            Long employeeId, String reportingType);
+
     long deleteByEmployeeId(Long employeeId);
 
     Optional<EmployeeReportingMappingEntity> findFirstByEmployeeIdOrderByMappingIdDesc(Long employeeId);

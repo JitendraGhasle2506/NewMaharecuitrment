@@ -73,7 +73,7 @@ public class ProformaInvoiceRepository {
     private Optional<ProformaInvoiceRecord> findById(long id, boolean lock) {
         String query = """
                 select p.id, p.pi_number, p.status, p.generated_by, p.total_amount, p.last_remark,
-                       p.invoice_snapshot, p.tax_invoice_id, t.deleted_on is not null as tax_invoice_deleted
+                       p.invoice_snapshot, p.tax_invoice_id, (t.deleted_on is not null or t.status = 'CANCELLED') as tax_invoice_inactive
                 from employee_proforma_invoice p
                 left join employee_tax_invoice t on t.id = p.tax_invoice_id
                 where p.id = :id
@@ -82,7 +82,7 @@ public class ProformaInvoiceRepository {
                 (rs, row) -> new ProformaInvoiceRecord(rs.getLong("id"), rs.getString("pi_number"),
                         ProformaStatus.valueOf(rs.getString("status")), rs.getString("generated_by"),
                         rs.getBigDecimal("total_amount"), rs.getString("last_remark"), rs.getString("invoice_snapshot"),
-                        (Long) rs.getObject("tax_invoice_id"), rs.getBoolean("tax_invoice_deleted")))
+                        (Long) rs.getObject("tax_invoice_id"), rs.getBoolean("tax_invoice_inactive")))
                 .stream().findFirst();
     }
 
@@ -91,7 +91,7 @@ public class ProformaInvoiceRepository {
                 select p.id, p.pi_number, p.project_name, p.billed_to
                 from employee_proforma_invoice p
                 left join employee_tax_invoice t on t.id = p.tax_invoice_id
-                where p.status = :approved and (p.tax_invoice_id is null or t.deleted_on is not null)
+                where p.status = :approved and (p.tax_invoice_id is null or t.deleted_on is not null or t.status = 'CANCELLED')
                   and (cast(:owner as varchar) is null or lower(p.generated_by) = lower(:owner))
                 order by p.pi_date desc, p.id desc
                 """, new MapSqlParameterSource("approved", ProformaStatus.APPROVED.name()).addValue("owner", owner),
@@ -125,7 +125,7 @@ public class ProformaInvoiceRepository {
                   and (tax_invoice_id is null or exists (
                       select 1 from employee_tax_invoice previous
                       where previous.id = employee_proforma_invoice.tax_invoice_id
-                        and previous.deleted_on is not null
+                        and (previous.deleted_on is not null or previous.status = 'CANCELLED')
                   ))
                 """, new MapSqlParameterSource().addValue("id", id).addValue("ti", taxInvoiceId)
                 .addValue("approved", ProformaStatus.APPROVED.name())) == 1;

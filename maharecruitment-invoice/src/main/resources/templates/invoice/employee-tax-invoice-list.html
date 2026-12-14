@@ -78,6 +78,7 @@
                         Awaiting my action <span class="badge bg-danger" th:text="${awaitingCount}">0</span></a></li>
                 <li><a th:classappend="${status == null} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='')}">All</a></li>
                 <li><a th:classappend="${status != null and status.name() == 'APPROVED'} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='APPROVED')}">Approved</a></li>
+                <li><a th:classappend="${status != null and status.name() == 'CANCELLED'} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='CANCELLED')}">Cancelled</a></li>
                 <li><a th:classappend="${status != null and status.name() == 'RETURNED'} ? 'active'" th:href="@{/invoice/tax-invoices/generate/invoices(status='RETURNED')}">Returned</a></li>
             </ul>
             <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
@@ -143,8 +144,8 @@
                                 <a class="ti-icon" title="Download PDF" aria-label="Download tax invoice PDF" data-app-loader="off"
                                    th:if="${invoice.status().name() == 'APPROVED'}"
                                    th:href="@{/invoice/tax-invoices/generate/invoices/{id}/pdf(id=${invoice.id})}"><i class="fa-solid fa-file-pdf"></i></a>
-                                <button type="button" class="ti-icon del" title="Delete" aria-label="Delete tax invoice" th:if="${canDelete}"
-                                        th:attr="data-delete-url=@{/invoice/tax-invoices/generate/invoices/{id}/delete(id=${invoice.id})},data-delete-label=${invoice.tiNumber}"><i class="fa-solid fa-trash"></i></button>
+                                <button type="button" class="ti-icon del" title="Cancel tax invoice" aria-label="Cancel tax invoice" th:if="${canCancel and invoice.status().name() == 'APPROVED'}"
+                                        th:attr="data-cancel-url=@{/invoice/tax-invoices/generate/invoices/{id}/cancel(id=${invoice.id})},data-cancel-label=${invoice.tiNumber}"><i class="fa-solid fa-ban"></i></button>
                             </div></td>
                         </tr>
                     </tbody>
@@ -158,33 +159,33 @@
                     </nav>
                 </div>
             </div>
-            <dialog id="deleteDialog" class="ti-dialog" th:if="${canDelete}">
-                <form method="post" id="deleteForm" action="">
+            <dialog id="cancelDialog" class="ti-dialog" th:if="${canCancel}">
+                <form method="post" id="cancelForm" action="">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <h5 class="mb-2">Delete tax invoice <span id="deleteLabel"></span>?</h5>
-                    <p class="text-muted small mb-2">Enter the remark for deleting it. It is kept in the deleted log.</p>
-                    <textarea name="reason" id="deleteReason" rows="3" maxlength="1000" required class="form-control mb-3" placeholder="Remark / reason (required)"></textarea>
+                    <h5 class="mb-2">Cancel tax invoice <span id="cancelLabel"></span>?</h5>
+                    <p class="text-muted small mb-2">Enter a reason. The cancelled invoice stays in the history, and its billing period becomes available for regeneration.</p>
+                    <textarea name="reason" id="cancelReason" rows="3" maxlength="1000" required class="form-control mb-3" placeholder="Remark / reason (required)"></textarea>
                     <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-light" id="deleteCancel">Cancel</button>
-                        <button type="submit" class="btn btn-danger">Delete</button>
+                        <button type="button" class="btn btn-light" id="dismissCancellation">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Confirm Cancellation</button>
                     </div>
                 </form>
             </dialog>
-            <script th:if="${canDelete}">
+            <script th:if="${canCancel}">
                 (function () {
-                    var dialog = document.getElementById('deleteDialog');
+                    var dialog = document.getElementById('cancelDialog');
                     if (!dialog) { return; }
                     document.addEventListener('click', function (event) {
-                        var button = event.target.closest('[data-delete-url]');
+                        var button = event.target.closest('[data-cancel-url]');
                         if (button) {
-                            document.getElementById('deleteForm').setAttribute('action', button.getAttribute('data-delete-url'));
-                            document.getElementById('deleteLabel').textContent = button.getAttribute('data-delete-label') || '';
-                            document.getElementById('deleteReason').value = '';
+                            document.getElementById('cancelForm').setAttribute('action', button.getAttribute('data-cancel-url'));
+                            document.getElementById('cancelLabel').textContent = button.getAttribute('data-cancel-label') || '';
+                            document.getElementById('cancelReason').value = '';
                             dialog.showModal();
-                            document.getElementById('deleteReason').focus();
+                            document.getElementById('cancelReason').focus();
                         }
                     });
-                    document.getElementById('deleteCancel').addEventListener('click', function () { dialog.close(); });
+                    document.getElementById('dismissCancellation').addEventListener('click', function () { dialog.close(); });
                 })();
             </script>
         </section>
