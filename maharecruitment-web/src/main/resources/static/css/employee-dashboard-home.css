@@ -403,53 +403,152 @@
     .employee-dashboard-home .employee-dashboard .dashboard-widget { padding: 14px; }
 }
 
+/* Today's attendance panel (employee dashboard banner) -------------------- */
 .employee-dashboard-home .employee-dashboard .dashboard-today-attendance {
-    flex: 1 1 auto;
-    max-width: 440px;
-    padding: 12px 14px;
-    border: 1px solid rgba(255, 255, 255, .16);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .07);
+    --dta-gap: 10px;
+    --dta-radius: 12px;
+    --dta-text: #fff;
+    --dta-muted: #b9cde4;
+    --dta-surface: rgba(255, 255, 255, .08);
+    --dta-border: rgba(255, 255, 255, .16);
+    flex: 1 1 420px;
+    max-width: 560px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--dta-border);
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .05));
+    box-shadow: 0 8px 24px rgba(8, 20, 38, .25);
+    backdrop-filter: blur(6px);
 }
 
-.employee-dashboard-home .employee-dashboard .dashboard-today-attendance-title {
-    margin: 0 0 8px;
-    color: #b8d1ee;
-    font-size: .68rem;
+.employee-dashboard-home .dta-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.employee-dashboard-home .dta-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--dta-muted);
+    font-size: .72rem;
     font-weight: 700;
     letter-spacing: .12em;
     text-transform: uppercase;
 }
 
-.employee-dashboard-home .employee-dashboard .dashboard-today-attendance-grid {
+.employee-dashboard-home .dta-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(74, 222, 128, .16);
+    color: #bbf7d0;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.employee-dashboard-home .dta-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    animation: dta-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dta-pulse {
+    50% { opacity: .35; transform: scale(.8); }
+}
+
+.employee-dashboard-home .dta-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: var(--dta-gap);
 }
 
-.employee-dashboard-home .employee-dashboard .dashboard-attendance-tile {
-    padding: 8px 10px;
-    border-radius: 10px;
+.employee-dashboard-home .dta-tile {
+    --dta-accent: #7fb4f0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "icon label" "icon value";
+    align-items: center;
+    column-gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--dta-border);
+    border-left: 3px solid var(--dta-accent);
+    border-radius: var(--dta-radius);
+    background: var(--dta-surface);
+    min-width: 0;
+}
+
+.employee-dashboard-home .dta-in { --dta-accent: #4ade80; }
+.employee-dashboard-home .dta-hours { --dta-accent: #60a5fa; }
+.employee-dashboard-home .dta-out { --dta-accent: #c4b5fd; }
+.employee-dashboard-home .dta-status { --dta-accent: #fbbf24; }
+
+.employee-dashboard-home .dta-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
     background: rgba(255, 255, 255, .1);
-    text-align: center;
+    color: var(--dta-accent);
+    font-size: .85rem;
 }
 
-.employee-dashboard-home .employee-dashboard .dashboard-attendance-tile span {
-    display: block;
-    color: #c6d8eb;
-    font-size: .62rem;
+.employee-dashboard-home .dta-label {
+    grid-area: label;
+    color: var(--dta-muted);
+    font-size: .64rem;
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.employee-dashboard-home .employee-dashboard .dashboard-attendance-tile strong {
-    display: block;
-    margin-top: 2px;
-    color: #fff;
-    font-size: 1.05rem;
+.employee-dashboard-home .dta-value {
+    grid-area: value;
+    color: var(--dta-text);
+    font-size: 1.15rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
 }
+
+.employee-dashboard-home .dta-pill {
+    display: inline-block;
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, .2);
+    color: #fde68a;
+    font-size: .8rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.employee-dashboard-home .dashboard-today-attendance[data-status="present"] .dta-pill,
+.employee-dashboard-home .dashboard-today-attendance[data-status="wfh"] .dta-pill,
+.employee-dashboard-home .dashboard-today-attendance[data-status="on duty"] .dta-pill {
+    background: rgba(74, 222, 128, .2);
+    color: #bbf7d0;
+}
+
+.employee-dashboard-home .dashboard-today-attendance[data-status="absent"] .dta-pill {
+    background: rgba(248, 113, 113, .22);
+    color: #fecaca;
+}
+
+.employee-dashboard-home .dashboard-today-attendance[data-status="absent"] .dta-status { --dta-accent: #f87171; }
+.employee-dashboard-home .dashboard-today-attendance[data-status="present"] .dta-status { --dta-accent: #4ade80; }
 
 @media (max-width: 991px) {
     .employee-dashboard-home .employee-dashboard .dashboard-intro {
@@ -460,4 +559,8 @@
         flex-basis: 100%;
         max-width: none;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .employee-dashboard-home .dta-live-dot { animation: none; }
 }

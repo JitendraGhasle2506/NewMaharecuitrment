@@ -8,7 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/employee-dashboard.css(v='20261009-1')}" />
     <link rel="stylesheet" th:href="@{/css/employee-additional-charge.css(v='20261015-1')}" />
     <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261016)}" />
-    <link rel="stylesheet" th:href="@{/css/employee-dashboard-home.css(v=20261215)}" />
+    <link rel="stylesheet" th:href="@{/css/employee-dashboard-home.css(v=20261215-2)}" />
 </head>
 
 <body class="employee-dashboard-page employee-dashboard-home">
@@ -28,15 +28,39 @@
                         <span th:text="${dashboardContent.todayLabel}">Tuesday, 1 September 2026</span>
                     </div>
                 </div>
-                <div class="dashboard-today-attendance" th:if="${todayAttendance != null}" aria-label="Today's attendance">
-                    <p class="dashboard-today-attendance-title">Today's Attendance</p>
-                    <div class="dashboard-today-attendance-grid">
-                        <div class="dashboard-attendance-tile"><span>In Time</span><strong th:text="${todayAttendance.todayInTime ?: '-'}">-</strong></div>
-                        <div class="dashboard-attendance-tile"><span>Hours Completed</span><strong id="dashboardHoursCompleted" th:attr="data-in-time=${todayAttendance.todayInTime},data-out-time=${todayAttendance.todayOutTime}" aria-live="polite">-</strong></div>
-                        <div class="dashboard-attendance-tile"><span>Out Time</span><strong th:text="${todayAttendance.todayOutTime ?: '-'}">-</strong></div>
-                        <div class="dashboard-attendance-tile"><span>Status</span><strong th:text="${todayAttendance.todayStatus ?: '-'}">-</strong></div>
+                <section class="dashboard-today-attendance" th:if="${todayAttendance != null}" aria-label="Today's attendance"
+                    th:attr="data-status=${#strings.toLowerCase(todayAttendance.todayStatus ?: 'none')}">
+                    <header class="dta-header">
+                        <span class="dta-title"><i class="fa-regular fa-clock" aria-hidden="true"></i> Today's Attendance</span>
+                        <span class="dta-live" th:if="${todayAttendance.todayInTime != null and todayAttendance.todayInTime != '-' and (todayAttendance.todayOutTime == null or todayAttendance.todayOutTime == '-')}">
+                            <span class="dta-live-dot" aria-hidden="true"></span>In progress
+                        </span>
+                    </header>
+                    <div class="dta-grid">
+                        <div class="dta-tile dta-in">
+                            <span class="dta-icon" aria-hidden="true"><i class="fa-solid fa-right-to-bracket"></i></span>
+                            <span class="dta-label">In Time</span>
+                            <strong class="dta-value" th:text="${todayAttendance.todayInTime ?: '-'}">-</strong>
+                        </div>
+                        <div class="dta-tile dta-hours">
+                            <span class="dta-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+                            <span class="dta-label">Hours Completed</span>
+                            <strong class="dta-value" id="dashboardHoursCompleted"
+                                th:attr="data-in-time=${todayAttendance.todayInTime},data-out-time=${todayAttendance.todayOutTime}"
+                                aria-live="polite">-</strong>
+                        </div>
+                        <div class="dta-tile dta-out">
+                            <span class="dta-icon" aria-hidden="true"><i class="fa-solid fa-right-from-bracket"></i></span>
+                            <span class="dta-label">Out Time</span>
+                            <strong class="dta-value" th:text="${todayAttendance.todayOutTime ?: '-'}">-</strong>
+                        </div>
+                        <div class="dta-tile dta-status">
+                            <span class="dta-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                            <span class="dta-label">Status</span>
+                            <strong class="dta-value"><span class="dta-pill" th:text="${todayAttendance.todayStatus ?: '-'}">-</span></strong>
+                        </div>
                     </div>
-                </div>
+                </section>
                 <div class="dashboard-profile-progress">
                     <div class="completion-meter" th:attr="data-completion=${profile.completionPercentage}"
                     th:style="'--completion:' + ${profile.completionPercentage}">
