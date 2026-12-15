@@ -430,7 +430,9 @@
                                         <th>Designation</th>
                                         <th class="an-centered">Level</th>
                                         <th class="an-centered">Vacancies</th>
-                                        <th class="an-centered">Applicants Submitted</th>
+                                        <th class="an-centered">Submitted</th>
+                                        <th class="an-centered">Rejected</th>
+                                        <th class="an-centered">In Process</th>
                                         <th>Notified On</th>
                                         <th>Status</th>
                                         <th>Action</th>
@@ -467,8 +469,23 @@
                                                     th:text="${v.numberOfVacancy ?: '—'}"></div>
                                             </div>
                                         </td>
-                                        <td class="an-centered fw-semibold" data-label="Applicants Submitted">
-                                            <span th:text="${item.submittedApplicantCount}">0</span>
+                                        <td class="an-field an-centered" data-label="Submitted">
+                                            <div class="an-vacancy fw-semibold">
+                                                <div th:if="${#lists.isEmpty(item.vacancies)}">—</div>
+                                                <div th:each="v : ${item.vacancies}" th:text="${v.submittedApplicantCount}">0</div>
+                                            </div>
+                                        </td>
+                                        <td class="an-field an-centered" data-label="Rejected">
+                                            <div class="an-vacancy fw-semibold">
+                                                <div th:if="${#lists.isEmpty(item.vacancies)}">—</div>
+                                                <div th:each="v : ${item.vacancies}" th:text="${v.rejectedCount}">0</div>
+                                            </div>
+                                        </td>
+                                        <td class="an-field an-centered" data-label="In Process">
+                                            <div class="an-vacancy fw-semibold">
+                                                <div th:if="${#lists.isEmpty(item.vacancies)}">—</div>
+                                                <div th:each="v : ${item.vacancies}" th:text="${v.inProcessCount}">0</div>
+                                            </div>
                                         </td>
                                         <td data-label="Notified On">
                                             <span class="an-date"

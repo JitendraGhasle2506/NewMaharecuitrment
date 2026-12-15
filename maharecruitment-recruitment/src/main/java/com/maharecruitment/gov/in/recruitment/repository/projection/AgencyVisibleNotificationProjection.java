@@ -19,8 +19,6 @@ public interface AgencyVisibleNotificationProjection {
 
     String getProjectName();
 
-    Long getSubmittedApplicantCount();
-
     Integer getReleasedRank();
 
     LocalDateTime getNotifiedAt();

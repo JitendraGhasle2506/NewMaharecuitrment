@@ -48,14 +48,9 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>#</th>
-                                    <th>Employee Code</th>
-                                    <th>Request ID</th>
-                                    <th>Project</th>
-                                    <th>Department</th>
                                     <th>Employee</th>
                                     <th>Designation</th>
-                                    <th>Joining Date</th>
-                                    <th>MahaIT Onboarding Date</th>
+                                    <th>MahaIT Joining Date</th>
                                     <th th:if="${currentStatus == 'RESIGNED' or currentStatus == 'ALL'}">Resignation
                                         Date</th>
                                     <th>Status</th>
@@ -64,28 +59,13 @@
                             </thead>
                             <tbody>
                                 <tr th:if="${#lists.isEmpty(onboardedEmployees)}">
-                                    <td th:colspan="${currentStatus == 'ACTIVE'} ? 11 : 12"
+                                    <td th:colspan="${currentStatus == 'ALL' ? 7 : 6}"
                                         class="text-center text-muted">
                                         No onboarded employees found for this agency.
                                     </td>
                                 </tr>
                                 <tr th:each="employee, stat : ${onboardedEmployees}">
                                     <td th:text="${employeePage.number * employeePage.size + stat.count}">1</td>
-                                    <td th:text="${employee.employeeCode() != null ? employee.employeeCode() : '-'}">
-                                        EMP000001</td>
-                                    <td th:text="${employee.requestId() != null ? employee.requestId() : '-'}">REQ-0001
-                                    </td>
-                                    <td th:text="${employee.projectName() != null ? employee.projectName() : '-'}">
-                                        Project A</td>
-                                    <td>
-                                        <div
-                                            th:text="${employee.departmentName() != null ? employee.departmentName() : '-'}">
-                                            Department</div>
-                                        <small class="text-muted"
-                                            th:text="${employee.subDepartmentName() != null ? employee.subDepartmentName() : '-'}">
-                                            Sub Department
-                                        </small>
-                                    </td>
                                     <td>
                                         <div
                                             th:text="${employee.candidateName() != null ? employee.candidateName() : '-'}">
@@ -98,10 +78,6 @@
                                     <td
                                         th:text="${(employee.designationName() != null ? employee.designationName() : '-') + ' | ' + (employee.levelCode() != null ? employee.levelCode() : '-')}">
                                         Designation | Level
-                                    </td>
-                                    <td
-                                        th:text="${employee.joiningDate() != null ? #temporals.format(employee.joiningDate(), 'dd-MM-yyyy') : '-'}">
-                                        01-Apr-2026
                                     </td>
                                     <td
                                         th:text="${employee.onboardingDate() != null ? #temporals.format(employee.onboardingDate(), 'dd-MM-yyyy') : '-'}">
@@ -122,7 +98,9 @@
                                         <button type="button"
                                             th:if="${employee.status() != null and employee.status() != 'RESIGNED'}"
                                             class="btn btn-outline-danger btn-sm"
-                                            th:attr="onclick='openResignModal(' + ${employee.employeeId()} + ', \'' + ${employee.candidateName()} + '\')'">
+                                            data-bs-toggle="modal" data-bs-target="#resignModal"
+                                            th:data-employee-name="${employee.candidateName()}"
+                                            th:data-resign-url="@{/agency/onboarding/{id}/resign(id=${employee.employeeId()})}">
                                             Mark Resigned
                                         </button>
                                         <span th:if="${employee.status() != null and employee.status() == 'RESIGNED'}"
@@ -226,24 +204,7 @@
                 </div>
             </div>
 
-            <script th:inline="javascript">
-                function openResignModal(employeeId, employeeName) {
-                    const modal = new bootstrap.Modal(document.getElementById('resignModal'));
-                    const form = document.getElementById('resignForm');
-                    const nameSpan = document.getElementById('resignEmployeeName');
-                    const dateInput = document.getElementById('resignationDate');
-
-                    nameSpan.textContent = employeeName;
-                    form.action = /*[[@{/agency/onboarding/}]]*/ '/agency/onboarding/' + employeeId + '/resign';
-                    form.action = form.action.replace(/\/$/, '') + '/' + employeeId + '/resign';
-
-                    // Default to today
-                    const today = new Date().toISOString().split('T')[0];
-                    dateInput.value = today;
-
-                    modal.show();
-                }
-            </script>
+            <script defer th:src="@{/js/agency-onboarding.js}"></script>
         </section>
     </th:block>
 </body>

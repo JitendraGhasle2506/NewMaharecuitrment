@@ -20,7 +20,9 @@ class AgencyRecruitmentNotificationCandidateTemplateTest {
                         "data-label=\"Designation\"", "v.designationName",
                         "data-label=\"Level\"", "v.levelName",
                         "data-label=\"Vacancies\"", "v.numberOfVacancy",
-                        "data-label=\"Applicants Submitted\"", "item.submittedApplicantCount")
+                        "data-label=\"Submitted\"", "v.submittedApplicantCount",
+                        "data-label=\"Rejected\"", "v.rejectedCount",
+                        "data-label=\"In Process\"", "v.inProcessCount")
                 .doesNotContain("item.requestId");
     }
 

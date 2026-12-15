@@ -27,8 +27,6 @@ public class AgencyVisibleNotificationView {
 
     private String projectName;
 
-    private Long submittedApplicantCount;
-
     @Builder.Default
     private List<AgencyVacancySummary> vacancies = List.of();
 

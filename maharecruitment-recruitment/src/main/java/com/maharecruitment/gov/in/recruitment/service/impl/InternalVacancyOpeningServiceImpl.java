@@ -54,6 +54,7 @@ import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInternalLevelTwo
 import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationException;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 import com.maharecruitment.gov.in.recruitment.repository.InternalVacancyOpeningRepository;
+import com.maharecruitment.gov.in.recruitment.repository.InternalVacancyOpeningRepository.ApplicationCounts;
 import com.maharecruitment.gov.in.recruitment.repository.InternalVacancyPanelAssessmentRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentAssessmentFeedbackRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInternalLevelTwoFeedbackRepository;
@@ -357,12 +358,16 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
             List<InternalVacancyOpeningStatus> excludedStatuses,
             Pageable pageable) {
         List<InternalVacancyOpeningStatus> safeExcluded = (excludedStatuses == null || excludedStatuses.isEmpty()) ? null : excludedStatuses;
-        return internalVacancyOpeningRepository.findPageBySearchWithFilters(
+        Page<InternalVacancyOpeningEntity> openings = internalVacancyOpeningRepository.findPageBySearchWithFilters(
                 buildSearchPattern(searchText),
                 actorEmail,
                 safeExcluded,
-                pageable)
-                .map(this::toSummaryView);
+                pageable);
+        List<Long> ids = openings.stream().map(InternalVacancyOpeningEntity::getInternalVacancyOpeningId).toList();
+        Map<Long, ApplicationCounts> counts = ids.isEmpty() ? Map.of()
+                : internalVacancyOpeningRepository.countApplicationsByOpening(ids).stream()
+                        .collect(Collectors.toMap(ApplicationCounts::getOpeningId, count -> count));
+        return openings.map(opening -> toSummaryView(opening, counts.get(opening.getInternalVacancyOpeningId())));
     }
 
     @Override
@@ -1499,7 +1504,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
         }
     }
 
-    private InternalVacancyOpeningSummaryView toSummaryView(InternalVacancyOpeningEntity entity) {
+    private InternalVacancyOpeningSummaryView toSummaryView(InternalVacancyOpeningEntity entity, ApplicationCounts counts) {
         long totalVacancies = entity.getRequirements().stream()
                 .map(InternalVacancyOpeningRequirementEntity::getNumberOfVacancy)
                 .filter(value -> value != null && value > 0)
@@ -1519,6 +1524,8 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
                 .projectId(entity.getProjectMst() == null ? null : entity.getProjectMst().getProjectId())
                 .projectName(entity.getVacancyTargetName())
                 .designationCount(entity.getRequirements().size())
+                .totalApplications(counts == null ? 0 : counts.getTotalApplications())
+                .newApplications(counts == null ? 0 : counts.getNewApplications())
                 .requirements(entity.getRequirements().stream().map(this::toRequirementForm).toList())
                 .totalVacancies(totalVacancies)
                 .status(entity.getStatus())

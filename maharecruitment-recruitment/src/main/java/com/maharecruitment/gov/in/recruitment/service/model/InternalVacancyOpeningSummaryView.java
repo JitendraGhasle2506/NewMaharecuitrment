@@ -20,6 +20,8 @@ public class InternalVacancyOpeningSummaryView {
     private int designationCount;
     private List<InternalVacancyRequirementForm> requirements;
     private long totalVacancies;
+    private long totalApplications;
+    private long newApplications;
     private InternalVacancyOpeningStatus status;
     private LocalDateTime createdDateTime;
     private String createdByEmail;

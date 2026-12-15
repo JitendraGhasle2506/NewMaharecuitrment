@@ -17,6 +17,12 @@ class HodInternalVacancyOpeningTemplateTest {
                 .getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(template)
+                .doesNotContain("data-label=\"Request ID\"", "<th>Request ID</th>")
+                .containsSubsequence("data-label=\"Designation\"", "item.designationName",
+                        "data-label=\"Level\"", "item.levelName",
+                        "data-label=\"Vacancies\"", "item.numberOfVacancy",
+                        "data-label=\"Total Applications\"", "opening.totalApplications",
+                        "data-label=\"New Applications\"", "opening.newApplications")
                 .contains("View Request")
                 .contains("View Applications")
                 .contains("@{/hod1/internal-vacancies/{id}/view(id=${opening.internalVacancyOpeningId})}")

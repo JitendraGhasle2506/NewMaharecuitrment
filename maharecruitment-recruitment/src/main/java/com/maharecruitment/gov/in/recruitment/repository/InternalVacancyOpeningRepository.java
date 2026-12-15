@@ -18,6 +18,25 @@ import com.maharecruitment.gov.in.recruitment.repository.projection.InternalVaca
 @Repository
 public interface InternalVacancyOpeningRepository extends JpaRepository<InternalVacancyOpeningEntity, Long> {
 
+    interface ApplicationCounts {
+        Long getOpeningId();
+        long getTotalApplications();
+        long getNewApplications();
+    }
+
+    @Query("""
+            select n.internalVacancyOpening.internalVacancyOpeningId as openingId,
+                   count(c) as totalApplications,
+                   sum(case when (c.candidateStatus is null or c.candidateStatus = SUBMITTED_BY_AGENCY)
+                                 and c.departmentShortlistedAt is null and c.departmentShortlistedByUserId is null
+                                 and c.finalDecisionStatus is null and c.finalDecisionAt is null
+                            then 1 else 0 end) as newApplications
+            from RecruitmentInterviewDetailEntity c join c.recruitmentNotification n
+            where c.active = true and n.internalVacancyOpening.internalVacancyOpeningId in :openingIds
+            group by n.internalVacancyOpening.internalVacancyOpeningId
+            """)
+    List<ApplicationCounts> countApplicationsByOpening(@Param("openingIds") List<Long> openingIds);
+
     @EntityGraph(attributePaths = { "projectMst", "cell", "requirements", "requirements.designationMst" })
     List<InternalVacancyOpeningEntity> findAllByOrderByInternalVacancyOpeningIdDesc();
 

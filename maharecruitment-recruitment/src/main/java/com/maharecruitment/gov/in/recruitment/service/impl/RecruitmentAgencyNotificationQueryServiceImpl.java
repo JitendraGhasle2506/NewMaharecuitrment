@@ -105,7 +105,7 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                                 : Set.copyOf(designationVacancyRepository.findFullyFilledNotificationIds(ids));
                 Set<String> categories = ids.isEmpty() ? Set.of() : agencyCategories(agencyId);
                 Map<Long, List<AgencyVacancySummary>> vacancies = categories.isEmpty() ? Map.of()
-                                : designationVacancyRepository.findAgencyVacancies(ids, categories).stream()
+                                : designationVacancyRepository.findAgencyVacancies(ids, categories, agencyId).stream()
                                                 .collect(Collectors.groupingBy(AgencyVacancySummary::getNotificationId));
 
                 return notificationPage.map(projection -> toView(
@@ -280,7 +280,6 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                         boolean allPostsFilled) {
                 return AgencyVisibleNotificationView.builder()
                                 .vacancies(vacancies)
-                                .submittedApplicantCount(projection.getSubmittedApplicantCount())
                                 .recruitmentNotificationId(projection.getRecruitmentNotificationId())
                                 .requestId(projection.getRequestId())
                                 .departmentRegistrationId(projection.getDepartmentRegistrationId())

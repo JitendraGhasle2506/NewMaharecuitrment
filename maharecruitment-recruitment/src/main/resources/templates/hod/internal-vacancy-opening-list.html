@@ -29,10 +29,14 @@
         .hv-shell thead th { padding: 8px 10px; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
         .hv-shell tbody td { padding: 8px 10px; vertical-align: middle; }
         .hv-shell th:nth-child(1), .hv-shell td:nth-child(1) { width: 48px; text-align: center; }
-        .hv-shell td:nth-child(2) { white-space: nowrap; font-weight: 600; }
-        .hv-shell th:nth-child(4), .hv-shell td:nth-child(4) { width: 170px; }
-        .hv-shell th:nth-child(5), .hv-shell td:nth-child(5) { width: 150px; white-space: nowrap; }
-        .hv-shell th:nth-child(6), .hv-shell td:nth-child(6) { width: 300px; }
+        .hv-shell td:nth-child(2) { font-weight: 600; }
+        .hv-requirements > div { padding: 4px 10px; line-height: 1.5rem; }
+        .hv-requirements > div + div { border-top: 1px solid #e0e8f4; }
+        @media (min-width: 768px) {
+            .hv-shell tbody td.hv-field { padding: 4px 0; white-space: nowrap; }
+            .hv-shell .hv-centered { width: 1%; text-align: center; }
+            .hv-shell td[data-label="Created At"], .hv-shell td[data-label="Actions"] { width: 1%; white-space: nowrap; }
+        }
         .hv-actions { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; }
         .hv-actions .btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 10px; font-size: .75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
 
@@ -96,8 +100,12 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>#</th>
-                                    <th>Request ID</th>
                                     <th>Cell or Project</th>
+                                    <th>Designation</th>
+                                    <th class="hv-centered">Level</th>
+                                    <th class="hv-centered">Vacancies</th>
+                                    <th class="hv-centered">Total Applications</th>
+                                    <th class="hv-centered">New Applications</th>
                                     <th>Status</th>
                                     <th>Created At</th>
                                     <th class="text-center">Actions</th>
@@ -105,12 +113,35 @@
                             </thead>
                             <tbody>
                                 <tr th:if="${#lists.isEmpty(openings)}">
-                                    <td colspan="6" class="text-center py-4 text-muted">No resource requests found.</td>
+                                    <td colspan="10" class="text-center py-4 text-muted">No resource requests found.</td>
                                 </tr>
                                 <tr th:each="opening, stat : ${openings}">
                                     <td th:text="${stat.count}">1</td>
-                                    <td data-label="Request ID" th:text="${opening.requestId}">REQ-0000</td>
                                     <td data-label="Cell or Project" th:text="${opening.projectName}">Cell or Project</td>
+                                    <td class="hv-field" data-label="Designation">
+                                        <div class="hv-requirements fw-semibold">
+                                            <div th:each="item : ${opening.requirements}"
+                                                 th:text="${item.designationName ?: '—'}"></div>
+                                        </div>
+                                    </td>
+                                    <td class="hv-field hv-centered" data-label="Level">
+                                        <div class="hv-requirements text-capitalize">
+                                            <div th:each="item : ${opening.requirements}"
+                                                 th:text="${item.levelName ?: '—'}"></div>
+                                        </div>
+                                    </td>
+                                    <td class="hv-field hv-centered" data-label="Vacancies">
+                                        <div class="hv-requirements fw-semibold">
+                                            <div th:each="item : ${opening.requirements}"
+                                                 th:text="${item.numberOfVacancy ?: '—'}"></div>
+                                        </div>
+                                    </td>
+                                    <td class="hv-centered fw-semibold" data-label="Total Applications"
+                                        th:text="${opening.totalApplications}">0</td>
+                                    <td class="hv-centered" data-label="New Applications">
+                                        <span th:classappend="${opening.newApplications > 0} ? 'badge text-bg-primary' : 'text-muted'"
+                                              th:text="${opening.newApplications}">0</span>
+                                    </td>
                                     <td data-label="Status">
                                         <span class="status-badge"
                                             th:classappend="${' status-' + #strings.toLowerCase(opening.status.name().replace('PENDING_HR_APPROVAL', 'pending').replace('REJECTED_BY_HR', 'rejected'))}"
