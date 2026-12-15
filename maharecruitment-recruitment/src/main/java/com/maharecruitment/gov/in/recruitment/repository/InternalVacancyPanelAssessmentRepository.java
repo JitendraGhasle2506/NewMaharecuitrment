@@ -16,6 +16,16 @@ public interface InternalVacancyPanelAssessmentRepository extends JpaRepository<
 
     List<InternalVacancyPanelAssessmentEntity> findByInterviewDetailRecruitmentInterviewDetailId(Long interviewDetailId);
 
+    @Query("""
+            select a from InternalVacancyPanelAssessmentEntity a
+            left join fetch a.assessorUser
+            left join fetch a.assessorEmployee employee
+            left join fetch employee.user
+            where a.interviewDetail.recruitmentInterviewDetailId in :ids and a.status = 'SUBMITTED'
+            order by a.internalVacancyPanelAssessmentId desc
+            """)
+    List<InternalVacancyPanelAssessmentEntity> findSubmittedForCandidates(@Param("ids") List<Long> ids);
+
     @Query("select count(a) from InternalVacancyPanelAssessmentEntity a " +
            "where a.interviewDetail.recruitmentInterviewDetailId = :interviewDetailId " +
            "and a.status = 'SUBMITTED'")

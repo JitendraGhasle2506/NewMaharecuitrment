@@ -42,6 +42,7 @@ public interface AgencyRecruitmentNotificationPageService {
             List<Long> notificationIds,
             Long vacancyId,
             Boolean scheduled,
+            List<Long> levelTwoIds,
             String search,
             Pageable pageable);
 

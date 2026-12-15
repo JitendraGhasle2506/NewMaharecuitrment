@@ -2,6 +2,8 @@ package com.maharecruitment.gov.in.recruitment.service.model;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInterviewDetailRepository.LevelTwoShortlistEntry;
 import com.maharecruitment.gov.in.recruitment.repository.projection.AgencyShortlistedCandidateProjectSummaryProjection;
 
 import lombok.Builder;
@@ -13,6 +15,12 @@ public class AgencyShortlistedCandidateProjectView {
 
     private Long recruitmentNotificationId;
     private List<Long> notificationIds;
+    @Builder.Default
+    private Map<Long, LevelTwoShortlistEntry> levelTwoCandidates = Map.of();
+
+    public long levelTwoCount(Long vacancyId) {
+        return levelTwoCandidates.values().stream().filter(entry -> entry.getVacancyId().equals(vacancyId)).count();
+    }
     private List<AgencyShortlistedCandidateProjectSummaryProjection> vacancies;
     private String requestId;
     private String projectName;

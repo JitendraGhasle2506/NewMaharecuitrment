@@ -70,9 +70,38 @@ class AgencyVacancySummaryTest {
                             tuple("Trainer", "L2", 0L, 0L, 0L), tuple("Designer", "L1", 1L, 0L, 1L));
             jdbc.update("insert into recruitment_interview_detail values (9,12,7,true,'INTERVIEW_SCHEDULED_BY_AGENCY',null,1,null)");
             var interviews = new JpaRepositoryFactory(manager).getRepository(RecruitmentInterviewDetailRepository.class);
-            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L))
+            jdbc.execute("""
+                    alter table recruitment_interview_detail add assessment_submitted boolean default true;
+                    alter table recruitment_notification add internal_vacancy_opening_id bigint default 1;
+                    alter table agency_candidate_pre_onboarding add onboarded_at timestamp;
+                    alter table employee_master add employee_id bigint;
+                    alter table employee_master add user_id bigint;
+                    create table internal_vacancy_opening (internal_vacancy_opening_id bigint, status varchar);
+                    insert into internal_vacancy_opening values (1,'OPEN');
+                    create table recruitment_internal_level_two_schedule (recruitment_interview_detail_id bigint,
+                        interview_date_time timestamp);
+                    create table internal_vacancy_panel_assessment (internal_vacancy_panel_assessment_id bigint,
+                        recruitment_interview_detail_id bigint, assessor_user_id bigint, assessor_employee_id bigint,
+                        status varchar, total_score decimal(5,2));
+                    insert into internal_vacancy_panel_assessment values
+                        (1,9,10,null,'SUBMITTED',14.86),(2,9,11,null,'SUBMITTED',12),
+                        (3,7,10,null,'SUBMITTED',19),(4,7,10,null,'SUBMITTED',19);
+                    """);
+            assertThat(interviews.findQualifiedForLevelTwo(7L)).isEmpty();
+            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, List.of(-1L)))
+                    .extracting("scheduledCount").containsExactly(1L);
+            jdbc.update("update internal_vacancy_panel_assessment set total_score=13 where assessor_user_id=11");
+            assertThat(interviews.findQualifiedForLevelTwo(7L)).extracting("candidateId","vacancyId")
+                    .containsExactly(tuple(9L,12L));
+            assertThat(interviews.findQualifiedForLevelTwo(8L)).isEmpty();
+            var qualifiedIds = interviews.findQualifiedForLevelTwo(7L).stream()
+                    .map(RecruitmentInterviewDetailRepository.LevelTwoShortlistEntry::getCandidateId).toList();
+            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, qualifiedIds))
                     .extracting("projectName", "designationName", "shortlistedCandidatesCount", "scheduledCount")
-                    .containsExactly(tuple("Cloud", "Designer", 1L, 1L));
+                    .containsExactly(tuple("Cloud", "Designer", 1L, 0L));
+            jdbc.update("insert into recruitment_interview_detail values (10,12,7,true,'INTERVIEW_SCHEDULED_BY_AGENCY',null,1,null,false)");
+            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, qualifiedIds))
+                    .extracting("scheduledCount").containsExactly(1L);
         } finally {
             factory.destroy();
         }

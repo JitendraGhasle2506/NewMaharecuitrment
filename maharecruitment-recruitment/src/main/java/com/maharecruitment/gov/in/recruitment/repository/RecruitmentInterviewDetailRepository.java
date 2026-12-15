@@ -25,6 +25,34 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface RecruitmentInterviewDetailRepository extends JpaRepository<RecruitmentInterviewDetailEntity, Long> {
 
+    interface LevelTwoShortlistEntry {
+        Long getCandidateId();
+        Long getVacancyId();
+        LocalDateTime getInterviewDateTime();
+    }
+
+    @Query("""
+            select c.recruitmentInterviewDetailId as candidateId,
+                   c.designationVacancy.recruitmentDesignationVacancyId as vacancyId,
+                   schedule.interviewDateTime as interviewDateTime
+            from RecruitmentInterviewDetailEntity c
+            join c.recruitmentNotification n join n.internalVacancyOpening opening
+            left join RecruitmentInternalLevelTwoScheduleEntity schedule on schedule.recruitmentInterviewDetail = c
+            where c.agency.agencyId = :agencyId and c.active = true and c.assessmentSubmitted = true
+              and c.finalDecisionStatus is null and n.status <> CLOSED and opening.status = OPEN
+              and c.candidateStatus in (SHORTLISTED_BY_DEPARTMENT, INTERVIEW_SCHEDULED_BY_AGENCY)
+              and not exists (select 1 from AgencyCandidatePreOnboardingEntity pre
+                              where pre.interviewDetail = c and pre.onboardedAt is not null)
+              and c.recruitmentInterviewDetailId in (
+                  select a.interviewDetail.recruitmentInterviewDetailId from InternalVacancyPanelAssessmentEntity a
+                  left join a.assessorEmployee employee
+                  where a.status = 'SUBMITTED' and a.interviewDetail.agency.agencyId = :agencyId
+                  group by a.interviewDetail.recruitmentInterviewDetailId
+                  having count(distinct coalesce(a.assessorUser.id, employee.user.id, -employee.employeeId)) >= 2
+                     and count(a.totalScore) = count(a) and min(a.totalScore) > 12)
+            """)
+    List<LevelTwoShortlistEntry> findQualifiedForLevelTwo(@Param("agencyId") Long agencyId);
+
     @Query("select candidate "
             + "from RecruitmentInterviewDetailEntity candidate "
             + "where candidate.createdDateTime > :appliedAfter "
@@ -77,8 +105,10 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
                    sum(case when c.finalDecisionStatus is null and c.candidateStatus <> REJECTED_BY_DEPARTMENT
                        then 1 else 0 end) as inProcessCount,
                    sum(case when c.finalDecisionStatus is null and c.candidateStatus = SHORTLISTED_BY_DEPARTMENT
+                       and c.recruitmentInterviewDetailId not in :levelTwoIds
                        then 1 else 0 end) as shortlistedCandidatesCount,
                    sum(case when c.finalDecisionStatus is null and c.candidateStatus = INTERVIEW_SCHEDULED_BY_AGENCY
+                       and c.recruitmentInterviewDetailId not in :levelTwoIds
                        then 1 else 0 end) as scheduledCount,
                    max(c.departmentShortlistedAt) as latestShortlistedAt
             from RecruitmentInterviewDetailEntity c join c.recruitmentNotification n
@@ -97,7 +127,7 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
             order by max(c.departmentShortlistedAt) desc, v.recruitmentDesignationVacancyId
             """)
     List<AgencyShortlistedCandidateProjectSummaryProjection> findShortlistedCandidateProjectSummariesByAgency(
-            @Param("agencyId") Long agencyId);
+            @Param("agencyId") Long agencyId, @Param("levelTwoIds") List<Long> levelTwoIds);
 
     @Query(value = "select candidate "
             + "from RecruitmentInterviewDetailEntity candidate "
@@ -107,6 +137,8 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
             + "left join fetch vacancy.designationMst designation "
             + "where candidate.agency.agencyId = :agencyId "
             + "and candidate.recruitmentNotification.recruitmentNotificationId in :notificationIds "
+            + "and (:levelTwoOnly = false or candidate.recruitmentInterviewDetailId in :levelTwoIds) "
+            + "and (:scheduled is null or candidate.recruitmentInterviewDetailId not in :levelTwoIds) "
             + "and (:vacancyId is null or vacancy.recruitmentDesignationVacancyId = :vacancyId) "
             + "and (:scheduled is null or (:scheduled = true and candidate.candidateStatus = INTERVIEW_SCHEDULED_BY_AGENCY) "
             + "or (:scheduled = false and candidate.candidateStatus = SHORTLISTED_BY_DEPARTMENT)) "
@@ -127,6 +159,8 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
                     + "left join vacancy.designationMst designation "
                     + "where candidate.agency.agencyId = :agencyId "
                     + "and candidate.recruitmentNotification.recruitmentNotificationId in :notificationIds "
+                    + "and (:levelTwoOnly = false or candidate.recruitmentInterviewDetailId in :levelTwoIds) "
+                    + "and (:scheduled is null or candidate.recruitmentInterviewDetailId not in :levelTwoIds) "
                     + "and (:vacancyId is null or vacancy.recruitmentDesignationVacancyId = :vacancyId) "
                     + "and (:scheduled is null or (:scheduled = true and candidate.candidateStatus = INTERVIEW_SCHEDULED_BY_AGENCY) "
                     + "or (:scheduled = false and candidate.candidateStatus = SHORTLISTED_BY_DEPARTMENT)) "
@@ -145,6 +179,8 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
             @Param("notificationIds") List<Long> notificationIds,
             @Param("vacancyId") Long vacancyId,
             @Param("scheduled") Boolean scheduled,
+            @Param("levelTwoOnly") boolean levelTwoOnly,
+            @Param("levelTwoIds") List<Long> levelTwoIds,
             @Param("searchPattern") String searchPattern,
             Pageable pageable);
 

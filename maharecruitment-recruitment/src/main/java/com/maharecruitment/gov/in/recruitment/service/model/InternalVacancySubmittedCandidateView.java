@@ -44,6 +44,10 @@ public class InternalVacancySubmittedCandidateView {
     private boolean feedbackSubmittedByCurrentActor;
     private BigDecimal averagePanelScore;
     private Long submittedAssessmentCount;
+    private int assignedAuthorityCount;
+    private int remainingFeedbackCount;
+    private boolean interviewConducted;
+    private boolean scheduledTimePassed;
     private String finalDecisionStatus;
     private String finalDecisionRemarks;
     private LocalDateTime finalDecisionAt;

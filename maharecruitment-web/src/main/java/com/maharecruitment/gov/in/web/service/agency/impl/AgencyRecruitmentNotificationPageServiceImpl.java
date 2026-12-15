@@ -129,10 +129,11 @@ public class AgencyRecruitmentNotificationPageServiceImpl implements AgencyRecru
             List<Long> notificationIds,
             Long vacancyId,
             Boolean scheduled,
+            List<Long> levelTwoIds,
             String search,
             Pageable pageable) {
         AgencyUserContext context = resolveAgencyUserContext(actorEmail);
-        return candidateService.getShortlistedCandidates(context.agencyId(), notificationIds, vacancyId, scheduled, search, pageable);
+        return candidateService.getShortlistedCandidates(context.agencyId(), notificationIds, vacancyId, scheduled, levelTwoIds, search, pageable);
     }
 
     @Override

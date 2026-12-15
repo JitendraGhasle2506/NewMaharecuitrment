@@ -12,6 +12,7 @@ public class InternalVacancyConsolidatedAssessmentView {
     private String candidateName;
     private String requestId;
     private int totalPanels;
+    private int remainingAssessments;
     private int submittedAssessments;
     private BigDecimal averageScore;
     private List<InternalVacancyAssessmentView> individualAssessments;

@@ -450,14 +450,6 @@
                                                 </span>
                                             </a>
                                         </div>
-                                        <div th:if="${candidate.candidateStatus != null and candidate.candidateStatus.name() == 'INTERVIEW_SCHEDULED_BY_AGENCY'}"
-                                            class="text-muted small">
-                                            Interview already scheduled by agency.
-                                        </div>
-                                        <div th:if="${candidate.assessmentSubmitted == true or candidate.finalDecisionStatus != null}"
-                                            class="text-muted small">
-                                            Candidate moved beyond shortlist stage.
-                                        </div>
 
                                         <form method="post"
                                             th:if="${candidateListView.canShortlistCandidates == true

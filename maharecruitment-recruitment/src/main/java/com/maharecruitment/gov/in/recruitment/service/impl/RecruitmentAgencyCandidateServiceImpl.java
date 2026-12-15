@@ -108,14 +108,23 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
         requirePositiveId(agencyId, "Agency id is required.");
 
         record Target(Long cell, Long project, Long unassignedNotification) {}
-        var groups = interviewDetailRepository.findShortlistedCandidateProjectSummariesByAgency(agencyId)
+        var entries = interviewDetailRepository.findQualifiedForLevelTwo(agencyId);
+        var levelTwoIds = entries.stream()
+                .map(RecruitmentInterviewDetailRepository.LevelTwoShortlistEntry::getCandidateId).toList();
+        var groups = interviewDetailRepository.findShortlistedCandidateProjectSummariesByAgency(
+                        agencyId, levelTwoIds.isEmpty() ? List.of(-1L) : levelTwoIds)
                 .stream().collect(Collectors.groupingBy(row -> new Target(row.getCellId(),
                         row.getCellId() == null ? row.getProjectId() : null,
                         row.getCellId() == null && row.getProjectId() == null ? row.getRecruitmentNotificationId() : null),
                         LinkedHashMap::new, Collectors.toList()));
+        var qualified = entries.stream()
+                .collect(Collectors.groupingBy(RecruitmentInterviewDetailRepository.LevelTwoShortlistEntry::getVacancyId));
         return groups.values().stream().map(rows -> {
             var latest = rows.get(0);
             return AgencyShortlistedCandidateProjectView.builder()
+                    .levelTwoCandidates(rows.stream()
+                            .flatMap(row -> qualified.getOrDefault(row.getVacancyId(), List.of()).stream())
+                            .collect(Collectors.toMap(entry -> entry.getCandidateId(), entry -> entry)))
                     .recruitmentNotificationId(latest.getRecruitmentNotificationId())
                     .notificationIds(rows.stream().map(AgencyShortlistedCandidateProjectSummaryProjection::getRecruitmentNotificationId).distinct().toList())
                     .vacancies(rows)
@@ -144,10 +153,13 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
             List<Long> notificationIds,
             Long vacancyId,
             Boolean scheduled,
+            List<Long> levelTwoIds,
             String search,
             Pageable pageable) {
         requirePositiveId(agencyId, "Agency id is required.");
-        if (notificationIds == null || notificationIds.isEmpty()) {
+        // A scheduled filter selects an L1 stage. With no stage, null IDs mean all candidates.
+        boolean levelTwoOnly = scheduled == null && levelTwoIds != null;
+        if (notificationIds == null || notificationIds.isEmpty() || (levelTwoOnly && levelTwoIds.isEmpty())) {
             return Page.empty();
         }
 
@@ -162,6 +174,8 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
                         notificationIds,
                         vacancyId,
                         scheduled,
+                        levelTwoOnly,
+                        levelTwoIds == null || levelTwoIds.isEmpty() ? List.of(-1L) : levelTwoIds,
                         searchPattern,
                         resolvedPageable)
                 .map(this::toShortlistedCandidateView);

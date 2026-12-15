@@ -37,6 +37,7 @@ public class AgencyShortlistedCandidatePageController {
             @RequestParam(name = "open", required = false) Long openRecruitmentNotificationId,
             @RequestParam(name = "vacancyId", required = false) Long vacancyId,
             @RequestParam(name = "scheduled", required = false) Boolean scheduled,
+            @RequestParam(name = "levelTwo", defaultValue = "false") boolean levelTwo,
             @RequestParam(name = "search", required = false) String search,
             @PageableDefault(size = 10) Pageable pageable,
             Principal principal,
@@ -48,8 +49,12 @@ public class AgencyShortlistedCandidatePageController {
         var selected = openRecruitmentNotificationId == null ? null : shortlistedProjects.stream()
                 .filter(project -> project.getNotificationIds().contains(openRecruitmentNotificationId))
                 .findFirst().orElse(null);
+        List<Long> levelTwoIds = (levelTwo || scheduled != null) && selected != null
+                ? List.copyOf(selected.getLevelTwoCandidates().keySet()) : null;
         Page<AgencyShortlistedCandidateView> candidatePage = selected == null ? Page.empty()
-                : pageService.getShortlistedCandidates(actorEmail, selected.getNotificationIds(), vacancyId, scheduled, search, pageable);
+                : pageService.getShortlistedCandidates(actorEmail, selected.getNotificationIds(), vacancyId,
+                        levelTwo ? null : scheduled, levelTwoIds, search, pageable);
+        model.addAttribute("levelTwo", levelTwo);
         model.addAttribute("vacancyId", vacancyId);
         model.addAttribute("scheduled", scheduled);
 

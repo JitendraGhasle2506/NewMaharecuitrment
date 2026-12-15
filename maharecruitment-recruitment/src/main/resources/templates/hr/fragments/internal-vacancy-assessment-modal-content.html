@@ -1,82 +1,64 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-    <div th:fragment="assessmentContent">
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <div class="p-3 border rounded bg-light text-center">
-                    <div class="small text-muted mb-1 text-uppercase fw-bold">Average Panel Score</div>
-                    <div class="h3 mb-0 text-primary" th:text="${consolidatedAssessment.averageScore}">0.00</div>
-                    <small class="text-muted">Out of 20.00</small>
-                </div>
+    <div th:fragment="assessmentContent" th:with="panel=${consolidatedAssessment}">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+            <strong th:text="${panel.candidateName}"></strong>
+            <span class="small text-muted" th:text="${panel.requestId}"></span>
+        </div>
+        <div class="panel-summary">
+            <div>
+                <small>Average panel score</small>
+                <strong th:text="|${panel.averageScore} / 20|"></strong>
             </div>
-            <div class="col-md-6">
-                <div class="p-3 border rounded bg-light text-center h-100">
-                    <div class="small text-muted mb-1 text-uppercase fw-bold">Selection Status</div>
-                    <div th:if="${consolidatedAssessment.selectionCriteriaMet}">
-                        <div class="h5 mb-1 text-success fw-bold">Eligible for Round 2</div>
-                        <span class="badge bg-success">Criteria Met</span>
-                    </div>
-                    <div th:if="${!consolidatedAssessment.selectionCriteriaMet and consolidatedAssessment.submittedAssessments >= 2}">
-                        <div class="h5 mb-1 text-danger fw-bold">Not Eligible for Round 2</div>
-                        <span class="badge bg-danger">Criteria Not Met</span>
-                    </div>
-                    <div th:if="${consolidatedAssessment.submittedAssessments < 2}">
-                        <div class="h5 mb-1 text-warning fw-bold text-dark">Awaiting Feedback</div>
-                        <span class="badge bg-warning text-dark" th:text="${consolidatedAssessment.submittedAssessments + ' of 2 Panels Submitted'}">0 of 2 Panels</span>
-                    </div>
-                </div>
+            <div>
+                <small th:text="|Authority feedback · ${panel.totalPanels} assigned|"></small>
+                <strong th:text="|${panel.submittedAssessments} submitted|"></strong>
+                <small th:text="|${panel.remainingAssessments} remaining|"></small>
+            </div>
+            <div>
+                <small>Round 2 eligibility</small>
+                <strong th:if="${panel.submittedAssessments < 2}">Awaiting feedback</strong>
+                <strong th:if="${panel.submittedAssessments >= 2}" th:text="${panel.selectionCriteriaMet ? 'Eligible' : 'Not eligible'}"
+                        th:classappend="${panel.selectionCriteriaMet ? 'text-success' : 'text-danger'}"></strong>
             </div>
         </div>
-
-        <div class="alert alert-info py-2 px-3 mb-3 assess-note">
-            <i class="fas fa-info-circle me-1"></i>
-            <strong>Selection Criteria:</strong> Minimum 2 assessments required and each must be above 12.00 (60%).
-        </div>
-
-        <h6 class="mb-2 fw-bold small text-uppercase text-muted letter-spacing-1">Individual Panel Feedback</h6>
-        <div class="table-responsive">
-            <table class="table table-bordered table-sm assess-table">
-                <thead class="table-light text-uppercase small">
-                    <tr>
-                        <th>Assessor</th>
-                        <th>Criteria and ratings</th>
-                        <th class="text-center">Score / 20</th>
-                        <th class="text-center">Grade</th>
-                        <th class="text-center">Recommend.</th>
-                        <th>Remarks</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="assessment : ${consolidatedAssessment.individualAssessments}">
-                        <td>
-                            <div class="fw-bold text-dark" th:text="${assessment.assessorName}">Name</div>
-                            <small class="text-muted" th:text="${assessment.assessorType}">USER</small>
-                        </td>
-                        <td>
-                            <div th:if="${assessment.interviewRatings != null}">
-                                <span class="me-3 d-inline-block" th:each="rating : ${assessment.interviewRatings.ratings}"
-                                      th:text="${rating.label + ' ' + rating.display}"></span>
-                                <strong class="text-nowrap" th:text="${assessment.interviewRatings.total + ' / 35'}"></strong>
-                            </div>
-                            <div th:unless="${assessment.interviewRatings != null}"
-                                 th:text="|Communication ${assessment.communicationScore}, Technical ${assessment.technicalScore}, Leadership ${assessment.leadershipScore}, Experience ${assessment.relevantExperienceScore}|"></div>
-                        </td>
-                        <td class="text-center fw-bold" th:text="${assessment.totalScore}">0</td>
-                        <td class="text-center" th:text="${assessment.interviewerGrade}">-</td>
-                        <td class="text-center">
-                            <span th:if="${assessment.recommendationStatus != null}" 
-                                  th:class="${assessment.recommendationStatus == 'RECOMMENDED' ? 'text-success fw-bold' : 'text-danger fw-bold'}"
-                                  th:text="${#strings.replace(assessment.recommendationStatus, '_', ' ')}">-</span>
-                            <span th:unless="${assessment.recommendationStatus != null}">-</span>
-                        </td>
-                        <td>
-                            <div class="text-truncate assess-remarks" th:title="${assessment.remarks}" th:text="${assessment.remarks != null ? assessment.remarks : '-'}">Remarks</div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <p class="small text-muted my-3">Round 2 requires at least two assessments. Each score must exceed 60%.
+            Ratings out of 35 are converted to a 20-point scale for comparison.</p>
+        <article class="assessor-feedback mb-3" th:each="assessment : ${panel.individualAssessments}">
+            <div class="assessor-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong th:text="${assessment.assessorName ?: 'Panel member'}"></strong>
+                    <small th:if="${assessment.submittedAt != null}" class="d-block text-muted"
+                           th:text="${#temporals.format(assessment.submittedAt, 'dd MMM yyyy, HH:mm')}"></small>
+                </div>
+                <div>
+                    <strong class="panel-score" th:if="${assessment.interviewRatings != null}"
+                            th:text="|${assessment.interviewRatings.total} / 35|"></strong>
+                    <small class="d-block text-muted" th:text="|Panel score ${assessment.totalScore} / 20|"></small>
+                </div>
+            </div>
+            <dl class="rating-grid mb-0" th:if="${assessment.interviewRatings != null}">
+                <div th:each="rating : ${assessment.interviewRatings.ratings}">
+                    <dt th:text="${rating.label}"></dt>
+                    <dd th:text="${rating.display}"></dd>
+                </div>
+            </dl>
+            <dl class="rating-grid mb-0" th:unless="${assessment.interviewRatings != null}">
+                <div><dt>Communication Skills</dt><dd th:text="${assessment.communicationScore ?: '-'}"></dd></div>
+                <div><dt>Technical Skills</dt><dd th:text="${assessment.technicalScore ?: '-'}"></dd></div>
+                <div><dt>Leadership Quality</dt><dd th:text="${assessment.leadershipScore ?: '-'}"></dd></div>
+                <div><dt>Relevant Experience</dt><dd th:text="${assessment.relevantExperienceScore ?: '-'}"></dd></div>
+            </dl>
+            <div class="px-3 pb-2" th:if="${!#strings.isEmpty(assessment.interviewerGrade)}"
+                 th:text="|Grade ${assessment.interviewerGrade}|"></div>
+            <div class="px-3 pb-2" th:if="${!#strings.isEmpty(assessment.recommendationStatus)}"
+                 th:text="|Recommendation ${#strings.replace(assessment.recommendationStatus, '_', ' ')}|"></div>
+            <div class="px-3 pb-3" th:if="${!#strings.isEmpty(assessment.remarks)}">
+                <strong class="small text-muted">Remarks</strong>
+                <div class="assess-remarks" th:text="${assessment.remarks}"></div>
+            </div>
+        </article>
     </div>
 
     <div th:fragment="errorContent">

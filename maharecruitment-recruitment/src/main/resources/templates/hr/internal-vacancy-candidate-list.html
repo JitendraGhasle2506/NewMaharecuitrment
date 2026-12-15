@@ -121,7 +121,7 @@
 
         .cand-stats {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
             margin-bottom: 14px;
         }
@@ -144,6 +144,7 @@
         .cs-slate  { --cs: #475467; --cs-bg: #f2f4f7; }
         .cs-indigo { --cs: #6366f1; --cs-bg: #eef2ff; }
         .cs-sky    { --cs: #0284c7; --cs-bg: #f0f9ff; }
+        .cs-green  { --cs: #15803d; --cs-bg: #f0fdf4; }
 
         .cand-stat-icon {
             flex: 0 0 auto;
@@ -182,80 +183,86 @@
             color: #475467;
         }
 
-        .cand-table-wrap {
-            border: 1px solid #e1e9f4;
-            border-radius: 10px;
+        .cand-table-wrap { container-type: inline-size; }
+        .cand-table-wrap .cand-table {
+            width: 100%;
+            table-layout: fixed;
+            font-size: .83rem;
+            color: #193450;
+            border: 1px solid #dae4f0;
+            margin: 0;
         }
-
-        .cand-table {
-            margin-bottom: 0;
-            font-size: 0.8rem;
-        }
-
         .cand-table thead th {
-            padding: 9px 10px;
-            font-size: 0.68rem;
+            font-size: .72rem;
+            letter-spacing: .025em;
             text-transform: uppercase;
-            letter-spacing: .25px;
-            color: #23436f;
-            background: #eef4ff;
-            white-space: nowrap;
-        }
-
-        .cand-table tbody td {
-            padding: 8px 10px;
-            vertical-align: middle;
-        }
-
-        .cand-table tbody tr:hover {
-            background: #fbfdff;
-        }
-
-        .cand-table small {
-            font-size: 0.72rem;
-        }
-
-        .cand-table .badge {
-            font-size: 0.68rem;
-            font-weight: 600;
+            background: #edf3fb;
+            color: #284a73;
+            padding: 12px;
             white-space: normal;
         }
-
-        .interview-join-link,
-        .copy-link-btn {
-            padding: 4px 10px;
-            font-size: 0.72rem;
+        .cand-table tbody td {
+            vertical-align: top;
+            padding: 15px 12px;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            line-height: 1.5;
         }
-
-        .cand-table .fw-bold { font-size: 0.9rem; }
-
-        .cand-table td:nth-child(3) > div:first-child {
-            font-weight: 600;
-            color: #12344d;
-        }
-
-        .cand-table td:nth-child(9),
-        .cand-table td:nth-child(6),
-        .cand-table td:nth-child(7) {
-            white-space: nowrap;
-        }
-
-        /* Assessment modal content (loaded dynamically; CSP forbids inline styles) */
-        .assess-note { font-size: 0.75rem; }
-        .assess-table { font-size: 0.8rem; }
-        .assess-remarks { max-width: 200px; }
+        .cand-table th:first-child { width: 19%; }
+        .cand-table th:nth-child(2) { width: 17%; }
+        .cand-table th:nth-child(4) { width: 18%; }
+        .cand-table th:nth-child(5) { width: 17%; }
+        .cand-table small { display: block; color: #53677d; font-size: .75rem; margin-top: 3px; }
+        .cand-table .badge { white-space: normal; line-height: 1.4; font-size: .72rem; }
+        .cand-table .btn { white-space: normal; font-size: .76rem; }
+        .cand-table .interview-link-actions { flex-wrap: wrap; padding: 0; background: none; border: none; gap: 4px; }
+        .cand-table .interview-join-link, .cand-table .copy-link-btn { padding: 4px 8px; font-size: .75rem; }
+        .feedback-count { display: flex; justify-content: space-between; gap: 8px; max-width: 12rem; }
+        .feedback-count strong, .panel-score { font-variant-numeric: tabular-nums; }
+        .panel-score { color: #174c95; font-size: 1rem; font-weight: 700; }
         .copy-fallback-textarea { position: absolute; left: -9999px; }
 
-        .resume-eye-btn {
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            font-size: 0.8rem;
+        @container (max-width: 1050px) {
+            .cand-table-wrap .cand-table, .cand-table tbody { display: block; border: 0; }
+            .cand-table thead { display: none; }
+            .cand-table tbody tr {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                border: 1px solid #dbe4f0;
+                border-radius: 10px;
+                margin-bottom: 12px;
+            }
+            .cand-table tbody td { border: none; padding: 12px; }
+            .cand-table td[data-label]::before {
+                display: block;
+                content: attr(data-label);
+                font-size: .7rem;
+                font-weight: 700;
+                color: #53677d;
+                text-transform: uppercase;
+                margin-bottom: 6px;
+            }
+            .cand-table td[colspan] { grid-column: 1 / -1; }
         }
+        @container (max-width: 700px) {
+            .cand-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @container (max-width: 420px) {
+            .cand-table tbody tr { grid-template-columns: 1fr; }
+        }
+        #assessmentDetailsModal .modal-dialog { max-width: min(860px, 96vw); margin-inline: auto; }
+        .panel-summary, .rating-grid { display: grid; gap: 12px; }
+        .panel-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+        .panel-summary > div { padding: 14px; border-radius: 8px; background: #eff5fd; }
+        .panel-summary small { display: block; color: #4e6279; font-size: .8rem; }
+        .panel-summary strong { display: block; color: #163e74; font-size: 1.05rem; margin-top: 4px; }
+        .assessor-feedback { border: 1px solid #dbe4ef; border-radius: 9px; overflow-wrap: anywhere; }
+        .assessor-head { padding: 12px 16px; background: #f4f7fb; border-radius: 9px 9px 0 0; }
+        .rating-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 0 28px; padding: 6px 16px 12px; }
+        .rating-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #edf1f7; padding: 8px 0; }
+        .rating-grid dt { font-weight: 500; color: #334c66; }
+        .rating-grid dd { margin: 0; color: #174c95; font-weight: 700; }
+        .assess-remarks { white-space: pre-wrap; }
 
         @media (max-width: 767.98px) {
             .cand-stats {
@@ -263,9 +270,6 @@
                 gap: 8px;
             }
 
-            .cand-stat:first-child {
-                grid-column: 1 / -1;
-            }
 
             .card.add-emp-card .card-body,
             .card.add-emp-card .header {
@@ -279,7 +283,8 @@
     <th:block th:replace="~{header/header :: var-sidebar-header('HR', 'Internal Vacancy Candidates', ~{::section})}">
         <section
             th:with="submittedCount=${candidateListView != null and candidateListView.candidates != null ? #lists.size(candidateListView.candidates) : 0},
-                     scheduledCount=${candidateListView != null and candidateListView.candidates != null ? #lists.size(candidateListView.candidates.?[candidateStatus.name() == 'INTERVIEW_SCHEDULED_BY_AGENCY']) : 0}">
+                     scheduledCount=${candidateListView?.interviewScheduledCandidates ?: 0},
+                     conductedCount=${candidateListView?.feedbackSubmittedCandidates ?: 0}">
             <div class="card add-emp-card">
                 <div class="header d-flex justify-content-between align-items-center">
                     <div>
@@ -324,107 +329,62 @@
                                 <div class="cand-stat-label">Interview Scheduled</div>
                             </div>
                         </div>
+                        <div class="cand-stat cs-green">
+                            <span class="cand-stat-icon"><i class="fas fa-check-circle"></i></span>
+                            <div class="cand-stat-body">
+                                <div class="cand-stat-value" th:text="${conductedCount}">0</div>
+                                <div class="cand-stat-label">Interviews Conducted</div>
+                            </div>
+                        </div>
                     </div>
-
-                    <div class="table-responsive cand-table-wrap">
-                        <table class="table table-bordered table-sm align-middle cand-table">
-                            <thead class="table-light">
+                    <div class="cand-table-wrap">
+                        <table class="table cand-table">
+                            <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Agency</th>
-                                    <th>Candidate</th>
-                                    <th>Designation</th>
-                                    <th>Experience</th>
-                                    <th>Joining Time</th>
-                                    <th>Tentative Joining Date</th>
-                                    <th>Status</th>
-                                    <th>Submitted At</th>
-                                    <th>Avg Score</th>
-                                    <th>Interview</th>
-                                    <th>Final Decision</th>
-                                    <th>Resume</th>
+                                    <th scope="col">Candidate</th>
+                                    <th scope="col">Designation &amp; Agency</th>
+                                    <th scope="col">Availability</th>
+                                    <th scope="col">Interview</th>
+                                    <th scope="col">Authority Feedback</th>
+                                    <th scope="col">Decision &amp; Resume</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:if="${candidateListView == null or #lists.isEmpty(candidateListView.candidates)}">
-                                    <td colspan="13" class="text-center text-muted">
-                                        No agency-submitted candidates are available for this request id yet.
-                                    </td>
+                                    <td colspan="6" class="text-center text-muted">No candidates submitted for this request.</td>
                                 </tr>
-
-                                <tr th:each="candidate, stat : ${candidateListView.candidates}">
-                                    <td th:text="${stat.count}">1</td>
-                                    <td>
-                                        <div th:text="${candidate.agencyName != null ? candidate.agencyName : '-'}">Agency</div>
+                                <tr th:each="candidate : ${candidateListView.candidates}">
+                                    <td data-label="Candidate">
+                                        <strong th:text="${candidate.candidateName ?: '-'}"></strong>
+                                        <small th:text="${candidate.candidateEmail}"></small>
+                                        <small th:text="${candidate.candidateMobile}"></small>
+                                        <small th:if="${candidate.submittedAt != null}"
+                                               th:text="|Submitted ${#temporals.format(candidate.submittedAt, 'dd MMM yyyy, HH:mm')}|"></small>
                                     </td>
-                                    <td>
-                                        <div th:text="${candidate.candidateName != null ? candidate.candidateName : '-'}">Candidate</div>
-                                        <small class="text-muted"
-                                            th:text="${(candidate.candidateEmail != null ? candidate.candidateEmail : '-') + ' | ' + (candidate.candidateMobile != null ? candidate.candidateMobile : '-')}">
-                                            email | mobile
-                                        </small>
+                                    <td data-label="Designation &amp; Agency">
+                                        <strong th:text="${candidate.designationName ?: '-'}"></strong>
+                                        <span class="badge rounded-pill text-bg-light" th:if="${!#strings.isEmpty(candidate.levelCode)}" th:text="${candidate.levelCode}"></span>
+                                        <small th:text="${candidate.agencyName}"></small>
+                                        <small th:text="|${candidate.totalExperience ?: '-'} yrs total · ${candidate.relevantExperience ?: '-'} relevant|"></small>
                                     </td>
-                                    <td>
-                                        <div class="fw-semibold" th:text="${candidate.designationName != null ? candidate.designationName : '-'}">Designation</div>
-                                        <small class="text-muted" th:if="${candidate.levelCode != null}" th:text="${candidate.levelCode}">L1</small>
+                                    <td data-label="Availability">
+                                        <strong th:text="${candidate.joiningTime ?: '-'}"></strong>
+                                        <small>Joining time</small>
+                                        <small th:if="${candidate.tentativeJoiningDate != null}"
+                                               th:text="|Tentative start ${#temporals.format(candidate.tentativeJoiningDate, 'dd MMM yyyy')}|"></small>
                                     </td>
-                                    <td class="text-nowrap">
-                                        <span th:text="${candidate.totalExperience != null ? candidate.totalExperience : 0}">0</span>
-                                        /
-                                        <span th:text="${candidate.relevantExperience != null ? candidate.relevantExperience : 0}">0</span>
-                                        <small class="text-muted d-block">Total / Relevant yrs</small>
-                                    </td>
-                                    <td th:text="${candidate.joiningTime != null ? candidate.joiningTime : '-'}">-</td>
-                                    <td th:text="${candidate.tentativeJoiningDate != null ? #temporals.format(candidate.tentativeJoiningDate, 'dd-MM-yyyy') : '-'}">-</td>
-                                    <td>
-                                        <span class="badge"
-                                            th:classappend="${candidate.candidateStatus != null and candidate.candidateStatus.name() == 'INTERVIEW_SCHEDULED_BY_AGENCY'} ? ' text-bg-info' : ' text-bg-primary'"
-                                            th:text="${candidate.candidateStatus == null ? '-' :
-                                                (candidate.candidateStatus.name() == 'SHORTLISTED_BY_DEPARTMENT' ? 'SHORTLISTED BY INTERVIEW AUTHORITY' :
-                                                (candidate.candidateStatus.name() == 'REJECTED_BY_DEPARTMENT' ? 'REJECTED BY INTERVIEW AUTHORITY' :
-                                                #strings.replace(candidate.candidateStatus.name(), '_', ' ')))}">
-                                            SUBMITTED BY AGENCY
-                                        </span>
-                                        <div class="small text-muted mt-1"
-                                            th:if="${candidate.interviewChangeRequested == true}">
-                                            Interview change requested
-                                        </div>
-                                        <div class="small text-muted"
-                                            th:if="${candidate.assessmentSubmitted == true}">
-                                            Assessment submitted
-                                        </div>
-                                    </td>
-                                    <td
-                                        th:text="${candidate.submittedAt != null ? #temporals.format(candidate.submittedAt, 'dd-MMM-yyyy HH:mm') : '-'}">
-                                        -
-                                    </td>
-                                    <td>
-                                        <div class="d-flex align-items-center justify-content-between">
-                                            <div>
-                                                <div class="fw-bold" th:text="${candidate.averagePanelScore != null ? candidate.averagePanelScore : '0.00'}">0.00</div>
-                                                <small class="text-muted" th:text="${(candidate.submittedAssessmentCount != null ? candidate.submittedAssessmentCount : 0) + ' Panels'}">0 Panels</small>
-                                            </div>
-                                            <button type="button" class="btn btn-link btn-sm p-0 ms-2" 
-                                                    th:if="${candidate.submittedAssessmentCount > 0}"
-                                                    th:attr="data-interview-id=${candidate.recruitmentInterviewDetailId}"
-                                                    data-action="view-assessment"
-                                                    title="View Detailed Panel Feedback">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                    <td>
+                                    <td data-label="Interview">
+                                        <span class="badge rounded-pill text-bg-success" th:if="${candidate.interviewConducted}">Conducted</span>
+                                        <span class="badge rounded-pill text-bg-light" th:unless="${candidate.interviewConducted}"
+                                              th:text="${candidate.candidateStatus != null and candidate.candidateStatus.name() == 'INTERVIEW_SCHEDULED_BY_AGENCY' ? 'Scheduled' : candidate.candidateStatusLabel}"></span>
+                                        <small th:if="${candidate.interviewConducted}">Feedback received</small>
+                                        <small th:if="${!candidate.interviewConducted and candidate.scheduledTimePassed}">Completion unconfirmed</small>
+                                        <small th:if="${!candidate.interviewConducted and candidate.interviewChangeRequested == true}">Change requested</small>
                                         <div th:if="${candidate.interviewDateTime != null}">
+                                            <small th:text="|Scheduled ${#temporals.format(candidate.interviewDateTime, 'dd MMM yyyy')}|"></small>
+                                            <small th:text="${candidate.interviewTimeSlot ?: #temporals.format(candidate.interviewDateTime, 'HH:mm')}"></small>
                                             <div
-                                                th:text="${#temporals.format(candidate.interviewDateTime, 'dd-MMM-yyyy HH:mm')}">
-                                                01-Apr-2026 10:30
-                                            </div>
-                                            <small class="text-muted"
-                                                th:text="${candidate.interviewTimeSlot != null ? candidate.interviewTimeSlot : '-'}">
-                                                Slot
-                                            </small>
-                                            <div
-                                                th:if="${candidate.assessmentSubmitted != true and candidate.interviewLink != null and !#strings.isEmpty(candidate.interviewLink)}"
+                                                th:if="${!candidate.interviewConducted and candidate.interviewLink != null and !#strings.isEmpty(candidate.interviewLink)}"
                                                 class="interview-link-stack">
                                                 <div class="interview-link-actions">
                                                     <a class="interview-join-link"
@@ -443,9 +403,21 @@
                                                 <span class="copy-link-status" aria-live="polite">Link copied to clipboard</span>
                                             </div>
                                         </div>
-                                        <span th:if="${candidate.interviewDateTime == null}" class="text-muted">-</span>
                                     </td>
-                                    <td>
+                                    <td data-label="Authority Feedback">
+                                        <div class="feedback-count"><span>Submitted</span><strong class="text-success" th:text="${candidate.submittedAssessmentCount}"></strong></div>
+                                        <div class="feedback-count" th:if="${candidate.assignedAuthorityCount > 0}">
+                                            <span>Remaining</span><strong th:text="${candidate.remainingFeedbackCount}"></strong>
+                                        </div>
+                                        <small th:unless="${candidate.assignedAuthorityCount > 0}">No authorities assigned</small>
+                                        <div th:if="${candidate.submittedAssessmentCount > 0}" class="mt-2">
+                                            <small>Average score <strong th:text="|${candidate.averagePanelScore} / 20|"></strong></small>
+                                            <button type="button" class="btn btn-sm btn-outline-primary mt-2"
+                                                    th:attr="data-interview-id=${candidate.recruitmentInterviewDetailId}"
+                                                    data-action="view-assessment">View feedback</button>
+                                        </div>
+                                    </td>
+                                    <td data-label="Decision &amp; Resume">
                                         <div th:if="${candidate.finalDecisionStatus != null}">
                                             <span class="badge"
                                                 th:classappend="${candidate.finalDecisionStatus == 'SELECTED'} ? ' text-bg-success' : ' text-bg-danger'"
@@ -463,17 +435,11 @@
                                                 Remarks
                                             </div>
                                         </div>
-                                        <span th:if="${candidate.finalDecisionStatus == null}" class="text-muted">-</span>
-                                    </td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-outline-primary btn-sm resume-eye-btn"
-                                            th:if="${candidate.resumeFilePath != null}"
-                                            th:attr="data-path=${candidate.resumeFilePath}"
-                                            data-managed-document
-                                            title="View Resume" aria-label="View Resume">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <span th:if="${candidate.resumeFilePath == null}" class="text-muted">-</span>
+                                        <div class="small text-muted" th:if="${candidate.finalDecisionStatus == null}">No final decision</div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2"
+                                                th:if="${candidate.resumeFilePath != null}" th:attr="data-path=${candidate.resumeFilePath}"
+                                                data-managed-document>View resume</button>
+                                        <small th:unless="${candidate.resumeFilePath != null}">No resume</small>
                                     </td>
                                 </tr>
                             </tbody>
@@ -484,7 +450,7 @@
 
             <!-- Assessment Details Modal -->
             <div class="modal fade" id="assessmentDetailsModal" tabindex="-1" aria-labelledby="assessmentDetailsModalLabel" aria-hidden="true">
-                <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header py-2 px-3 bg-light">
                             <h5 class="modal-title fs-6 fw-bold" id="assessmentDetailsModalLabel">Consolidated Panel Feedback</h5>

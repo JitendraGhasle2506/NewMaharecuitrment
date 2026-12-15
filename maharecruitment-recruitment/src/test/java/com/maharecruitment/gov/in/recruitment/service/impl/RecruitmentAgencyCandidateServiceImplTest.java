@@ -103,6 +103,7 @@ class RecruitmentAgencyCandidateServiceImplTest {
         RecruitmentInterviewDetailRepository interviewDetailRepository = proxyWithDefaults(
                 RecruitmentInterviewDetailRepository.class,
                 (proxy, method, args) -> switch (method.getName()) {
+                    case "findQualifiedForLevelTwo" -> List.of();
                     case "findShortlistedCandidateProjectSummariesByAgency" -> List.of(
                             shortlist(21L, 5L, null, 2L), shortlist(22L, null, 5L, 1L),
                             shortlist(23L, 5L, null, 3L));

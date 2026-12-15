@@ -1,10 +1,10 @@
 package com.maharecruitment.gov.in.recruitment.service.impl;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.maharecruitment.gov.in.recruitment.entity.InternalVacancyPanelAssessmentEntity;
+import com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInterviewDetailEntity;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentNotificationEntity;
 import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationException;
@@ -110,10 +112,19 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
             String normalizedRequestId,
             boolean includeAssessmentSummary) {
 
-        List<InternalVacancySubmittedCandidateView> candidates = interviewDetailRepository
-                .findActiveCandidatesForInternalVacancyByRequestId(normalizedRequestId)
-                .stream()
-                .map(candidate -> toCandidateView(candidate, includeAssessmentSummary))
+        var active = interviewDetailRepository.findActiveCandidatesForInternalVacancyByRequestId(normalizedRequestId);
+        Set<String> assigned = includeAssessmentSummary
+                ? PanelFeedback.assignedAuthorities(notification.getInternalVacancyOpening()) : Set.of();
+        Map<Long, Map<String, InternalVacancyPanelAssessmentEntity>> feedback =
+                includeAssessmentSummary && !active.isEmpty()
+                        ? PanelFeedback.byCandidate(assessmentRepository.findSubmittedForCandidates(
+                                active.stream().map(RecruitmentInterviewDetailEntity::getRecruitmentInterviewDetailId).toList()))
+                        : Map.of();
+        LocalDateTime now = LocalDateTime.now();
+        List<InternalVacancySubmittedCandidateView> candidates = active.stream()
+                .map(candidate -> toCandidateView(candidate, assigned,
+                        includeAssessmentSummary ? feedback.getOrDefault(candidate.getRecruitmentInterviewDetailId(), Map.of())
+                                : Map.of(), now))
                 .toList();
 
         log.info(
@@ -128,24 +139,23 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
                 .requestId(notification.getRequestId())
                 .projectName(java.util.Objects.toString(notification.getVacancyTargetName(), "-"))
                 .notificationStatus(notification.getStatus())
+                .feedbackSubmittedCandidates(candidates.stream().filter(InternalVacancySubmittedCandidateView::isInterviewConducted).count())
+                .interviewScheduledCandidates(candidates.stream().filter(c -> !c.isInterviewConducted()
+                        && c.getCandidateStatus() == RecruitmentCandidateStatus.INTERVIEW_SCHEDULED_BY_AGENCY).count())
                 .candidates(candidates)
                 .build();
     }
 
+
     private InternalVacancySubmittedCandidateView toCandidateView(
             RecruitmentInterviewDetailEntity candidate,
-            boolean includeAssessmentSummary) {
+            Set<String> assigned, Map<String, InternalVacancyPanelAssessmentEntity> feedback, LocalDateTime now) {
         String designationName = candidate.getDesignationVacancy() != null
                 && candidate.getDesignationVacancy().getDesignationMst() != null
                         ? candidate.getDesignationVacancy().getDesignationMst().getDesignationName()
                         : "-";
 
-        Double avg = includeAssessmentSummary
-                ? assessmentRepository.calculateAverageScore(candidate.getRecruitmentInterviewDetailId())
-                : null;
-        long count = includeAssessmentSummary
-                ? assessmentRepository.countSubmittedAssessments(candidate.getRecruitmentInterviewDetailId())
-                : 0L;
+        PanelFeedback summary = PanelFeedback.summarize(assigned, feedback);
 
         return InternalVacancySubmittedCandidateView.builder()
                 .recruitmentNotificationId(candidate.getRecruitmentNotification() != null
@@ -182,8 +192,12 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
                 .interviewChangeRequested(candidate.getDepartmentInterviewChangeRequested())
                 .interviewChangeRequestedAt(candidate.getDepartmentInterviewChangeRequestedAt())
                 .assessmentSubmitted(candidate.getAssessmentSubmitted())
-                .averagePanelScore(avg != null ? BigDecimal.valueOf(avg).setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO)
-                .submittedAssessmentCount(count)
+                .averagePanelScore(summary.average())
+                .submittedAssessmentCount((long) feedback.size())
+                .assignedAuthorityCount(assigned.size())
+                .remainingFeedbackCount(summary.remaining())
+                .interviewConducted(!feedback.isEmpty() || Boolean.TRUE.equals(candidate.getAssessmentSubmitted()))
+                .scheduledTimePassed(candidate.getInterviewDateTime() != null && candidate.getInterviewDateTime().isBefore(now))
                 .finalDecisionStatus(candidate.getFinalDecisionStatus())
                 .finalDecisionRemarks(candidate.getFinalDecisionRemarks())
                 .finalDecisionAt(candidate.getFinalDecisionAt())

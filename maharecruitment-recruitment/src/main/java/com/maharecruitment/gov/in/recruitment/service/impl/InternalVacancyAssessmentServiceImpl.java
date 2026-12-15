@@ -1,7 +1,5 @@
 package com.maharecruitment.gov.in.recruitment.service.impl;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -108,17 +106,21 @@ public class InternalVacancyAssessmentServiceImpl implements InternalVacancyAsse
         RecruitmentInterviewDetailEntity interview = interviewDetailRepository.findById(interviewDetailId)
                 .orElseThrow(() -> new RecruitmentNotificationException("Interview detail not found."));
 
-        List<InternalVacancyPanelAssessmentEntity> assessments = assessmentRepository.findByInterviewDetailRecruitmentInterviewDetailId(interviewDetailId);
-        
-        Double avg = assessmentRepository.calculateAverageScore(interviewDetailId);
-        BigDecimal averageScore = avg != null ? BigDecimal.valueOf(avg).setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+        var assigned = PanelFeedback.assignedAuthorities(interview.getRecruitmentNotification() == null
+                ? null : interview.getRecruitmentNotification().getInternalVacancyOpening());
+        var feedback = PanelFeedback.byCandidate(assessmentRepository.findSubmittedForCandidates(List.of(interviewDetailId)))
+                .getOrDefault(interviewDetailId, java.util.Map.of());
+        var assessments = feedback.values();
+        var summary = PanelFeedback.summarize(assigned, feedback);
 
         return InternalVacancyConsolidatedAssessmentView.builder()
                 .recruitmentInterviewDetailId(interviewDetailId)
                 .candidateName(interview.getCandidateName())
                 .requestId(interview.getRecruitmentNotification() != null ? interview.getRecruitmentNotification().getRequestId() : null)
                 .submittedAssessments(assessments.size())
-                .averageScore(averageScore)
+                .totalPanels(assigned.size())
+                .remainingAssessments(summary.remaining())
+                .averageScore(summary.average())
                 .individualAssessments(assessments.stream().map(this::toView).toList())
                 .isSelectionCriteriaMet(assessments.size() >= 2
                         && assessments.stream()
