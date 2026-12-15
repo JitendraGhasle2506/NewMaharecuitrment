@@ -325,14 +325,14 @@
                         <div class="cand-stat cs-sky">
                             <span class="cand-stat-icon"><i class="fas fa-calendar-check"></i></span>
                             <div class="cand-stat-body">
-                                <div class="cand-stat-value" th:text="${scheduledCount}">0</div>
-                                <div class="cand-stat-label">Interview Scheduled</div>
+                                <div class="cand-stat-value" th:text="|L1 ${scheduledCount} · L2 ${candidateListView?.levelTwoScheduledCount ?: 0}|"></div>
+                                <div class="cand-stat-label">Interviews scheduled</div>
                             </div>
                         </div>
                         <div class="cand-stat cs-green">
                             <span class="cand-stat-icon"><i class="fas fa-check-circle"></i></span>
                             <div class="cand-stat-body">
-                                <div class="cand-stat-value" th:text="${conductedCount}">0</div>
+                                <div class="cand-stat-value" th:text="|L1 ${conductedCount} · L2 ${candidateListView?.levelTwoConductedCount ?: 0}|"></div>
                                 <div class="cand-stat-label">Interviews Conducted</div>
                             </div>
                         </div>
@@ -344,7 +344,7 @@
                                     <th scope="col">Candidate</th>
                                     <th scope="col">Designation &amp; Agency</th>
                                     <th scope="col">Availability</th>
-                                    <th scope="col">Interview</th>
+                                    <th scope="col">Interview Round</th>
                                     <th scope="col">Authority Feedback</th>
                                     <th scope="col">Decision &amp; Resume</th>
                                 </tr>
@@ -373,15 +373,18 @@
                                         <small th:if="${candidate.tentativeJoiningDate != null}"
                                                th:text="|Tentative start ${#temporals.format(candidate.tentativeJoiningDate, 'dd MMM yyyy')}|"></small>
                                     </td>
-                                    <td data-label="Interview">
-                                        <span class="badge rounded-pill text-bg-success" th:if="${candidate.interviewConducted}">Conducted</span>
-                                        <span class="badge rounded-pill text-bg-light" th:unless="${candidate.interviewConducted}"
-                                              th:text="${candidate.candidateStatus != null and candidate.candidateStatus.name() == 'INTERVIEW_SCHEDULED_BY_AGENCY' ? 'Scheduled' : candidate.candidateStatusLabel}"></span>
-                                        <small th:if="${candidate.interviewConducted}">Feedback received</small>
-                                        <small th:if="${!candidate.interviewConducted and candidate.scheduledTimePassed}">Completion unconfirmed</small>
-                                        <small th:if="${!candidate.interviewConducted and candidate.interviewChangeRequested == true}">Change requested</small>
+                                    <td data-label="Interview Round" th:with="l2=${candidate.levelTwo}">
+                                        <span class="badge rounded-pill"
+                                              th:classappend="${l2 != null or candidate.levelTwoQualified ? 'text-bg-primary' : (candidate.interviewConducted ? 'text-bg-success' : 'text-bg-light')}"
+                                              th:text="${candidate.interviewStage}"></span>
+                                        <small th:if="${l2 == null and !candidate.levelTwoQualified and candidate.interviewConducted}"
+                                               th:text="${candidate.submittedAssessmentCount < 2 ? 'Awaiting more L1 feedback' : 'L2 criteria not met'}"></small>
+                                        <small th:if="${candidate.levelTwoTimePassed or (l2 == null and !candidate.interviewConducted and candidate.scheduledTimePassed)}">Completion unconfirmed</small>
+                                        <small th:if="${l2 == null and !candidate.interviewConducted and candidate.interviewChangeRequested == true}">Change requested</small>
+                                        <small th:if="${l2 != null and l2.interviewDateTime != null}"
+                                               th:text="|L2 · ${#temporals.format(l2.interviewDateTime, 'dd MMM yyyy')} · ${l2.interviewTimeSlot ?: #temporals.format(l2.interviewDateTime, 'HH:mm')}|"></small>
                                         <div th:if="${candidate.interviewDateTime != null}">
-                                            <small th:text="|Scheduled ${#temporals.format(candidate.interviewDateTime, 'dd MMM yyyy')}|"></small>
+                                            <small th:text="|L1 · ${#temporals.format(candidate.interviewDateTime, 'dd MMM yyyy')}|"></small>
                                             <small th:text="${candidate.interviewTimeSlot ?: #temporals.format(candidate.interviewDateTime, 'HH:mm')}"></small>
                                             <div
                                                 th:if="${!candidate.interviewConducted and candidate.interviewLink != null and !#strings.isEmpty(candidate.interviewLink)}"
@@ -404,7 +407,19 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td data-label="Authority Feedback">
+                                    <td data-label="Authority Feedback" th:with="l2=${candidate.levelTwo}">
+                                        <div th:if="${l2 != null}" class="border-bottom pb-2 mb-2">
+                                            <strong th:text="${l2.submitted > 0 ? 'L2 feedback available' : 'L2 feedback pending'}"></strong>
+                                            <div class="feedback-count"><span>Submitted</span><strong class="text-success" th:text="${l2.submitted}"></strong></div>
+                                            <div class="feedback-count" th:if="${l2.assigned > 0}">
+                                                <span>Remaining</span><strong th:text="${l2.remaining}"></strong>
+                                            </div>
+                                            <small th:if="${l2.assigned == 0}">Panel not assigned</small>
+                                            <a class="btn btn-sm btn-outline-primary mt-2"
+                                               th:href="@{/hr/internal-vacancies/level-two/{id}(id=${candidate.recruitmentInterviewDetailId})}"
+                                               th:text="${l2.submitted > 0 ? 'View L2 feedback' : 'View L2 details'}"></a>
+                                        </div>
+                                        <strong th:text="${candidate.submittedAssessmentCount > 0 ? 'L1 feedback available' : 'L1 feedback pending'}"></strong>
                                         <div class="feedback-count"><span>Submitted</span><strong class="text-success" th:text="${candidate.submittedAssessmentCount}"></strong></div>
                                         <div class="feedback-count" th:if="${candidate.assignedAuthorityCount > 0}">
                                             <span>Remaining</span><strong th:text="${candidate.remainingFeedbackCount}"></strong>
@@ -414,7 +429,7 @@
                                             <small>Average score <strong th:text="|${candidate.averagePanelScore} / 20|"></strong></small>
                                             <button type="button" class="btn btn-sm btn-outline-primary mt-2"
                                                     th:attr="data-interview-id=${candidate.recruitmentInterviewDetailId}"
-                                                    data-action="view-assessment">View feedback</button>
+                                                    data-action="view-assessment">View L1 feedback</button>
                                         </div>
                                     </td>
                                     <td data-label="Decision &amp; Resume">

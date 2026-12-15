@@ -1,8 +1,7 @@
 package com.maharecruitment.gov.in.recruitment.dto.internal;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
+import com.maharecruitment.gov.in.recruitment.entity.InternalInterviewRatings;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -11,25 +10,12 @@ import lombok.Setter;
 @Setter
 public class InternalVacancyLevelTwoFeedbackForm {
 
-    @NotNull(message = "Communication skill marks are required.")
-    @Min(value = 0, message = "Communication skill marks must be between 0 and 5.")
-    @Max(value = 5, message = "Communication skill marks must be between 0 and 5.")
-    private Integer communicationSkillMarks;
+    private InternalInterviewRatings interviewRatings = new InternalInterviewRatings();
 
-    @NotNull(message = "Technical skill marks are required.")
-    @Min(value = 0, message = "Technical skill marks must be between 0 and 5.")
-    @Max(value = 5, message = "Technical skill marks must be between 0 and 5.")
-    private Integer technicalSkillMarks;
-
-    @NotNull(message = "Leadership quality marks are required.")
-    @Min(value = 0, message = "Leadership quality marks must be between 0 and 5.")
-    @Max(value = 5, message = "Leadership quality marks must be between 0 and 5.")
-    private Integer leadershipQualityMarks;
-
-    @NotNull(message = "Relevant experience marks are required.")
-    @Min(value = 0, message = "Relevant experience marks must be between 0 and 5.")
-    @Max(value = 5, message = "Relevant experience marks must be between 0 and 5.")
-    private Integer relevantExperienceMarks;
+    @AssertTrue(message = "Select 1 to 5 or NE for each of the seven skills.")
+    public boolean isRatingsComplete() {
+        return interviewRatings != null && interviewRatings.isComplete();
+    }
 
     @Size(max = 1000, message = "Assessment remarks must not exceed 1000 characters.")
     private String assessmentRemarks;

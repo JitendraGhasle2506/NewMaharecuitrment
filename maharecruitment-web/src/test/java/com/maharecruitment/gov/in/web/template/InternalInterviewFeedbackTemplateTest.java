@@ -14,10 +14,13 @@ import org.springframework.web.context.support.StaticWebApplicationContext;
 import org.springframework.web.servlet.support.RequestContext;
 import org.thymeleaf.context.WebContext;
 import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import org.thymeleaf.templateresolver.StringTemplateResolver;
 import org.thymeleaf.spring6.context.webmvc.SpringWebMvcThymeleafRequestContext;
 import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 import com.maharecruitment.gov.in.recruitment.dto.internal.InternalInterviewAssessmentForm;
+import com.maharecruitment.gov.in.recruitment.dto.internal.InternalVacancyLevelTwoFeedbackForm;
 
 class InternalInterviewFeedbackTemplateTest {
     @Test
@@ -29,6 +32,22 @@ class InternalInterviewFeedbackTemplateTest {
         String markup = "<form th:object=\"${assessmentForm}\">" + html.substring(start, end) + "</div></form>";
         var form = new InternalInterviewAssessmentForm();
         form.getInterviewRatings().setEducation(0);
+        verifyRatings(markup, "assessmentForm", form);
+    }
+
+    @Test
+    void rendersLevelTwoRatingsWithSharedInstructions() throws Exception {
+        String html = new ClassPathResource("templates/panel/internal-vacancy-level-two-detail.html")
+                .getContentAsString(StandardCharsets.UTF_8);
+        int start = html.indexOf("<div class=\"alert alert-danger\"", html.indexOf("Submit Round L2 Feedback"));
+        int end = html.indexOf("<div class=\"row g-3 mt-2\">", start);
+        var form = new InternalVacancyLevelTwoFeedbackForm();
+        form.getInterviewRatings().setEducation(0);
+        verifyRatings("<form th:object=\"${feedbackForm}\">" + html.substring(start, end) + "</form>",
+                "feedbackForm", form);
+    }
+
+    private void verifyRatings(String markup, String name, Object form) {
         var servlet = new MockServletContext();
         try (var app = new StaticWebApplicationContext()) {
             app.setServletContext(servlet);
@@ -38,11 +57,21 @@ class InternalInterviewFeedbackTemplateTest {
             var response = new MockHttpServletResponse();
             var context = new WebContext(JakartaServletWebApplication.buildApplication(servlet)
                     .buildExchange(request, response));
-            var model = Map.<String, Object>of("assessmentForm", form);
+            var model = Map.<String, Object>of(name, form);
             context.setVariables(model);
             context.setVariable("thymeleafRequestContext", new SpringWebMvcThymeleafRequestContext(
                     new RequestContext(request, response, servlet, model), request));
-            String rendered = new SpringTemplateEngine().process(markup, context);
+            var engine = new SpringTemplateEngine();
+            var templates = new ClassLoaderTemplateResolver();
+            templates.setPrefix("templates/");
+            templates.setSuffix(".html");
+            templates.setOrder(1);
+            templates.getResolvablePatternSpec().addPattern("interview-authority/*");
+            engine.addTemplateResolver(templates);
+            var inline = new StringTemplateResolver();
+            inline.setOrder(2);
+            engine.addTemplateResolver(inline);
+            String rendered = engine.process(markup, context);
             assertThat(rendered).containsSubsequence("Education", "Communication Skills", "Learning Ability",
                     "Functional Ability", "Domain Knowledge", "Team Work", "Leadership Qualities")
                     .contains("No Evidence", "selected=\"selected\">NE", "name=\"interviewRatings.teamWork\"")

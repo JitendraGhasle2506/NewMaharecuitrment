@@ -131,10 +131,7 @@ public class InternalVacancyLevelTwoPanelReviewServiceImpl implements InternalVa
         feedback.setReviewerUserId(actor.getId());
         feedback.setReviewerName(resolveUserLabel(actor));
         feedback.setReviewerRoleLabel(normalizeText(assignedMember.getPanelMemberDesignation()));
-        feedback.setCommunicationSkillMarks(submissionInput.getCommunicationSkillMarks());
-        feedback.setTechnicalSkillMarks(submissionInput.getTechnicalSkillMarks());
-        feedback.setLeadershipQualityMarks(submissionInput.getLeadershipQualityMarks());
-        feedback.setRelevantExperienceMarks(submissionInput.getRelevantExperienceMarks());
+        feedback.setInterviewRatings(submissionInput.getInterviewRatings());
         feedback.setInterviewerGrade(null);
         feedback.setRecommendationStatus(null);
         feedback.setAssessmentRemarks(normalizeText(submissionInput.getAssessmentRemarks()));
@@ -304,6 +301,8 @@ public class InternalVacancyLevelTwoPanelReviewServiceImpl implements InternalVa
                 .reviewerUserId(feedback.getReviewerUserId())
                 .reviewerName(feedback.getReviewerName())
                 .reviewerRoleLabel(feedback.getReviewerRoleLabel())
+                .interviewRatings(feedback.getInterviewRatings())
+                .totalMarks(feedback.getTotalMarks())
                 .communicationSkillMarks(feedback.getCommunicationSkillMarks())
                 .technicalSkillMarks(feedback.getTechnicalSkillMarks())
                 .leadershipQualityMarks(feedback.getLeadershipQualityMarks())
@@ -328,18 +327,8 @@ public class InternalVacancyLevelTwoPanelReviewServiceImpl implements InternalVa
         if (input == null) {
             throw new RecruitmentNotificationException("Feedback details are required.");
         }
-        validateMarks("Communication skill marks", input.getCommunicationSkillMarks());
-        validateMarks("Technical skill marks", input.getTechnicalSkillMarks());
-        validateMarks("Leadership quality marks", input.getLeadershipQualityMarks());
-        validateMarks("Relevant experience marks", input.getRelevantExperienceMarks());
-    }
-
-    private void validateMarks(String fieldLabel, Integer marks) {
-        if (marks == null) {
-            throw new RecruitmentNotificationException(fieldLabel + " is required.");
-        }
-        if (marks < 0 || marks > 5) {
-            throw new RecruitmentNotificationException(fieldLabel + " must be between 0 and 5.");
+        if (input.getInterviewRatings() == null || !input.getInterviewRatings().isComplete()) {
+            throw new RecruitmentNotificationException("Select 1 to 5 or NE for each of the seven skills.");
         }
     }
 

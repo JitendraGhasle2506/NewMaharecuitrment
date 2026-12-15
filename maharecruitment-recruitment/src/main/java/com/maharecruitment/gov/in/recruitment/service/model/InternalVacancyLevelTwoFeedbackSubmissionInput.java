@@ -1,5 +1,6 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
+import com.maharecruitment.gov.in.recruitment.entity.InternalInterviewRatings;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -7,10 +8,7 @@ import lombok.Getter;
 @Builder
 public class InternalVacancyLevelTwoFeedbackSubmissionInput {
 
-    private Integer communicationSkillMarks;
-    private Integer technicalSkillMarks;
-    private Integer leadershipQualityMarks;
-    private Integer relevantExperienceMarks;
+    private InternalInterviewRatings interviewRatings;
     private String interviewerGrade;
     private String recommendationStatus;
     private String assessmentRemarks;

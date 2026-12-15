@@ -65,17 +65,25 @@ public class RecruitmentInternalLevelTwoFeedbackEntity extends RecruitmentAudita
     @Column(name = "reviewer_role_label", nullable = false, length = 100)
     private String reviewerRoleLabel;
 
-    @Column(name = "communication_skill_marks", nullable = false)
+    @jakarta.persistence.Embedded
+    private InternalInterviewRatings interviewRatings;
+
+    @Column(name = "communication_skill_marks")
     private Integer communicationSkillMarks;
 
-    @Column(name = "technical_skill_marks", nullable = false)
+    @Column(name = "technical_skill_marks")
     private Integer technicalSkillMarks;
 
-    @Column(name = "leadership_quality_marks", nullable = false)
+    @Column(name = "leadership_quality_marks")
     private Integer leadershipQualityMarks;
 
-    @Column(name = "relevant_experience_marks", nullable = false)
+    @Column(name = "relevant_experience_marks")
     private Integer relevantExperienceMarks;
+
+    public int getTotalMarks() {
+        return interviewRatings != null ? interviewRatings.getTotal()
+                : communicationSkillMarks + technicalSkillMarks + leadershipQualityMarks + relevantExperienceMarks;
+    }
 
     @Column(name = "interviewer_grade", length = 10)
     private String interviewerGrade;

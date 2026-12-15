@@ -760,7 +760,17 @@
                             </span>
                         </div>
 
-                        <div class="feedback-review-marks">
+                        <div class="feedback-review-marks" th:if="${feedback.interviewRatings != null}">
+                            <div class="feedback-review-mark" th:each="rating : ${feedback.interviewRatings.ratings}">
+                                <span class="mark-label" th:text="${rating.label}"></span>
+                                <span class="mark-value" th:text="${rating.display}"></span>
+                            </div>
+                            <div class="feedback-review-mark">
+                                <span class="mark-label">Total</span>
+                                <span class="mark-value" th:text="|${feedback.totalMarks} / 35|"></span>
+                            </div>
+                        </div>
+                        <div class="feedback-review-marks" th:unless="${feedback.interviewRatings != null}">
                             <div class="feedback-review-mark">
                                 <span class="mark-label">Communication</span>
                                 <span class="mark-value" th:text="${feedback.communicationSkillMarks != null ? feedback.communicationSkillMarks : 0}">0</span>
@@ -779,7 +789,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-3">
+                        <div class="mt-3" th:if="${feedback.interviewerGrade != null or feedback.recommendationStatus != null}">
                             <span class="label">Grade / Recommendation</span>
                             <div class="value"
                                 th:text="${(feedback.interviewerGrade != null ? feedback.interviewerGrade : '-') + ' / ' + (feedback.recommendationStatus != null ? #strings.replace(feedback.recommendationStatus, '_', ' ') : '-')}">

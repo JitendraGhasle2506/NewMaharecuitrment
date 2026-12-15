@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +30,9 @@ import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyCandi
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyCandidateRequestListMetricsView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyCandidateRequestSummaryView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancySubmittedCandidateView;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoEligibility;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoProgress;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoWorkflowStatus;
 
 @Service
 @Transactional(readOnly = true)
@@ -115,16 +119,20 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
         var active = interviewDetailRepository.findActiveCandidatesForInternalVacancyByRequestId(normalizedRequestId);
         Set<String> assigned = includeAssessmentSummary
                 ? PanelFeedback.assignedAuthorities(notification.getInternalVacancyOpening()) : Set.of();
-        Map<Long, Map<String, InternalVacancyPanelAssessmentEntity>> feedback =
-                includeAssessmentSummary && !active.isEmpty()
-                        ? PanelFeedback.byCandidate(assessmentRepository.findSubmittedForCandidates(
-                                active.stream().map(RecruitmentInterviewDetailEntity::getRecruitmentInterviewDetailId).toList()))
-                        : Map.of();
+        List<Long> ids = includeAssessmentSummary
+                ? active.stream().map(RecruitmentInterviewDetailEntity::getRecruitmentInterviewDetailId).toList()
+                : List.of();
+        Map<Long, Map<String, InternalVacancyPanelAssessmentEntity>> feedback = ids.isEmpty() ? Map.of()
+                : PanelFeedback.byCandidate(assessmentRepository.findSubmittedForCandidates(ids));
+        Map<Long, InternalVacancyLevelTwoProgress> roundTwo = ids.isEmpty() ? Map.of()
+                : assessmentRepository.findLevelTwoProgress(ids).stream()
+                        .collect(Collectors.toMap(InternalVacancyLevelTwoProgress::candidateId, progress -> progress));
         LocalDateTime now = LocalDateTime.now();
         List<InternalVacancySubmittedCandidateView> candidates = active.stream()
                 .map(candidate -> toCandidateView(candidate, assigned,
                         includeAssessmentSummary ? feedback.getOrDefault(candidate.getRecruitmentInterviewDetailId(), Map.of())
-                                : Map.of(), now))
+                                : Map.of(), includeAssessmentSummary ? roundTwo.get(candidate.getRecruitmentInterviewDetailId()) : null,
+                        now))
                 .toList();
 
         log.info(
@@ -142,6 +150,8 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
                 .feedbackSubmittedCandidates(candidates.stream().filter(InternalVacancySubmittedCandidateView::isInterviewConducted).count())
                 .interviewScheduledCandidates(candidates.stream().filter(c -> !c.isInterviewConducted()
                         && c.getCandidateStatus() == RecruitmentCandidateStatus.INTERVIEW_SCHEDULED_BY_AGENCY).count())
+                .levelTwoScheduledCount(candidates.stream().filter(c -> c.getLevelTwo() != null && c.getLevelTwo().isScheduled()).count())
+                .levelTwoConductedCount(candidates.stream().filter(c -> c.getLevelTwo() != null && c.getLevelTwo().submitted() > 0).count())
                 .candidates(candidates)
                 .build();
     }
@@ -149,13 +159,21 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
 
     private InternalVacancySubmittedCandidateView toCandidateView(
             RecruitmentInterviewDetailEntity candidate,
-            Set<String> assigned, Map<String, InternalVacancyPanelAssessmentEntity> feedback, LocalDateTime now) {
+            Set<String> assigned, Map<String, InternalVacancyPanelAssessmentEntity> feedback,
+            InternalVacancyLevelTwoProgress roundTwo, LocalDateTime now) {
         String designationName = candidate.getDesignationVacancy() != null
                 && candidate.getDesignationVacancy().getDesignationMst() != null
                         ? candidate.getDesignationVacancy().getDesignationMst().getDesignationName()
                         : "-";
 
         PanelFeedback summary = PanelFeedback.summarize(assigned, feedback);
+        boolean qualified = feedback.size() >= 2 && feedback.values().stream()
+                .allMatch(a -> InternalVacancyLevelTwoEligibility.isQualified(a.getTotalScore()));
+        // Older requests could have a ready record after only one review.
+        if (roundTwo != null && roundTwo.status() == InternalVacancyLevelTwoWorkflowStatus.READY_FOR_L2
+                && roundTwo.interviewDateTime() == null && roundTwo.submitted() == 0 && !qualified) {
+            roundTwo = null;
+        }
 
         return InternalVacancySubmittedCandidateView.builder()
                 .recruitmentNotificationId(candidate.getRecruitmentNotification() != null
@@ -192,6 +210,9 @@ public class InternalVacancyCandidateReviewServiceImpl implements InternalVacanc
                 .interviewChangeRequested(candidate.getDepartmentInterviewChangeRequested())
                 .interviewChangeRequestedAt(candidate.getDepartmentInterviewChangeRequestedAt())
                 .assessmentSubmitted(candidate.getAssessmentSubmitted())
+                .levelTwoQualified(qualified)
+                .levelTwo(roundTwo)
+                .levelTwoTimePassed(roundTwo != null && roundTwo.isScheduled() && roundTwo.interviewDateTime().isBefore(now))
                 .averagePanelScore(summary.average())
                 .submittedAssessmentCount((long) feedback.size())
                 .assignedAuthorityCount(assigned.size())

@@ -25,6 +25,8 @@ public class InternalVacancyCandidateListView {
     private Long rejectedCandidates;
     private Long interviewScheduledCandidates;
     private Long feedbackSubmittedCandidates;
+    private long levelTwoScheduledCount;
+    private long levelTwoConductedCount;
     private List<InternalVacancySubmittedCandidateView> candidates;
 
     public String getNotificationStatusLabel() {

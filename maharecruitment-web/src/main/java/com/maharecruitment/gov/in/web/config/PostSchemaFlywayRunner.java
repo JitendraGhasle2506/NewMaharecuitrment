@@ -334,6 +334,7 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V187__limit_attendance_approval_authority_to_two_levels(),
                 new db.postmigration.V188__pf_employer_formula_twelve_percent(),
                 new db.postmigration.V189__internal_interview_ratings(),
+                new db.postmigration.V190__internal_level_two_ratings(),
 
                 new R__hr_employee_cell_mapping_navigation());
     }

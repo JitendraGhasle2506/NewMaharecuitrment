@@ -1,6 +1,7 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
 import java.time.LocalDateTime;
+import com.maharecruitment.gov.in.recruitment.entity.InternalInterviewRatings;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -13,6 +14,7 @@ public class InternalVacancyLevelTwoPanelFeedbackView {
     private Long reviewerUserId;
     private String reviewerName;
     private String reviewerRoleLabel;
+    private InternalInterviewRatings interviewRatings;
     private Integer communicationSkillMarks;
     private Integer technicalSkillMarks;
     private Integer leadershipQualityMarks;

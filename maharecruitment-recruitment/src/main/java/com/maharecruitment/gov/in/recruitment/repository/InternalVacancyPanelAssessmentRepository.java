@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.maharecruitment.gov.in.recruitment.entity.InternalVacancyPanelAssessmentEntity;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoProgress;
 
 @Repository
 public interface InternalVacancyPanelAssessmentRepository extends JpaRepository<InternalVacancyPanelAssessmentEntity, Long> {
@@ -25,6 +26,21 @@ public interface InternalVacancyPanelAssessmentRepository extends JpaRepository<
             order by a.internalVacancyPanelAssessmentId desc
             """)
     List<InternalVacancyPanelAssessmentEntity> findSubmittedForCandidates(@Param("ids") List<Long> ids);
+
+    @Query("""
+            select new com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoProgress(
+                s.recruitmentInterviewDetail.recruitmentInterviewDetailId, s.workflowStatus,
+                s.interviewDateTime, s.interviewTimeSlot, count(distinct member.panelUserId),
+                count(distinct f.reviewerUserId), count(distinct member.panelUserId)
+                    - count(distinct case when member.panelUserId = f.reviewerUserId then member.panelUserId end))
+            from RecruitmentInternalLevelTwoScheduleEntity s
+            left join s.panelMembers member
+            left join RecruitmentInternalLevelTwoFeedbackEntity f on f.schedule = s
+            where s.recruitmentInterviewDetail.recruitmentInterviewDetailId in :ids
+            group by s.recruitmentInterviewDetail.recruitmentInterviewDetailId, s.workflowStatus,
+                     s.interviewDateTime, s.interviewTimeSlot
+            """)
+    List<InternalVacancyLevelTwoProgress> findLevelTwoProgress(@Param("ids") List<Long> ids);
 
     @Query("select count(a) from InternalVacancyPanelAssessmentEntity a " +
            "where a.interviewDetail.recruitmentInterviewDetailId = :interviewDetailId " +

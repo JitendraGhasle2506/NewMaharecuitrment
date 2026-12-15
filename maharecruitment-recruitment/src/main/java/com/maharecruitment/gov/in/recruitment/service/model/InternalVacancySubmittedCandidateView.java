@@ -48,6 +48,23 @@ public class InternalVacancySubmittedCandidateView {
     private int remainingFeedbackCount;
     private boolean interviewConducted;
     private boolean scheduledTimePassed;
+    private boolean levelTwoQualified;
+    private InternalVacancyLevelTwoProgress levelTwo;
+    private boolean levelTwoTimePassed;
+
+    public String getInterviewStage() {
+        if (levelTwo != null) return levelTwo.getLabel();
+        if (levelTwoQualified) return "L2 · Qualified";
+        if (interviewConducted) return "L1 · Conducted";
+        if (candidateStatus == null) return "Awaiting review";
+        return switch (candidateStatus) {
+            case SHORTLISTED_BY_DEPARTMENT -> "L1 · Ready to schedule";
+            case INTERVIEW_SCHEDULED_BY_AGENCY -> "L1 · Scheduled";
+            case INTERVIEW_REQUEST_SENT_BY_AGENCY -> "L1 · Interview requested";
+            case REJECTED_BY_DEPARTMENT -> "Rejected at shortlist";
+            case SUBMITTED_BY_AGENCY -> "Awaiting shortlist";
+        };
+    }
     private String finalDecisionStatus;
     private String finalDecisionRemarks;
     private LocalDateTime finalDecisionAt;

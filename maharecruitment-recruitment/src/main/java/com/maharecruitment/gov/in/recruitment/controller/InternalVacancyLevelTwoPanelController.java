@@ -139,10 +139,9 @@ public class InternalVacancyLevelTwoPanelController {
         if (detail.getMyFeedback() == null) {
             return form;
         }
-        form.setCommunicationSkillMarks(detail.getMyFeedback().getCommunicationSkillMarks());
-        form.setTechnicalSkillMarks(detail.getMyFeedback().getTechnicalSkillMarks());
-        form.setLeadershipQualityMarks(detail.getMyFeedback().getLeadershipQualityMarks());
-        form.setRelevantExperienceMarks(detail.getMyFeedback().getRelevantExperienceMarks());
+        if (detail.getMyFeedback().getInterviewRatings() != null) {
+            form.setInterviewRatings(detail.getMyFeedback().getInterviewRatings());
+        }
         form.setAssessmentRemarks(detail.getMyFeedback().getAssessmentRemarks());
         form.setFinalRemarks(detail.getMyFeedback().getFinalRemarks());
         return form;
@@ -151,10 +150,7 @@ public class InternalVacancyLevelTwoPanelController {
     private InternalVacancyLevelTwoFeedbackSubmissionInput toSubmissionInput(
             InternalVacancyLevelTwoFeedbackForm form) {
         return InternalVacancyLevelTwoFeedbackSubmissionInput.builder()
-                .communicationSkillMarks(form.getCommunicationSkillMarks())
-                .technicalSkillMarks(form.getTechnicalSkillMarks())
-                .leadershipQualityMarks(form.getLeadershipQualityMarks())
-                .relevantExperienceMarks(form.getRelevantExperienceMarks())
+                .interviewRatings(form.getInterviewRatings())
                 .assessmentRemarks(form.getAssessmentRemarks())
                 .finalRemarks(form.getFinalRemarks())
                 .build();

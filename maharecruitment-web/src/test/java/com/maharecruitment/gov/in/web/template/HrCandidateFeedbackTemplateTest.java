@@ -21,6 +21,8 @@ import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyAsses
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyCandidateListView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyConsolidatedAssessmentView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancySubmittedCandidateView;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoProgress;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoWorkflowStatus;
 
 class HrCandidateFeedbackTemplateTest {
     private final SpringTemplateEngine engine = new SpringTemplateEngine();
@@ -39,8 +41,32 @@ class HrCandidateFeedbackTemplateTest {
         context.setVariable("candidateListView", InternalVacancyCandidateListView.builder()
                 .candidates(List.of(candidate)).feedbackSubmittedCandidates(1L).build());
         String rendered = engine.process(page.substring(page.indexOf("<section"), page.indexOf("</section>") + 10), context);
-        assertThat(rendered).contains("Candidate A", "Conducted", "Remaining", "14.86 / 20", "View feedback",
+        assertThat(rendered).contains("Candidate A", "L1 · Conducted", "Remaining", "14.86 / 20", "View L1 feedback",
                 "View resume", "data-interview-id=\"72\"").doesNotContain("Completion unconfirmed");
+    }
+
+    @Test
+    void showsLevelTwoAndRetainsAccessToLevelOneFeedback() throws Exception {
+        String page = new ClassPathResource("templates/hr/internal-vacancy-candidate-list.html")
+                .getContentAsString(StandardCharsets.UTF_8);
+        String section = page.substring(page.indexOf("<section"), page.indexOf("</section>") + 10);
+        var candidate = InternalVacancySubmittedCandidateView.builder().candidateName("Candidate B")
+                .recruitmentInterviewDetailId(72L).submittedAssessmentCount(2L).levelTwoQualified(true)
+                .interviewConducted(true).averagePanelScore(new BigDecimal("16.00"));
+        var list = InternalVacancyCandidateListView.builder();
+        context.setVariable("candidateListView", list.candidates(List.of(candidate.build())).build());
+        assertThat(engine.process(section, context)).contains("L2 · Qualified", "View L1 feedback");
+        var date = LocalDateTime.of(2026, 12, 17, 10, 0);
+        candidate.levelTwo(new InternalVacancyLevelTwoProgress(72L, InternalVacancyLevelTwoWorkflowStatus.L2_SCHEDULED,
+                date, null, 3, 0, 3));
+        context.setVariable("candidateListView", list.candidates(List.of(candidate.build())).build());
+        assertThat(engine.process(section, context)).contains("L2 · Scheduled", "L2 feedback pending", "View L2 details")
+                .doesNotContain("View L2 feedback");
+        candidate.levelTwo(new InternalVacancyLevelTwoProgress(72L, InternalVacancyLevelTwoWorkflowStatus.L2_UNDER_HR_REVIEW,
+                date, null, 3, 1, 2));
+        context.setVariable("candidateListView", list.candidates(List.of(candidate.build())).build());
+        assertThat(engine.process(section, context)).contains("L2 · Conducted", "L2 feedback available",
+                "View L1 feedback", "View L2 feedback", "/hr/internal-vacancies/level-two/72");
     }
 
     @Test

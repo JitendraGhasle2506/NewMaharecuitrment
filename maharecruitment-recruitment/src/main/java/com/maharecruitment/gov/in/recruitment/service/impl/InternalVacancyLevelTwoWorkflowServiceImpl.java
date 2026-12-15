@@ -182,17 +182,7 @@ public class InternalVacancyLevelTwoWorkflowServiceImpl implements InternalVacan
         }
 
         if (finalDecision == DepartmentCandidateFinalDecision.SELECT) {
-            double totalPercentageSum = 0.0;
-            for (RecruitmentInternalLevelTwoFeedbackEntity feedback : feedbacks) {
-                int totalMarks = feedback.getCommunicationSkillMarks()
-                        + feedback.getTechnicalSkillMarks()
-                        + feedback.getLeadershipQualityMarks()
-                        + feedback.getRelevantExperienceMarks();
-                double maxMarks = 20.0;
-                double percentage = (totalMarks / maxMarks) * 100.0;
-                totalPercentageSum += percentage;
-            }
-            double averagePercentage = totalPercentageSum / feedbacks.size();
+            double averagePercentage = averagePanelPercentage(feedbacks);
             
             if (averagePercentage < 60.0) {
                 throw new RecruitmentNotificationException(
@@ -271,15 +261,7 @@ public class InternalVacancyLevelTwoWorkflowServiceImpl implements InternalVacan
 
         Double averagePercentage = null;
         if (panelFeedbacks != null && !panelFeedbacks.isEmpty()) {
-            double totalPercentageSum = 0.0;
-            for (RecruitmentInternalLevelTwoFeedbackEntity feedback : panelFeedbacks) {
-                int totalMarks = feedback.getCommunicationSkillMarks()
-                        + feedback.getTechnicalSkillMarks()
-                        + feedback.getLeadershipQualityMarks()
-                        + feedback.getRelevantExperienceMarks();
-                totalPercentageSum += (totalMarks / 20.0) * 100.0;
-            }
-            averagePercentage = totalPercentageSum / panelFeedbacks.size();
+            averagePercentage = averagePanelPercentage(panelFeedbacks);
         }
 
         return InternalVacancyLevelTwoWorkflowDetailView.builder()
@@ -462,6 +444,8 @@ public class InternalVacancyLevelTwoWorkflowServiceImpl implements InternalVacan
                 .reviewerUserId(feedback.getReviewerUserId())
                 .reviewerName(feedback.getReviewerName())
                 .reviewerRoleLabel(feedback.getReviewerRoleLabel())
+                .interviewRatings(feedback.getInterviewRatings())
+                .totalMarks(feedback.getTotalMarks())
                 .communicationSkillMarks(feedback.getCommunicationSkillMarks())
                 .technicalSkillMarks(feedback.getTechnicalSkillMarks())
                 .leadershipQualityMarks(feedback.getLeadershipQualityMarks())
@@ -611,6 +595,13 @@ public class InternalVacancyLevelTwoWorkflowServiceImpl implements InternalVacan
             return null;
         }
         return "%" + search.trim().toUpperCase() + "%";
+    }
+
+    static double averagePanelPercentage(List<RecruitmentInternalLevelTwoFeedbackEntity> feedbacks) {
+        // 140 is the common denominator of the legacy 20 and current 35 point scales.
+        long points = feedbacks.stream().mapToLong(feedback ->
+                feedback.getTotalMarks() * (feedback.getInterviewRatings() == null ? 7L : 4L)).sum();
+        return points * 100.0 / (140L * feedbacks.size());
     }
 
     private String normalizeText(String value) {
