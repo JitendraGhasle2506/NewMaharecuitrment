@@ -1519,6 +1519,7 @@ public class InternalVacancyOpeningServiceImpl implements InternalVacancyOpening
                 .projectId(entity.getProjectMst() == null ? null : entity.getProjectMst().getProjectId())
                 .projectName(entity.getVacancyTargetName())
                 .designationCount(entity.getRequirements().size())
+                .requirements(entity.getRequirements().stream().map(this::toRequirementForm).toList())
                 .totalVacancies(totalVacancies)
                 .status(entity.getStatus())
                 .createdDateTime(entity.getCreatedDateTime())

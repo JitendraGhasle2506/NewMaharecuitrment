@@ -163,6 +163,31 @@
             border-color: #e6eef9;
         }
 
+        .iv-requirement > div > div {
+            line-height: 1.5rem;
+            padding: 4px 12px;
+        }
+
+        .iv-requirement > div > div + div {
+            border-top: 1px solid #e0e8f4;
+        }
+
+        .iv-requirement[data-label="Level"] {
+            text-transform: capitalize;
+        }
+
+        @media (min-width: 768px) {
+            .iv-shell .table tbody td.iv-requirement {
+                padding: 4px 0;
+            }
+
+            .iv-shell .table .iv-centered {
+                width: 1%;
+                text-align: center;
+                font-variant-numeric: tabular-nums;
+            }
+        }
+
         .iv-shell .table tbody tr:hover {
             background: #fbfdff;
         }
@@ -170,18 +195,6 @@
         .iv-serial {
             color: var(--iv-muted);
             font-weight: 700;
-        }
-
-        .request-link {
-            color: #163e74;
-            font-weight: 700;
-            text-decoration: none;
-            white-space: nowrap;
-        }
-
-        .request-link:hover {
-            color: #0d2c57;
-            text-decoration: underline;
         }
 
         .iv-project {
@@ -220,24 +233,22 @@
 
         /* column sizing: narrow columns hug their content, Project takes the rest */
         .iv-shell .table td:nth-child(1),
-        .iv-shell .table td:nth-child(2),
-        .iv-shell .table td:nth-child(5),
-        .iv-shell .table td:nth-child(6),
+        .iv-shell .table td:nth-child(7),
+        .iv-shell .table td:nth-child(8),
         .iv-shell .table td.iv-action-cell,
         .iv-shell .table th:nth-child(1),
-        .iv-shell .table th:nth-child(2),
-        .iv-shell .table th:nth-child(5),
-        .iv-shell .table th:nth-child(6),
-        .iv-shell .table th:nth-child(7) {
+        .iv-shell .table th:nth-child(7),
+        .iv-shell .table th:nth-child(8),
+        .iv-shell .table th:nth-child(9) {
             width: 1%;
             white-space: nowrap;
         }
 
-        .iv-shell .table td:nth-child(3) {
-            width: 40%;
+        .iv-shell .table td:nth-child(2) {
+            width: 22%;
         }
 
-        .iv-shell .table td:nth-child(4) {
+        .iv-shell .table td:nth-child(6) {
             width: 18%;
         }
 
@@ -454,7 +465,7 @@
                         <div class="iv-field iv-search">
                             <label for="ivSearch">Search</label>
                             <input type="text" id="ivSearch" class="form-control" name="search"
-                                th:value="${searchTerm}" placeholder="Request ID or cell or project name">
+                                th:value="${searchTerm}" placeholder="Cell or project name">
                         </div>
                         <div class="iv-field">
                             <label for="ivPageSize">Page Size</label>
@@ -488,8 +499,10 @@
                                 <thead>
                                     <tr>
                                         <th>#</th>
-                                        <th>Request ID</th>
                                         <th>Cell or Project</th>
+                                        <th>Designation</th>
+                                        <th class="iv-centered">Level</th>
+                                        <th class="iv-centered">Vacancies</th>
                                         <th>Raised By</th>
                                         <th>Status</th>
                                         <th>Created At</th>
@@ -502,16 +515,6 @@
                                             <span class="iv-serial"
                                                 th:text="${openingPage.number * openingPage.size + stat.count}">1</span>
                                         </td>
-                                        <td data-label="Request ID">
-                                            <a th:if="${opening.status.name() == 'OPEN'}"
-                                                class="request-link"
-                                                th:href="@{/hr/internal-vacancies/request/{requestId}/candidates(requestId=${opening.requestId})}"
-                                                th:text="${opening.requestId}">
-                                                REQ-0000
-                                            </a>
-                                            <span th:if="${opening.status.name() != 'OPEN'}" class="fw-semibold"
-                                                th:text="${opening.requestId}">REQ-0000</span>
-                                        </td>
                                         <td data-label="Cell or Project">
                                             <div>
                                                 <div class="iv-project" th:text="${opening.projectName}">Cell or Project</div>
@@ -519,6 +522,24 @@
                                                     th:text="${opening.status.name() == 'CLOSED' ? 'Hidden from all external users' : (opening.status.name() == 'PENDING_HR_APPROVAL' ? 'Awaiting HR review' : 'Not released yet')}">
                                                     Not released yet
                                                 </div>
+                                            </div>
+                                        </td>
+                                        <td class="iv-requirement fw-semibold" data-label="Designation">
+                                            <div>
+                                                <div class="text-nowrap" th:each="item : ${opening.requirements}"
+                                                    th:text="${item.designationName ?: '—'}"></div>
+                                            </div>
+                                        </td>
+                                        <td class="iv-requirement iv-centered" data-label="Level">
+                                            <div>
+                                                <div class="text-nowrap" th:each="item : ${opening.requirements}"
+                                                    th:text="${item.levelName ?: '—'}"></div>
+                                            </div>
+                                        </td>
+                                        <td class="iv-requirement iv-centered fw-semibold" data-label="Vacancies">
+                                            <div>
+                                                <div class="text-nowrap" th:each="item : ${opening.requirements}"
+                                                    th:text="${item.numberOfVacancy ?: '—'}"></div>
                                             </div>
                                         </td>
                                         <td data-label="Raised By">

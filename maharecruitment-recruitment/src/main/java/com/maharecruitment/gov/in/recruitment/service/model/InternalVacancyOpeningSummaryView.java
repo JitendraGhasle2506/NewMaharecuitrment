@@ -1,7 +1,9 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
+import com.maharecruitment.gov.in.recruitment.dto.hr.InternalVacancyRequirementForm;
 import com.maharecruitment.gov.in.recruitment.entity.InternalVacancyOpeningStatus;
 
 import lombok.Builder;
@@ -16,6 +18,7 @@ public class InternalVacancyOpeningSummaryView {
     private Long projectId;
     private String projectName;
     private int designationCount;
+    private List<InternalVacancyRequirementForm> requirements;
     private long totalVacancies;
     private InternalVacancyOpeningStatus status;
     private LocalDateTime createdDateTime;
