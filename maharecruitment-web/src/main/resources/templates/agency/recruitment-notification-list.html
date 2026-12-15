@@ -430,6 +430,7 @@
                                         <th>Designation</th>
                                         <th class="an-centered">Level</th>
                                         <th class="an-centered">Vacancies</th>
+                                        <th class="an-centered">Applicants Submitted</th>
                                         <th>Notified On</th>
                                         <th>Status</th>
                                         <th>Action</th>
@@ -465,6 +466,9 @@
                                                 <div th:each="v : ${item.vacancies}"
                                                     th:text="${v.numberOfVacancy ?: '—'}"></div>
                                             </div>
+                                        </td>
+                                        <td class="an-centered fw-semibold" data-label="Applicants Submitted">
+                                            <span th:text="${item.submittedApplicantCount}">0</span>
                                         </td>
                                         <td data-label="Notified On">
                                             <span class="an-date"

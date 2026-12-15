@@ -19,7 +19,8 @@ class AgencyRecruitmentNotificationCandidateTemplateTest {
                 .containsSubsequence("data-label=\"Project\"", "item.recruitmentNotificationId", "item.projectName",
                         "data-label=\"Designation\"", "v.designationName",
                         "data-label=\"Level\"", "v.levelName",
-                        "data-label=\"Vacancies\"", "v.numberOfVacancy")
+                        "data-label=\"Vacancies\"", "v.numberOfVacancy",
+                        "data-label=\"Applicants Submitted\"", "item.submittedApplicantCount")
                 .doesNotContain("item.requestId");
     }
 

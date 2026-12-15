@@ -280,6 +280,7 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                         boolean allPostsFilled) {
                 return AgencyVisibleNotificationView.builder()
                                 .vacancies(vacancies)
+                                .submittedApplicantCount(projection.getSubmittedApplicantCount())
                                 .recruitmentNotificationId(projection.getRecruitmentNotificationId())
                                 .requestId(projection.getRequestId())
                                 .departmentRegistrationId(projection.getDepartmentRegistrationId())
