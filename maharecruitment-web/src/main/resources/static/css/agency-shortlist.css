@@ -1,0 +1,76 @@
+.agency-shortlist {
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.agency-shortlist .shortlist-projects > :is(thead, tbody) > tr > * {
+    padding: .65rem .4rem;
+}
+
+.agency-shortlist :is(.card-body, form, input, .pagination, nav) {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.agency-shortlist .pagination {
+    flex-wrap: wrap;
+}
+
+@container (max-width: 72rem) {
+    .agency-shortlist .table-responsive :is(table, tbody) {
+        display: block;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .agency-shortlist .table-responsive thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .agency-shortlist .table-responsive tbody tr {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+        border: 1px solid #d2deec;
+        margin-bottom: .75rem;
+    }
+
+    .agency-shortlist .table-responsive tbody tr > td {
+        min-width: 0;
+        white-space: normal !important;
+        text-align: left !important;
+        padding: .65rem;
+        border: 1px solid #edf1f6;
+    }
+
+    .agency-shortlist td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        color: #475e78;
+        font-size: .8rem;
+        font-weight: 600;
+        margin-bottom: .25rem;
+    }
+
+    .agency-shortlist tr[data-project]::before,
+    .agency-shortlist td:is([data-label="Project"], [data-label="Candidate"], [colspan]) {
+        grid-column: 1 / -1;
+        background: #eff5fc;
+    }
+
+    .agency-shortlist tr[data-project]::before {
+        content: attr(data-project);
+        padding: .65rem;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .agency-shortlist td[data-label="#"] {
+        display: none;
+    }
+}

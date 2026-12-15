@@ -41,7 +41,7 @@ public interface AgencyRecruitmentNotificationPageService {
             String actorEmail,
             List<Long> notificationIds,
             Long vacancyId,
-            Boolean scheduled,
+            String stage,
             List<Long> levelTwoIds,
             String search,
             Pageable pageable);

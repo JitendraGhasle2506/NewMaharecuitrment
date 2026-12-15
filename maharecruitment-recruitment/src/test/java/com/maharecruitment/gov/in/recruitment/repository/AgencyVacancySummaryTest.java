@@ -89,7 +89,7 @@ class AgencyVacancySummaryTest {
                     """);
             assertThat(interviews.findQualifiedForLevelTwo(7L)).isEmpty();
             assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, List.of(-1L)))
-                    .extracting("scheduledCount").containsExactly(1L);
+                    .extracting("scheduledCount").containsExactlyInAnyOrder(0L, 1L);
             jdbc.update("update internal_vacancy_panel_assessment set total_score=13 where assessor_user_id=11");
             assertThat(interviews.findQualifiedForLevelTwo(7L)).extracting("candidateId","vacancyId")
                     .containsExactly(tuple(9L,12L));
@@ -97,11 +97,17 @@ class AgencyVacancySummaryTest {
             var qualifiedIds = interviews.findQualifiedForLevelTwo(7L).stream()
                     .map(RecruitmentInterviewDetailRepository.LevelTwoShortlistEntry::getCandidateId).toList();
             assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, qualifiedIds))
-                    .extracting("projectName", "designationName", "shortlistedCandidatesCount", "scheduledCount")
-                    .containsExactly(tuple("Cloud", "Designer", 1L, 0L));
+                    .extracting("projectName", "designationName", "shortlistedCandidatesCount", "scheduledCount", "selectedCount")
+                    .containsExactlyInAnyOrder(tuple("Cloud", "Designer", 1L, 0L, 0L), tuple("Cloud", "Trainer", 0L, 0L, 1L));
             jdbc.update("insert into recruitment_interview_detail values (10,12,7,true,'INTERVIEW_SCHEDULED_BY_AGENCY',null,1,null,false)");
             assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, qualifiedIds))
-                    .extracting("scheduledCount").containsExactly(1L);
+                    .extracting("scheduledCount").containsExactlyInAnyOrder(0L, 1L);
+            jdbc.update("insert into agency_candidate_pre_onboarding values (2,4,null)");
+            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, qualifiedIds))
+                    .extracting("selectedCount").containsExactlyInAnyOrder(1L, 0L);
+            jdbc.update("update agency_candidate_pre_onboarding set onboarded_at=current_timestamp where pre_onboarding_id=2");
+            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L, qualifiedIds))
+                    .extracting("selectedCount").containsOnly(0L);
         } finally {
             factory.destroy();
         }

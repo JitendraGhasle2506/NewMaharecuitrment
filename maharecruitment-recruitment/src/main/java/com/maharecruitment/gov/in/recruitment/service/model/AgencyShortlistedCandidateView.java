@@ -33,4 +33,33 @@ public class AgencyShortlistedCandidateView {
     private String interviewLink;
     private String interviewRemarks;
     private Boolean assessmentSubmitted;
+    private String finalDecisionStatus;
+
+    public boolean isSelected() {
+        return "SELECTED".equals(finalDecisionStatus);
+    }
+
+    public boolean isRejected() {
+        return "REJECTED".equals(finalDecisionStatus)
+                || (finalDecisionStatus == null && candidateStatus == RecruitmentCandidateStatus.REJECTED_BY_DEPARTMENT);
+    }
+
+    public boolean isInterviewSchedulingAllowed() {
+        return finalDecisionStatus == null && !Boolean.TRUE.equals(assessmentSubmitted)
+                && (candidateStatus == RecruitmentCandidateStatus.SHORTLISTED_BY_DEPARTMENT
+                    || candidateStatus == RecruitmentCandidateStatus.INTERVIEW_SCHEDULED_BY_AGENCY);
+    }
+
+    public String getStageLabel() {
+        if (isSelected()) return "Selected";
+        if (isRejected()) return "Rejected";
+        if (Boolean.TRUE.equals(assessmentSubmitted)) return "L1 feedback submitted";
+        if (candidateStatus == null) return "Submitted";
+        return switch (candidateStatus) {
+            case SHORTLISTED_BY_DEPARTMENT -> "Shortlisted";
+            case INTERVIEW_REQUEST_SENT_BY_AGENCY -> "Interview requested";
+            case INTERVIEW_SCHEDULED_BY_AGENCY -> "L1 interview scheduled";
+            default -> "Submitted";
+        };
+    }
 }

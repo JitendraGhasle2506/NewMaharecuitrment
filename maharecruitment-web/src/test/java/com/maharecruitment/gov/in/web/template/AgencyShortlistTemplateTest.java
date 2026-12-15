@@ -43,24 +43,42 @@ class AgencyShortlistTemplateTest {
         when(vacancy.getScheduledCount()).thenReturn(1L);
         var qualified = mock(LevelTwoShortlistEntry.class);
         when(qualified.getVacancyId()).thenReturn(9L);
-        context.setVariable("shortlistedProjects", List.of(AgencyShortlistedCandidateProjectView.builder()
-                .levelTwoCandidates(Map.of(46L, qualified))
+        var scheduledL2 = mock(LevelTwoShortlistEntry.class);
+        when(scheduledL2.getVacancyId()).thenReturn(9L);
+        when(scheduledL2.getInterviewDateTime()).thenReturn(java.time.LocalDateTime.of(2026, 12, 16, 10, 0));
+        var project = AgencyShortlistedCandidateProjectView.builder()
+                .levelTwoCandidates(Map.of(46L, qualified, 48L, scheduledL2))
                 .vacancies(List.of(vacancy))
-                .recruitmentNotificationId(11L).projectName("Cloud").shortlistedCandidatesCount(2L).build()));
+                .recruitmentNotificationId(11L).projectName("Cloud").shortlistedCandidatesCount(2L).build();
+        assertThat(project.levelTwoIds(false)).containsExactly(46L);
+        assertThat(project.levelTwoIds(true)).containsExactly(48L);
+        assertThat(project.levelTwoCount(9L, true)).isOne();
+        assertThat(project.levelTwoCount(9L, false)).isOne();
+        context.setVariable("shortlistedProjects", List.of(project));
         String collapsed = engine.process(section, context);
         assertThat(collapsed).contains("Cloud", "Shortlisted", "Interview Scheduled", "shortlisted-candidates?open=11",
-                "Trainer", "Level 1", "vacancyId=9", "scheduled=true", "scheduled=false", "L2 Qualified", "levelTwo=true")
-                .doesNotContain("Request ID", "Latest Shortlisted On", "data-expanded-shortlist");
+                "Trainer", "Level 1", "vacancyId=9", "scheduled=true", "scheduled=false", "L2 Qualified", "levelTwo=true",
+                "L1 Sch", "L2 Sch", "stage=L2_SCHEDULED")
+                .doesNotContain("Request ID", "Latest Shortlisted On", "Back to Projects");
         var candidates = List.of(AgencyShortlistedCandidateView.builder().candidateName("Test Candidate")
+                .candidateStatus(com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus.SHORTLISTED_BY_DEPARTMENT)
                 .recruitmentNotificationId(22L).recruitmentInterviewDetailId(45L).build());
-        context.setVariable("expandedRecruitmentNotificationId", 11L);
         context.setVariable("vacancyId", 9L);
+        context.setVariable("selectedProject", project);
         context.setVariable("scheduled", false);
         context.setVariable("expandedShortlistedCandidates", candidates);
         context.setVariable("candidatePage", new PageImpl<>(candidates));
         context.setVariable("searchTerm", "");
         assertThat(engine.process(section, context)).contains("Test Candidate",
                 "data-schedule-url=\"/agency/shortlisted-candidates/22/candidates/45/schedule-interview\"");
+        var selected = List.of(AgencyShortlistedCandidateView.builder().candidateName("Selected Candidate")
+                .recruitmentInterviewDetailId(47L).finalDecisionStatus("SELECTED").build());
+        context.setVariable("expandedShortlistedCandidates", selected);
+        context.setVariable("candidatePage", new PageImpl<>(selected));
+        context.setVariable("scheduled", null);
+        context.setVariable("stage", "SELECTED");
+        assertThat(engine.process(section, context)).contains("Back to Projects", "Cloud", "Trainer", "Selected candidates", "/agency/onboarding/pre/47")
+                .doesNotContain("Column key", "Back to Notifications", "data-schedule-url");
         var l2 = List.of(AgencyShortlistedCandidateView.builder().candidateName("Qualified Candidate")
                 .recruitmentNotificationId(22L).recruitmentInterviewDetailId(46L).assessmentSubmitted(true).build());
         context.setVariable("expandedShortlistedCandidates", l2);

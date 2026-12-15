@@ -18,8 +18,18 @@ public class AgencyShortlistedCandidateProjectView {
     @Builder.Default
     private Map<Long, LevelTwoShortlistEntry> levelTwoCandidates = Map.of();
 
-    public long levelTwoCount(Long vacancyId) {
-        return levelTwoCandidates.values().stream().filter(entry -> entry.getVacancyId().equals(vacancyId)).count();
+    public long levelTwoCount(Long vacancyId, boolean scheduled) {
+        return levelTwoCandidates.values().stream()
+                .filter(entry -> entry.getVacancyId().equals(vacancyId))
+                .filter(entry -> (entry.getInterviewDateTime() != null) == scheduled)
+                .count();
+    }
+
+    public List<Long> levelTwoIds(boolean scheduled) {
+        return levelTwoCandidates.entrySet().stream()
+                .filter(entry -> (entry.getValue().getInterviewDateTime() != null) == scheduled)
+                .map(Map.Entry::getKey)
+                .toList();
     }
     private List<AgencyShortlistedCandidateProjectSummaryProjection> vacancies;
     private String requestId;

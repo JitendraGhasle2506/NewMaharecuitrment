@@ -24,6 +24,8 @@ public interface AgencyShortlistedCandidateProjectSummaryProjection {
     Long getRejectedCount();
     Long getInProcessCount();
     Long getScheduledCount();
+
+    Long getSelectedCount();
     LocalDateTime getNotifiedAt();
     String getNotificationStatus();
 

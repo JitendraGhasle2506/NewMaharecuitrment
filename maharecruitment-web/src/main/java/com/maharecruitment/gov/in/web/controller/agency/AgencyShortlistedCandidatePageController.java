@@ -38,6 +38,7 @@ public class AgencyShortlistedCandidatePageController {
             @RequestParam(name = "vacancyId", required = false) Long vacancyId,
             @RequestParam(name = "scheduled", required = false) Boolean scheduled,
             @RequestParam(name = "levelTwo", defaultValue = "false") boolean levelTwo,
+            @RequestParam(name = "stage", defaultValue = "ALL") String stage,
             @RequestParam(name = "search", required = false) String search,
             @PageableDefault(size = 10) Pageable pageable,
             Principal principal,
@@ -49,11 +50,24 @@ public class AgencyShortlistedCandidatePageController {
         var selected = openRecruitmentNotificationId == null ? null : shortlistedProjects.stream()
                 .filter(project -> project.getNotificationIds().contains(openRecruitmentNotificationId))
                 .findFirst().orElse(null);
-        List<Long> levelTwoIds = (levelTwo || scheduled != null) && selected != null
-                ? List.copyOf(selected.getLevelTwoCandidates().keySet()) : null;
+        if (levelTwo) {
+            stage = "L2";
+        } else if (scheduled != null) {
+            stage = scheduled ? "SCHEDULED" : "SHORTLISTED";
+        } else if (!List.of("SELECTED", "REJECTED", "IN_PROCESS", "L2_SCHEDULED").contains(stage)) {
+            stage = "ALL";
+        }
+        model.addAttribute("stage", stage);
+        boolean l2Scheduled = "L2_SCHEDULED".equals(stage);
+        boolean filterL2 = levelTwo || l2Scheduled;
+        List<Long> levelTwoIds = List.of();
+        if (selected != null) {
+            levelTwoIds = filterL2 ? selected.levelTwoIds(l2Scheduled)
+                    : List.copyOf(selected.getLevelTwoCandidates().keySet());
+        }
         Page<AgencyShortlistedCandidateView> candidatePage = selected == null ? Page.empty()
                 : pageService.getShortlistedCandidates(actorEmail, selected.getNotificationIds(), vacancyId,
-                        levelTwo ? null : scheduled, levelTwoIds, search, pageable);
+                        filterL2 ? "L2" : stage, levelTwoIds, search, pageable);
         model.addAttribute("levelTwo", levelTwo);
         model.addAttribute("vacancyId", vacancyId);
         model.addAttribute("scheduled", scheduled);
@@ -61,7 +75,7 @@ public class AgencyShortlistedCandidatePageController {
         model.addAttribute("shortlistedProjects", shortlistedProjects);
         model.addAttribute("expandedShortlistedCandidates", candidatePage.getContent());
         model.addAttribute("candidatePage", candidatePage);
-        model.addAttribute("expandedRecruitmentNotificationId", selected == null ? null : selected.getRecruitmentNotificationId());
+        model.addAttribute("selectedProject", selected);
         model.addAttribute("searchTerm", search != null ? search : "");
         return "agency/shortlisted-candidate-project-list";
     }

@@ -152,14 +152,12 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
             Long agencyId,
             List<Long> notificationIds,
             Long vacancyId,
-            Boolean scheduled,
+            String stage,
             List<Long> levelTwoIds,
             String search,
             Pageable pageable) {
         requirePositiveId(agencyId, "Agency id is required.");
-        // A scheduled filter selects an L1 stage. With no stage, null IDs mean all candidates.
-        boolean levelTwoOnly = scheduled == null && levelTwoIds != null;
-        if (notificationIds == null || notificationIds.isEmpty() || (levelTwoOnly && levelTwoIds.isEmpty())) {
+        if (notificationIds == null || notificationIds.isEmpty()) {
             return Page.empty();
         }
 
@@ -173,8 +171,7 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
                         agencyId,
                         notificationIds,
                         vacancyId,
-                        scheduled,
-                        levelTwoOnly,
+                stage,
                         levelTwoIds == null || levelTwoIds.isEmpty() ? List.of(-1L) : levelTwoIds,
                         searchPattern,
                         resolvedPageable)
@@ -720,6 +717,7 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
                 .relevantExperience(candidate.getRelevantExperience())
                 .joiningTime(candidate.getJoiningTime())
                 .resumeFilePath(candidate.getResumeFilePath())
+                .finalDecisionStatus(candidate.getFinalDecisionStatus())
                 .candidateStatus(candidate.getCandidateStatus())
                 .departmentShortlistedAt(candidate.getDepartmentShortlistedAt())
                 .departmentShortlistRemarks(candidate.getDepartmentShortlistRemarks())

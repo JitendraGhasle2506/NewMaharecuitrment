@@ -18,5 +18,5 @@ document.getElementById('scheduleInterviewModal').addEventListener('show.bs.moda
         reschedule ? 'Update Interview' : 'Save Interview';
 });
 
-const shortlistFocus = document.getElementById('pageMessage') || document.querySelector('[data-expanded-shortlist]');
+const shortlistFocus = document.getElementById('pageMessage');
 shortlistFocus?.scrollIntoView({block: 'nearest'});

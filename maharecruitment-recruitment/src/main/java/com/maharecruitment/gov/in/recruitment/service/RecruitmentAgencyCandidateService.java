@@ -25,7 +25,7 @@ public interface RecruitmentAgencyCandidateService {
             Long agencyId,
             List<Long> notificationIds,
             Long vacancyId,
-            Boolean scheduled,
+            String stage,
             List<Long> levelTwoIds,
             String search,
             Pageable pageable);
