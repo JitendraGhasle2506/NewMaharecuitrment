@@ -1,6 +1,5 @@
 package com.maharecruitment.gov.in.recruitment.controller;
 
-import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +31,6 @@ import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewA
 import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewAssessmentSubmissionInput;
 import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewAssessmentView;
 import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewWorkflowDetailView;
-import com.maharecruitment.gov.in.recruitment.service.InternalVacancyAssessmentService;
-import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyAssessmentCommand;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyCandidateFilterType;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyCandidateListView;
 
@@ -50,17 +47,14 @@ public class InternalVacancyInterviewAuthorityController {
     private final UserRepository userRepository;
     private final InternalVacancyInterviewAuthorityShortlistingService shortlistingService;
     private final InternalVacancyInterviewAuthorityWorkflowService workflowService;
-    private final InternalVacancyAssessmentService assessmentService;
 
     public InternalVacancyInterviewAuthorityController(
             UserRepository userRepository,
             InternalVacancyInterviewAuthorityShortlistingService shortlistingService,
-            InternalVacancyInterviewAuthorityWorkflowService workflowService,
-            InternalVacancyAssessmentService assessmentService) {
+            InternalVacancyInterviewAuthorityWorkflowService workflowService) {
         this.userRepository = userRepository;
         this.shortlistingService = shortlistingService;
         this.workflowService = workflowService;
-        this.assessmentService = assessmentService;
     }
 
     @GetMapping
@@ -173,22 +167,12 @@ public class InternalVacancyInterviewAuthorityController {
         }
 
         try {
-            // 1. Submit legacy assessment feedback (for backward compatibility/main record)
             workflowService.submitInterviewAssessment(
                     actorEmail,
                     requestId,
                     recruitmentInterviewDetailId,
                     toSubmissionInput(assessmentForm));
             
-            // 2. Submit individual panel assessment
-            InternalVacancyAssessmentCommand individualCommand = new InternalVacancyAssessmentCommand();
-            individualCommand.setRecruitmentInterviewDetailId(recruitmentInterviewDetailId);
-            individualCommand.setTechnicalScore(BigDecimal.valueOf(assessmentForm.getTechnicalSkillMarks()));
-            individualCommand.setCommunicationScore(BigDecimal.valueOf(assessmentForm.getCommunicationSkillMarks()));
-            individualCommand.setLeadershipScore(BigDecimal.valueOf(assessmentForm.getLeadershipQualityMarks()));
-            individualCommand.setRelevantExperienceScore(BigDecimal.valueOf(assessmentForm.getRelevantExperienceMarks()));
-            individualCommand.setRemarks(assessmentForm.getAssessmentRemarks());
-            assessmentService.submitAssessment(individualCommand, actorEmail);
 
             redirectAttributes.addFlashAttribute("successMessage", "Interview feedback submitted successfully.");
         } catch (RecruitmentNotificationException ex) {
@@ -221,10 +205,6 @@ public class InternalVacancyInterviewAuthorityController {
         form.setEmail(workflowDetail.getCandidateEmail());
         form.setQualification(workflowDetail.getCandidateEducation());
         form.setTotalExperience(workflowDetail.getTotalExperience());
-        form.setCommunicationSkillMarks(0);
-        form.setTechnicalSkillMarks(0);
-        form.setLeadershipQualityMarks(0);
-        form.setRelevantExperienceMarks(0);
 
         List<InternalInterviewAssessmentPanelMemberForm> panelMembers = new ArrayList<>();
         for (int index = 0; index < MAX_PANEL_MEMBER_COUNT; index++) {
@@ -240,17 +220,8 @@ public class InternalVacancyInterviewAuthorityController {
             }
             // Keep candidate details (interviewDateTime, mobile, email, qualification, totalExperience)
             // from workflowDetail (already set above) — the panel-specific view does not carry these fields.
-            if (assessment.getCommunicationSkillMarks() != null) {
-                form.setCommunicationSkillMarks(assessment.getCommunicationSkillMarks());
-            }
-            if (assessment.getTechnicalSkillMarks() != null) {
-                form.setTechnicalSkillMarks(assessment.getTechnicalSkillMarks());
-            }
-            if (assessment.getLeadershipQualityMarks() != null) {
-                form.setLeadershipQualityMarks(assessment.getLeadershipQualityMarks());
-            }
-            if (assessment.getRelevantExperienceMarks() != null) {
-                form.setRelevantExperienceMarks(assessment.getRelevantExperienceMarks());
+            if (assessment.getInterviewRatings() != null) {
+                form.setInterviewRatings(assessment.getInterviewRatings());
             }
             if (assessment.getAssessmentRemarks() != null) {
                 form.setAssessmentRemarks(assessment.getAssessmentRemarks());
@@ -300,10 +271,7 @@ public class InternalVacancyInterviewAuthorityController {
                 .alternateEmail(form.getAlternateEmail())
                 .qualification(form.getQualification())
                 .totalExperience(form.getTotalExperience())
-                .communicationSkillMarks(form.getCommunicationSkillMarks())
-                .technicalSkillMarks(form.getTechnicalSkillMarks())
-                .leadershipQualityMarks(form.getLeadershipQualityMarks())
-                .relevantExperienceMarks(form.getRelevantExperienceMarks())
+                .interviewRatings(form.getInterviewRatings())
                 .assessmentRemarks(form.getAssessmentRemarks())
                 .finalRemarks(form.getFinalRemarks())
                 .panelMembers(panelMembers)

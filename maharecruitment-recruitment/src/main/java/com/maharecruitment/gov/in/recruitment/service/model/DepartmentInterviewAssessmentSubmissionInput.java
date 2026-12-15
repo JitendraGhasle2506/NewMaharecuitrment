@@ -1,5 +1,7 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
+import com.maharecruitment.gov.in.recruitment.entity.InternalInterviewRatings;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -11,6 +13,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class DepartmentInterviewAssessmentSubmissionInput {
+    private InternalInterviewRatings interviewRatings;
 
     private String interviewAuthority;
     private LocalDateTime interviewDateTime;

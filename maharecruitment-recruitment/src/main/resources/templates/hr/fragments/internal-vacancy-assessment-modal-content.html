@@ -40,11 +40,8 @@
                 <thead class="table-light text-uppercase small">
                     <tr>
                         <th>Assessor</th>
-                        <th class="text-center">Technical</th>
-                        <th class="text-center">Comm.</th>
-                        <th class="text-center">Leader.</th>
-                        <th class="text-center">Exp.</th>
-                        <th class="text-center">Total</th>
+                        <th>Criteria and ratings</th>
+                        <th class="text-center">Score / 20</th>
                         <th class="text-center">Grade</th>
                         <th class="text-center">Recommend.</th>
                         <th>Remarks</th>
@@ -56,10 +53,15 @@
                             <div class="fw-bold text-dark" th:text="${assessment.assessorName}">Name</div>
                             <small class="text-muted" th:text="${assessment.assessorType}">USER</small>
                         </td>
-                        <td class="text-center" th:text="${assessment.technicalScore}">0</td>
-                        <td class="text-center" th:text="${assessment.communicationScore}">0</td>
-                        <td class="text-center" th:text="${assessment.leadershipScore}">0</td>
-                        <td class="text-center" th:text="${assessment.relevantExperienceScore}">0</td>
+                        <td>
+                            <div th:if="${assessment.interviewRatings != null}">
+                                <span class="me-3 d-inline-block" th:each="rating : ${assessment.interviewRatings.ratings}"
+                                      th:text="${rating.label + ' ' + rating.display}"></span>
+                                <strong class="text-nowrap" th:text="${assessment.interviewRatings.total + ' / 35'}"></strong>
+                            </div>
+                            <div th:unless="${assessment.interviewRatings != null}"
+                                 th:text="|Communication ${assessment.communicationScore}, Technical ${assessment.technicalScore}, Leadership ${assessment.leadershipScore}, Experience ${assessment.relevantExperienceScore}|"></div>
+                        </td>
                         <td class="text-center fw-bold" th:text="${assessment.totalScore}">0</td>
                         <td class="text-center" th:text="${assessment.interviewerGrade}">-</td>
                         <td class="text-center">

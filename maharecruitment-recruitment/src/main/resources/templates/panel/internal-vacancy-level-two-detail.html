@@ -229,7 +229,13 @@
                     </span>
                 </div>
 
-                <div class="mark-grid">
+                <div class="mark-grid" th:if="${detail.initialAssessment.interviewRatings != null}">
+                    <div class="mini-card" th:each="rating : ${detail.initialAssessment.interviewRatings.ratings}">
+                        <span class="label" th:text="${rating.label}"></span>
+                        <div class="value" th:text="${rating.display}"></div>
+                    </div>
+                </div>
+                <div class="mark-grid" th:unless="${detail.initialAssessment.interviewRatings != null}">
                     <div class="mini-card">
                         <span class="label">Communication</span>
                         <div class="value" th:text="${detail.initialAssessment.communicationSkillMarks != null ? detail.initialAssessment.communicationSkillMarks : 0}">0</div>

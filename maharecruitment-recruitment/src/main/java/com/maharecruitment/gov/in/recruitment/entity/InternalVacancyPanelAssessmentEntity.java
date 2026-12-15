@@ -38,6 +38,9 @@ import lombok.Setter;
 @AllArgsConstructor
 public class InternalVacancyPanelAssessmentEntity extends RecruitmentAuditable {
 
+    @jakarta.persistence.Embedded
+    private InternalInterviewRatings interviewRatings;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "internal_vacancy_panel_assessment_id")
@@ -92,7 +95,11 @@ public class InternalVacancyPanelAssessmentEntity extends RecruitmentAuditable {
             status = "SUBMITTED";
         }
         
-        // Auto-calculate total if scores are provided
+        if (interviewRatings != null) {
+            totalScore = interviewRatings.normalizedScore();
+            return;
+        }
+        // Legacy assessments use four scores.
         BigDecimal sum = BigDecimal.ZERO;
         int count = 0;
         if (technicalScore != null) { sum = sum.add(technicalScore); count++; }

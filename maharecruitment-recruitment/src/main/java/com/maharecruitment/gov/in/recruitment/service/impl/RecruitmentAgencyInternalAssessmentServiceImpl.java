@@ -456,6 +456,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
                 .qualification(assessment.getQualification())
                 .totalExperience(assessment.getTotalExperience())
                 .communicationSkillMarks(assessment.getCommunicationSkillMarks())
+                .interviewRatings(assessment.getInterviewRatings())
                 .technicalSkillMarks(assessment.getTechnicalSkillMarks())
                 .leadershipQualityMarks(assessment.getLeadershipQualityMarks())
                 .relevantExperienceMarks(assessment.getRelevantExperienceMarks())
@@ -497,6 +498,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
     private static InternalVacancyAssessmentView redactPanelIdentity(InternalVacancyAssessmentView assessment) {
         return InternalVacancyAssessmentView.builder()
                 .assessmentId(assessment.getAssessmentId())
+                .interviewRatings(assessment.getInterviewRatings())
                 .technicalScore(assessment.getTechnicalScore())
                 .communicationScore(assessment.getCommunicationScore())
                 .leadershipScore(assessment.getLeadershipScore())

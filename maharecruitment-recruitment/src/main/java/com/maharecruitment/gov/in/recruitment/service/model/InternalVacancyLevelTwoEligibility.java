@@ -15,6 +15,10 @@ public final class InternalVacancyLevelTwoEligibility {
     }
 
     public static boolean isQualified(RecruitmentAssessmentFeedbackEntity assessment) {
+        if (assessment != null && assessment.getInterviewRatings() != null) {
+            return assessment.getInterviewRatings().isComplete()
+                    && isQualified(assessment.getInterviewRatings().normalizedScore());
+        }
         return assessment != null
                 && isQualified(
                         assessment.getCommunicationSkillMarks(),

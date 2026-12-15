@@ -28,7 +28,6 @@ import com.maharecruitment.gov.in.recruitment.entity.RecruitmentNotificationEnti
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentAssessmentFeedbackRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInterviewDetailRepository;
-import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInternalLevelTwoScheduleRepository;
 import com.maharecruitment.gov.in.recruitment.service.InternalVacancyAssessmentService;
 import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewWorkflowDetailView;
 
@@ -86,8 +85,6 @@ class InternalVacancyInterviewAuthorityWorkflowServiceImplTest {
                 mock(RecruitmentInterviewDetailRepository.class);
         RecruitmentAssessmentFeedbackRepository feedbackRepository =
                 mock(RecruitmentAssessmentFeedbackRepository.class);
-        RecruitmentInternalLevelTwoScheduleRepository scheduleRepository =
-                mock(RecruitmentInternalLevelTwoScheduleRepository.class);
         InternalVacancyAssessmentService assessmentService = mock(InternalVacancyAssessmentService.class);
 
         when(userRepository.findByEmailIgnoreCase(ACTOR_EMAIL)).thenReturn(Optional.of(alice));
@@ -104,7 +101,6 @@ class InternalVacancyInterviewAuthorityWorkflowServiceImplTest {
                         employeeRepository,
                         interviewDetailRepository,
                         feedbackRepository,
-                        scheduleRepository,
                         assessmentService);
 
         DepartmentInterviewWorkflowDetailView result =

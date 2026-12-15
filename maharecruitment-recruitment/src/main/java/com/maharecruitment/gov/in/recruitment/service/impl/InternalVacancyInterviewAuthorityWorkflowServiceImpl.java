@@ -23,12 +23,11 @@ import com.maharecruitment.gov.in.recruitment.entity.RecruitmentAssessmentPanelM
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentDesignationVacancyEntity;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInterviewDetailEntity;
-import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInternalLevelTwoScheduleEntity;
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyAssessmentCommand;
 import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationException;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentAssessmentFeedbackRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInterviewDetailRepository;
-import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInternalLevelTwoScheduleRepository;
 import com.maharecruitment.gov.in.recruitment.service.InternalVacancyAssessmentService;
 import com.maharecruitment.gov.in.recruitment.service.InternalVacancyInterviewAuthorityWorkflowService;
 import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewAssessmentPanelMemberInput;
@@ -37,8 +36,6 @@ import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewA
 import com.maharecruitment.gov.in.recruitment.service.model.DepartmentInterviewWorkflowDetailView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyAssignedInterviewAuthorityView;
 import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyAssessmentView;
-import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoEligibility;
-import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyLevelTwoWorkflowStatus;
 
 @Service
 @Transactional(readOnly = true)
@@ -51,7 +48,6 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
     private final EmployeeRepository employeeRepository;
     private final RecruitmentInterviewDetailRepository interviewDetailRepository;
     private final RecruitmentAssessmentFeedbackRepository assessmentFeedbackRepository;
-    private final RecruitmentInternalLevelTwoScheduleRepository levelTwoScheduleRepository;
     private final InternalVacancyAssessmentService assessmentService;
 
     public InternalVacancyInterviewAuthorityWorkflowServiceImpl(
@@ -59,13 +55,11 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
             EmployeeRepository employeeRepository,
             RecruitmentInterviewDetailRepository interviewDetailRepository,
             RecruitmentAssessmentFeedbackRepository assessmentFeedbackRepository,
-            RecruitmentInternalLevelTwoScheduleRepository levelTwoScheduleRepository,
             InternalVacancyAssessmentService assessmentService) {
         this.userRepository = userRepository;
         this.employeeRepository = employeeRepository;
         this.interviewDetailRepository = interviewDetailRepository;
         this.assessmentFeedbackRepository = assessmentFeedbackRepository;
-        this.levelTwoScheduleRepository = levelTwoScheduleRepository;
         this.assessmentService = assessmentService;
     }
 
@@ -340,6 +334,7 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
         assessment.setAltEmail(normalizeEmail(submissionInput.getAlternateEmail()));
         assessment.setQualification(normalizeText(submissionInput.getQualification()));
         assessment.setTotalExperience(submissionInput.getTotalExperience());
+        assessment.setInterviewRatings(submissionInput.getInterviewRatings());
         assessment.setCommunicationSkillMarks(submissionInput.getCommunicationSkillMarks());
         assessment.setTechnicalSkillMarks(submissionInput.getTechnicalSkillMarks());
         assessment.setLeadershipQualityMarks(submissionInput.getLeadershipQualityMarks());
@@ -359,13 +354,12 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
         candidate.setAssessmentSubmittedByUserId(actor.userId());
         interviewDetailRepository.save(candidate);
 
-        synchronizeLevelTwoReadyState(
-                candidate,
-                InternalVacancyLevelTwoEligibility.isQualified(
-                        submissionInput.getCommunicationSkillMarks(),
-                        submissionInput.getTechnicalSkillMarks(),
-                        submissionInput.getLeadershipQualityMarks(),
-                        submissionInput.getRelevantExperienceMarks()));
+        // The panel service checks all submitted assessments before moving the candidate to L2.
+        var command = new InternalVacancyAssessmentCommand();
+        command.setRecruitmentInterviewDetailId(recruitmentInterviewDetailId);
+        command.setInterviewRatings(submissionInput.getInterviewRatings());
+        command.setRemarks(submissionInput.getAssessmentRemarks());
+        assessmentService.submitAssessment(command, actorEmail);
     }
 
     private ActorContext resolveActorContext(String actorEmail) {
@@ -404,6 +398,7 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
         return DepartmentInterviewAssessmentView.builder()
                 .recruitmentAssessmentFeedbackId(panelView.getAssessmentId())
                 .interviewAuthority(panelView.getAssessorName())
+                .interviewRatings(panelView.getInterviewRatings())
                 .communicationSkillMarks(panelView.getCommunicationScore() != null
                         ? panelView.getCommunicationScore().intValue() : null)
                 .technicalSkillMarks(panelView.getTechnicalScore() != null
@@ -448,6 +443,7 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
                 .alternateEmail(assessment.getAltEmail())
                 .qualification(assessment.getQualification())
                 .totalExperience(assessment.getTotalExperience())
+                .interviewRatings(assessment.getInterviewRatings())
                 .communicationSkillMarks(assessment.getCommunicationSkillMarks())
                 .technicalSkillMarks(assessment.getTechnicalSkillMarks())
                 .leadershipQualityMarks(assessment.getLeadershipQualityMarks())
@@ -496,19 +492,8 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
         if (input == null) {
             throw new RecruitmentNotificationException("Assessment details are required.");
         }
-        validateMarks("Communication skill marks", input.getCommunicationSkillMarks());
-        validateMarks("Technical skill marks", input.getTechnicalSkillMarks());
-        validateMarks("Leadership quality marks", input.getLeadershipQualityMarks());
-        validateMarks("Relevant experience marks", input.getRelevantExperienceMarks());
-
-    }
-
-    private void validateMarks(String fieldLabel, Integer marks) {
-        if (marks == null) {
-            throw new RecruitmentNotificationException(fieldLabel + " is required.");
-        }
-        if (marks < 0 || marks > 5) {
-            throw new RecruitmentNotificationException(fieldLabel + " must be between 0 and 5.");
+        if (input.getInterviewRatings() == null || !input.getInterviewRatings().isComplete()) {
+            throw new RecruitmentNotificationException("Rate all seven criteria using 1 to 5 or NE.");
         }
     }
 
@@ -564,43 +549,4 @@ public class InternalVacancyInterviewAuthorityWorkflowServiceImpl
         return StringUtils.hasText(value) ? value.trim().toLowerCase() : null;
     }
 
-    private void synchronizeLevelTwoReadyState(
-            RecruitmentInterviewDetailEntity candidate,
-            boolean qualifiedForLevelTwo) {
-        if (candidate == null || candidate.getRecruitmentInterviewDetailId() == null) {
-            return;
-        }
-
-        RecruitmentInternalLevelTwoScheduleEntity schedule = levelTwoScheduleRepository
-                .findByRecruitmentInterviewDetailRecruitmentInterviewDetailId(
-                        candidate.getRecruitmentInterviewDetailId())
-                .orElse(null);
-
-        if (qualifiedForLevelTwo) {
-            if (schedule == null) {
-                schedule = new RecruitmentInternalLevelTwoScheduleEntity();
-                schedule.setRecruitmentInterviewDetail(candidate);
-                InternalVacancyLevelTwoPanelMapper.replaceWithOpeningAuthorities(
-                        schedule,
-                        candidate.getRecruitmentNotification() != null
-                                ? candidate.getRecruitmentNotification().getInternalVacancyOpening()
-                                : null);
-            }
-            if (schedule.getWorkflowStatus() == null
-                    || schedule.getWorkflowStatus() == InternalVacancyLevelTwoWorkflowStatus.READY_FOR_L2) {
-                schedule.setWorkflowStatus(InternalVacancyLevelTwoWorkflowStatus.READY_FOR_L2);
-                levelTwoScheduleRepository.save(schedule);
-            }
-            return;
-        }
-
-        if (schedule != null
-                && schedule.getScheduledAt() == null
-                && schedule.getInterviewDateTime() == null
-                && schedule.getPanelAssignedAt() == null
-                && !Boolean.TRUE.equals(schedule.getHrTimeChangeRequested())
-                && schedule.getWorkflowStatus() == InternalVacancyLevelTwoWorkflowStatus.READY_FOR_L2) {
-            levelTwoScheduleRepository.delete(schedule);
-        }
-    }
 }

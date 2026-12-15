@@ -46,6 +46,9 @@ import lombok.Setter;
 @AllArgsConstructor
 public class RecruitmentAssessmentFeedbackEntity extends RecruitmentAuditable {
 
+    @jakarta.persistence.Embedded
+    private InternalInterviewRatings interviewRatings;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "recruitment_assessment_feedback_id")

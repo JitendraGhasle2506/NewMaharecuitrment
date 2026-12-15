@@ -77,6 +77,7 @@ public class InternalVacancyAssessmentServiceImpl implements InternalVacancyAsse
                     return newAssessment;
                 });
 
+        assessment.setInterviewRatings(command.getInterviewRatings());
         assessment.setTechnicalScore(command.getTechnicalScore());
         assessment.setCommunicationScore(command.getCommunicationScore());
         assessment.setLeadershipScore(command.getLeadershipScore());
@@ -170,6 +171,7 @@ public class InternalVacancyAssessmentServiceImpl implements InternalVacancyAsse
                 .assessmentId(entity.getInternalVacancyPanelAssessmentId())
                 .assessorName(name)
                 .assessorType(type)
+                .interviewRatings(entity.getInterviewRatings())
                 .technicalScore(entity.getTechnicalScore())
                 .communicationScore(entity.getCommunicationScore())
                 .leadershipScore(entity.getLeadershipScore())

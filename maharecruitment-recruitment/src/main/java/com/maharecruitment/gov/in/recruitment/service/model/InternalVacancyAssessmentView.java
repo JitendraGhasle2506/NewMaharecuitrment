@@ -1,5 +1,7 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
+import com.maharecruitment.gov.in.recruitment.entity.InternalInterviewRatings;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import lombok.Builder;
@@ -8,6 +10,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class InternalVacancyAssessmentView {
+    private InternalInterviewRatings interviewRatings;
     private Long assessmentId;
     private String assessorName;
     private String assessorType; // USER or EMPLOYEE

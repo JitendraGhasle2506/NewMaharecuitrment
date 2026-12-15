@@ -265,6 +265,7 @@ public class InternalVacancyLevelTwoPanelReviewServiceImpl implements InternalVa
                 .qualification(assessment.getQualification())
                 .totalExperience(assessment.getTotalExperience())
                 .communicationSkillMarks(assessment.getCommunicationSkillMarks())
+                .interviewRatings(assessment.getInterviewRatings())
                 .technicalSkillMarks(assessment.getTechnicalSkillMarks())
                 .leadershipQualityMarks(assessment.getLeadershipQualityMarks())
                 .relevantExperienceMarks(assessment.getRelevantExperienceMarks())

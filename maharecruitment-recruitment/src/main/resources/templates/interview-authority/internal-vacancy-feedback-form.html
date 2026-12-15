@@ -245,6 +245,159 @@
             color: #b42335;
         }
 
+        /* ---- Layout / alignment refinements ---- */
+        .card > .header.d-flex { flex-wrap: wrap; gap: 10px; }
+        .workflow-tile { min-width: 0; }
+        .workflow-tile .value,
+        .workflow-tile small { overflow-wrap: anywhere; }
+
+        .page-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+            gap: 14px;
+            align-items: stretch;
+            margin-bottom: 14px;
+        }
+
+        .page-split > .section-card { margin-bottom: 0; height: 100%; }
+
+        .feedback-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .feedback-split > div { min-width: 0; }
+        .feedback-split .assessment-section-label:first-child { margin-top: 0; }
+
+        .kv-table th {
+            width: 18%;
+            background: #f7faff;
+            color: #35507c;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .kv-table td { width: 32%; vertical-align: middle; overflow-wrap: anywhere; }
+
+        .assessment-marking-table th:nth-child(1),
+        .assessment-marking-table td:nth-child(1),
+        .assessment-marking-table th:nth-child(3),
+        .assessment-marking-table td:nth-child(3) { width: 80px; text-align: center; }
+        .assessment-marking-table th:nth-child(4),
+        .assessment-marking-table td:nth-child(4) { width: 150px; }
+        .assessment-marking-table td { vertical-align: middle; }
+
+        .assessment-actions .btn { min-width: 160px; }
+        .assessment-form-shell { min-width: 0; }
+
+        @media (max-width: 1199.98px) {
+            .page-split,
+            .feedback-split { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 767.98px) {
+            .section-body,
+            .assessment-form-shell { padding: 10px; }
+
+            .kv-table,
+            .kv-table tbody,
+            .kv-table tr,
+            .kv-table th,
+            .kv-table td { display: block; width: 100% !important; }
+
+            .kv-table tr { border-bottom: 1px solid #dee2e6; }
+            .kv-table tr:last-child { border-bottom: 0; }
+            .kv-table th,
+            .kv-table td { border: 0; }
+            .kv-table th { padding-bottom: 0; background: transparent; font-size: 12px; text-transform: uppercase; }
+
+            .assessment-title-row { flex-wrap: wrap; }
+            .assessment-actions .btn { width: 100%; }
+            .card > .header.d-flex .btn { width: 100%; }
+        }
+
+        /* ---- Redesigned authorities + schedule ---- */
+        .page-split { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); }
+        .section-head { min-height: 54px; display: flex; align-items: center; }
+        .section-head.d-flex { justify-content: space-between; }
+        .section-head i { color: #2867ad; }
+        .workflow-tile { border-left: 4px solid #2867ad; }
+
+        .authority-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .authority-list li {
+            display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+            border: 1px solid #e1e9f5; border-radius: 10px; background: #fbfdff;
+        }
+        .authority-avatar {
+            display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px;
+            color: #fff; border-radius: 50%; font-weight: 800;
+            background: linear-gradient(145deg, #2f78c4, #174a86);
+        }
+        .authority-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+        .authority-info small { color: #6a7b95; }
+        .authority-seq { color: #8a9ab2; font-size: 12px; font-weight: 700; }
+
+        .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .info-item {
+            display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px;
+            border: 1px solid #e1e9f5; border-radius: 10px; background: #fbfdff;
+        }
+        .info-item-wide { grid-column: 1 / -1; }
+        .info-label {
+            display: flex; align-items: center; gap: 7px; color: #5e6e8f;
+            font-size: 11.5px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase;
+        }
+        .info-label i { color: #2867ad; width: 14px; text-align: center; }
+        .info-value { color: #163868; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+        .info-value-note { font-weight: 500; font-size: 14px; color: #3d5170; }
+
+        @media (max-width: 1199.98px) { .page-split { grid-template-columns: 1fr; } }
+        @media (max-width: 575.98px) { .info-grid { grid-template-columns: 1fr; } }
+
+        /* ---- Compact density ---- */
+        .card-body { padding: 12px 14px; font-size: 13px; }
+        .card > .header h2 { font-size: 19px; }
+        .card > .header small { font-size: 12px; }
+        .workflow-grid { gap: 10px; margin-bottom: 10px; }
+        .workflow-tile { padding: 8px 12px; }
+        .workflow-tile .label { font-size: 10.5px; }
+        .workflow-tile .value { font-size: 15px; margin-top: 1px; }
+        .workflow-tile small { font-size: 11.5px; }
+        .page-split { gap: 10px; margin-bottom: 10px; }
+        .section-card { margin-bottom: 10px; border-radius: 10px; }
+        .section-head { min-height: 40px; padding: 8px 12px; font-size: 13.5px; }
+        .section-body { padding: 10px 12px; }
+        .authority-list { gap: 6px; }
+        .authority-list li { padding: 6px 10px; gap: 10px; }
+        .authority-avatar { width: 30px; height: 30px; font-size: 12px; }
+        .authority-name { font-size: 13px; }
+        .authority-info small { font-size: 11.5px; }
+        .authority-seq { font-size: 11px; }
+        .authority-count { min-width: 22px; min-height: 22px; font-size: 11px; }
+        .info-grid { gap: 8px; }
+        .info-item { padding: 7px 10px; gap: 3px; border-radius: 8px; }
+        .info-label { font-size: 10.5px; }
+        .info-value { font-size: 13px; }
+        .info-value-note { font-size: 12.5px; }
+        .badge-soft { font-size: 10.5px; padding: 3px 8px; }
+        .interview-link-actions { padding: 3px; gap: 5px; }
+        .interview-join-link, .copy-link-btn { padding: 4px 10px; font-size: 11px; }
+        .copy-link-status { min-height: 0; font-size: 10.5px; }
+        .assessment-form-shell { padding: 10px; }
+        .assessment-title { font-size: 13.5px; }
+        .assessment-section-label { font-size: 11px; margin: 8px 0 4px; }
+        .assessment-grid { gap: 8px; }
+        .assessment-form-shell .form-label { font-size: 12px; margin-bottom: 2px; }
+        .assessment-form-shell .form-control { font-size: 12.5px; padding: 4px 8px; min-height: 32px; }
+        .assessment-form-shell .table { font-size: 12px; margin-bottom: 8px; }
+        .assessment-form-shell .table > :not(caption) > * > * { padding: 4px 8px; }
+        .assessment-marking-table thead th,
+        .assessment-panel-table thead th { font-size: 11px; }
+        .assessment-form-shell p { font-size: 12px; margin-bottom: 6px; }
+        .assessment-actions { margin-top: 8px; padding-top: 8px; }
+
         @media (max-width: 992px) {
             .workflow-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -325,101 +478,76 @@
                         </div>
                     </div>
 
-                    <div class="section-card">
-                        <div class="section-head d-flex align-items-center justify-content-between gap-2">
-                            <span>Interview Authorities</span>
-                            <span class="authority-count"
-                                th:text="${workflowDetail.interviewAuthorities != null ? #lists.size(workflowDetail.interviewAuthorities) : 0}">0</span>
-                        </div>
-                        <div class="section-body">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-sm align-middle mb-0">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th scope="col" width="8%">#</th>
-                                            <th scope="col">Name</th>
-                                            <th scope="col">Designation</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr th:if="${#lists.isEmpty(workflowDetail.interviewAuthorities)}">
-                                            <td colspan="3" class="text-center text-muted py-3">
-                                                No interview authorities are assigned.
-                                            </td>
-                                        </tr>
-                                        <tr th:each="authority, stat : ${workflowDetail.interviewAuthorities}">
-                                            <td th:text="${stat.count}">1</td>
-                                            <td class="authority-name" th:text="${authority.name}">Authority Name</td>
-                                            <td th:text="${authority.designation}">Designation</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                    <div class="page-split">
+                        <div class="section-card">
+                            <div class="section-head d-flex align-items-center justify-content-between gap-2">
+                                <span><i class="fa-solid fa-users me-2"></i>Interview Authorities</span>
+                                <span class="authority-count"
+                                    th:text="${workflowDetail.interviewAuthorities != null ? #lists.size(workflowDetail.interviewAuthorities) : 0}">0</span>
+                            </div>
+                            <div class="section-body">
+                                <p class="text-muted text-center mb-0 py-3" th:if="${#lists.isEmpty(workflowDetail.interviewAuthorities)}">
+                                    No interview authorities are assigned.
+                                </p>
+                                <ul class="authority-list" th:unless="${#lists.isEmpty(workflowDetail.interviewAuthorities)}">
+                                    <li th:each="authority, stat : ${workflowDetail.interviewAuthorities}">
+                                        <span class="authority-avatar" th:text="${#strings.toUpperCase(#strings.substring(authority.name != null and !#strings.isEmpty(authority.name) ? authority.name : '?', 0, 1))}">A</span>
+                                        <span class="authority-info">
+                                            <strong class="authority-name" th:text="${authority.name}">Authority Name</strong>
+                                            <small th:text="${authority.designation}">Designation</small>
+                                        </span>
+                                        <span class="authority-seq" th:text="${'#' + stat.count}">#1</span>
+                                    </li>
+                                </ul>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="section-card">
-                        <div class="section-head">Interview Schedule</div>
-                        <div class="section-body">
-                            <table class="table table-bordered table-sm mb-0">
-                                <tr>
-                                    <th width="20%">Agency</th>
-                                    <td th:text="${workflowDetail.agencyName != null ? workflowDetail.agencyName : '-'}">Agency</td>
-                                    <th width="20%">Designation</th>
-                                    <td th:text="${(workflowDetail.designationName != null ? workflowDetail.designationName : '-') + ' | ' + (workflowDetail.levelCode != null ? workflowDetail.levelCode : '-')}">
-                                        Designation
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Status</th>
-                                    <td>
-                                        <span class="badge-soft badge-soft-info"
-                                              th:text="${workflowDetail.candidateStatus != null ? #strings.replace(workflowDetail.candidateStatus.name(), '_', ' ') : '-'}">
-                                            INTERVIEW SCHEDULED BY AGENCY
-                                        </span>
-                                    </td>
-                                    <th>Interview Date Time</th>
-                                    <td th:text="${workflowDetail.interviewDateTime != null ? #temporals.format(workflowDetail.interviewDateTime, 'dd-MMM-yyyy HH:mm') : '-'}">
-                                        -
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Time Slot</th>
-                                    <td th:text="${workflowDetail.interviewTimeSlot != null ? workflowDetail.interviewTimeSlot : '-'}">-</td>
-                                    <th>Interview Link</th>
-                                    <td>
+                        <div class="section-card">
+                            <div class="section-head d-flex align-items-center justify-content-between gap-2">
+                                <span><i class="fa-regular fa-calendar-check me-2"></i>Interview Schedule</span>
+                                <span class="badge-soft badge-soft-info"
+                                    th:text="${workflowDetail.candidateStatus != null ? #strings.replace(workflowDetail.candidateStatus.name(), '_', ' ') : '-'}">STATUS</span>
+                            </div>
+                            <div class="section-body">
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <span class="info-label"><i class="fa-regular fa-building"></i>Agency</span>
+                                        <span class="info-value" th:text="${workflowDetail.agencyName != null ? workflowDetail.agencyName : '-'}">Agency</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label"><i class="fa-solid fa-user-tie"></i>Designation</span>
+                                        <span class="info-value" th:text="${(workflowDetail.designationName != null ? workflowDetail.designationName : '-') + ' | ' + (workflowDetail.levelCode != null ? workflowDetail.levelCode : '-')}">Designation</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label"><i class="fa-regular fa-calendar"></i>Interview Date &amp; Time</span>
+                                        <span class="info-value" th:text="${workflowDetail.interviewDateTime != null ? #temporals.format(workflowDetail.interviewDateTime, 'dd-MMM-yyyy HH:mm') : '-'}">-</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label"><i class="fa-regular fa-clock"></i>Time Slot</span>
+                                        <span class="info-value" th:text="${workflowDetail.interviewTimeSlot != null ? workflowDetail.interviewTimeSlot : '-'}">-</span>
+                                    </div>
+                                    <div class="info-item info-item-wide">
+                                        <span class="info-label"><i class="fa-solid fa-video"></i>Interview Link</span>
                                         <div th:if="${workflowDetail.assessment == null and workflowDetail.interviewLink != null and !#strings.isEmpty(workflowDetail.interviewLink)}"
                                              class="interview-link-stack">
                                             <div class="interview-link-actions">
-                                                <a class="interview-join-link"
-                                                   th:href="${workflowDetail.interviewLink}"
-                                                   target="_blank">
-                                                    Join Interview
-                                                </a>
-                                                <button type="button"
-                                                        class="copy-link-btn"
-                                                        data-default-label="Copy Link"
+                                                <a class="interview-join-link" th:href="${workflowDetail.interviewLink}" target="_blank" rel="noopener">Join Interview</a>
+                                                <button type="button" class="copy-link-btn" data-default-label="Copy Link"
                                                         th:attr="data-copy-text=${workflowDetail.interviewLink}"
-                                                        onclick="copyInterviewLink(this)">
-                                                    Copy Link
-                                                </button>
+                                                        onclick="copyInterviewLink(this)">Copy Link</button>
                                             </div>
                                             <span class="copy-link-status" aria-live="polite">Link copied to clipboard</span>
                                         </div>
-                                        <div th:if="${workflowDetail.assessment == null and workflowDetail.interviewLink != null and !#strings.isEmpty(workflowDetail.interviewLink)}"
-                                             class="small text-muted">
-                                            Quick access for the scheduled interview link.
-                                        </div>
-                                        <div th:if="${workflowDetail.assessment != null or workflowDetail.interviewLink == null or #strings.isEmpty(workflowDetail.interviewLink)}">
-                                            <span class="text-muted">-</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Interview Remarks</th>
-                                    <td colspan="3" th:text="${workflowDetail.interviewRemarks != null ? workflowDetail.interviewRemarks : '-'}">-</td>
-                                </tr>
-                            </table>
+                                        <span class="info-value text-muted"
+                                              th:if="${workflowDetail.assessment != null or workflowDetail.interviewLink == null or #strings.isEmpty(workflowDetail.interviewLink)}">-</span>
+                                    </div>
+                                    <div class="info-item info-item-wide">
+                                        <span class="info-label"><i class="fa-regular fa-message"></i>Interview Remarks</span>
+                                        <span class="info-value info-value-note"
+                                              th:text="${!#strings.isEmpty(workflowDetail.interviewRemarks) ? workflowDetail.interviewRemarks : 'No remarks added.'}">-</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -436,7 +564,7 @@
                                 <div class="assessment-form-shell">
                                     <div class="assessment-title-row">
                                         <h6 class="assessment-title">Interview Feedback Sheet</h6>
-                                        <span class="badge-soft badge-soft-info">Scale: 0 to 5</span>
+                                        <span class="badge-soft badge-soft-info">1–5 or NE</span>
                                     </div>
 
                                     <div class="assessment-section-label">Interview And Candidate Details</div>
@@ -472,60 +600,164 @@
                                         </div>
                                     </div>
 
+                                    <div class="feedback-split">
+                                    <div>
+                                    <div class="assessment-section-label">Rating Instructions</div>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm align-middle">
+                                            <thead class="table-light">
+                                                <tr><th colspan="2" class="text-center">Rating</th><th>Description</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <th scope="row" class="text-nowrap">Excellent</th>
+                                                    <td class="text-center fw-bold">5</td>
+                                                    <td>Multiple instances of a high level of competence in skill areas.</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row" class="text-nowrap">Very Good</th>
+                                                    <td class="text-center fw-bold">4</td>
+                                                    <td>Clear proof of competence in all skill areas. All indicators observed in full.</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row" class="text-nowrap">Good</th>
+                                                    <td class="text-center fw-bold">3</td>
+                                                    <td>Clear proof of competence in skill areas. Many indicators observed in full and others partially.</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row" class="text-nowrap">Average</th>
+                                                    <td class="text-center fw-bold">2</td>
+                                                    <td>Some indicators of competence were fully or partially observed. However, there were not many instances.</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row" class="text-nowrap">Below Avg</th>
+                                                    <td class="text-center fw-bold">1</td>
+                                                    <td>Partial indicators. No strong proof of achievements.</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row" class="text-nowrap">No Evidence</th>
+                                                    <td class="text-center fw-bold">NE</td>
+                                                    <td>The candidate had no opportunity to develop this ability.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    </div>
+                                    <div>
                                     <div class="assessment-section-label">Interview Feedback Marking</div>
+                                    <p>Rate all seven criteria. NE counts as zero out of five. The maximum score is 35.</p>
+                                    <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}">
+                                        <div th:each="error : ${#fields.errors('*')}" th:text="${error}"></div>
+                                    </div>
                                     <div class="table-responsive">
                                         <table class="table table-bordered table-sm mb-0 assessment-marking-table">
                                             <thead>
-                                                <tr>
-                                                    <th>Sr No</th>
-                                                    <th>Interview Criteria</th>
-                                                    <th>Marks</th>
-                                                    <th>Score</th>
-                                                </tr>
+                                                <tr><th>Sr No</th><th>Interview Criteria</th><th>Marks</th><th>Score</th></tr>
                                             </thead>
                                             <tbody>
                                                 <tr>
                                                     <td>1</td>
-                                                    <td>Communication Skills</td>
+                                                    <td>Education</td>
                                                     <td>5</td>
                                                     <td>
-                                                        <select class="form-control" th:field="*{communicationSkillMarks}" required>
-                                                            <option th:each="score : ${#numbers.sequence(0,5)}" th:value="${score}" th:text="${score}"></option>
+                                                        <select class="form-control" aria-label="Education"
+                                                                th:field="*{interviewRatings.education}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
                                                         </select>
                                                     </td>
                                                 </tr>
                                                 <tr>
                                                     <td>2</td>
-                                                    <td>Technical Skills</td>
+                                                    <td>Communication Skills</td>
                                                     <td>5</td>
                                                     <td>
-                                                        <select class="form-control" th:field="*{technicalSkillMarks}" required>
-                                                            <option th:each="score : ${#numbers.sequence(0,5)}" th:value="${score}" th:text="${score}"></option>
+                                                        <select class="form-control" aria-label="Communication Skills"
+                                                                th:field="*{interviewRatings.communicationSkills}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
                                                         </select>
                                                     </td>
                                                 </tr>
                                                 <tr>
                                                     <td>3</td>
-                                                    <td>Leadership Quality</td>
+                                                    <td>Learning Ability</td>
                                                     <td>5</td>
                                                     <td>
-                                                        <select class="form-control" th:field="*{leadershipQualityMarks}" required>
-                                                            <option th:each="score : ${#numbers.sequence(0,5)}" th:value="${score}" th:text="${score}"></option>
+                                                        <select class="form-control" aria-label="Learning Ability"
+                                                                th:field="*{interviewRatings.learningAbility}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
                                                         </select>
                                                     </td>
                                                 </tr>
                                                 <tr>
                                                     <td>4</td>
-                                                    <td>Relevant Experience</td>
+                                                    <td>Functional Ability</td>
                                                     <td>5</td>
                                                     <td>
-                                                        <select class="form-control" th:field="*{relevantExperienceMarks}" required>
-                                                            <option th:each="score : ${#numbers.sequence(0,5)}" th:value="${score}" th:text="${score}"></option>
+                                                        <select class="form-control" aria-label="Functional Ability"
+                                                                th:field="*{interviewRatings.functionalAbility}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>5</td>
+                                                    <td>Domain Knowledge</td>
+                                                    <td>5</td>
+                                                    <td>
+                                                        <select class="form-control" aria-label="Domain Knowledge"
+                                                                th:field="*{interviewRatings.domainKnowledge}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>6</td>
+                                                    <td>Team Work</td>
+                                                    <td>5</td>
+                                                    <td>
+                                                        <select class="form-control" aria-label="Team Work"
+                                                                th:field="*{interviewRatings.teamWork}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>7</td>
+                                                    <td>Leadership Qualities</td>
+                                                    <td>5</td>
+                                                    <td>
+                                                        <select class="form-control" aria-label="Leadership Qualities"
+                                                                th:field="*{interviewRatings.leadershipQualities}" required>
+                                                            <option value="">Select</option>
+                                                            <option th:each="score : ${#numbers.sequence(5,1,-1)}"
+                                                                    th:value="${score}" th:text="${score}"></option>
+                                                            <option value="0">NE</option>
                                                         </select>
                                                     </td>
                                                 </tr>
                                             </tbody>
                                         </table>
+                                    </div>
+
+                                    </div>
                                     </div>
 
                                     <div class="assessment-grid mt-3">
@@ -575,7 +807,8 @@
                                 <div class="col-md-8">
                                     <div class="alert alert-info py-2 px-3 mb-0" style="font-size: 13px;">
                                         <i class="fas fa-info-circle me-1"></i>
-                                        <strong>Selection Criteria:</strong> At least 2 assessments are required and EACH assessment must be above 12.00 (60%) to qualify the candidate for Round L2. Recommendation is not considered.
+                                        At least two assessments are required for Round L2. Each must exceed 60%.
+                                        A score of 22 or more out of 35 qualifies. Panel scores are converted to a 20-point scale.
                                         
                                         <div class="mt-2" th:if="${consolidatedAssessment.selectionCriteriaMet}">
                                             <span class="badge bg-success" style="font-size: 14px;">
@@ -607,11 +840,8 @@
                                     <thead class="table-light">
                                         <tr>
                                             <th>Assessor</th>
-                                            <th class="text-center">Technical</th>
-                                            <th class="text-center">Comm.</th>
-                                            <th class="text-center">Leader.</th>
-                                            <th class="text-center">Exp.</th>
-                                            <th class="text-center">Total</th>
+                                            <th>Criteria and ratings</th>
+                                            <th class="text-center">Score / 20</th>
                                             <th>Remarks</th>
                                         </tr>
                                     </thead>
@@ -621,10 +851,15 @@
                                                 <div class="fw-bold" th:text="${item.assessorName}">-</div>
                                                 <small class="text-muted" th:text="${item.assessorType}"></small>
                                             </td>
-                                            <td class="text-center" th:text="${item.technicalScore}">0</td>
-                                            <td class="text-center" th:text="${item.communicationScore}">0</td>
-                                            <td class="text-center" th:text="${item.leadershipScore}">0</td>
-                                            <td class="text-center" th:text="${item.relevantExperienceScore}">0</td>
+                                            <td>
+                                                <div th:if="${item.interviewRatings != null}">
+                                                    <span class="me-3 d-inline-block" th:each="rating : ${item.interviewRatings.ratings}"
+                                                          th:text="${rating.label + ' ' + rating.display}"></span>
+                                                    <strong class="text-nowrap" th:text="${item.interviewRatings.total + ' / 35'}"></strong>
+                                                </div>
+                                                <div th:unless="${item.interviewRatings != null}"
+                                                     th:text="|Communication ${item.communicationScore}, Technical ${item.technicalScore}, Leadership ${item.leadershipScore}, Experience ${item.relevantExperienceScore}|"></div>
+                                            </td>
                                             <td class="text-center fw-bold" th:text="${item.totalScore}">0</td>
                                             <td th:text="${item.remarks}">-</td>
                                         </tr>
@@ -637,14 +872,22 @@
                     <div class="section-card" th:if="${workflowDetail.assessment != null}">
                         <div class="section-head">Your Submitted Feedback Snapshot</div>
                         <div class="section-body">
-                            <table class="table table-bordered table-sm mb-0">
+                            <table class="table table-bordered table-sm mb-0 kv-table">
                                 <tr>
                                     <th width="25%">Interview Authority</th>
                                     <td th:text="${workflowDetail.assessment.interviewAuthority != null ? workflowDetail.assessment.interviewAuthority : '-'}">-</td>
                                     <th width="25%">Submitted At</th>
                                     <td th:text="${workflowDetail.assessment.submittedAt != null ? #temporals.format(workflowDetail.assessment.submittedAt, 'dd-MMM-yyyy HH:mm') : '-'}">-</td>
                                 </tr>
-                                <tr>
+                                <tr th:if="${workflowDetail.assessment.interviewRatings != null}">
+                                    <th>Interview ratings</th>
+                                    <td colspan="3">
+                                        <span class="me-3 d-inline-block" th:each="rating : ${workflowDetail.assessment.interviewRatings.ratings}"
+                                              th:text="${rating.label + ' ' + rating.display}"></span>
+                                        <strong th:text="${workflowDetail.assessment.interviewRatings.total + ' / 35'}"></strong>
+                                    </td>
+                                </tr>
+                                <tr th:unless="${workflowDetail.assessment.interviewRatings != null}">
                                     <th>Marks (Comm/Tech/Leader/Rel-Exp)</th>
                                     <td colspan="3" th:text="${(workflowDetail.assessment.communicationSkillMarks != null ? workflowDetail.assessment.communicationSkillMarks : 0) + ' / ' + (workflowDetail.assessment.technicalSkillMarks != null ? workflowDetail.assessment.technicalSkillMarks : 0) + ' / ' + (workflowDetail.assessment.leadershipQualityMarks != null ? workflowDetail.assessment.leadershipQualityMarks : 0) + ' / ' + (workflowDetail.assessment.relevantExperienceMarks != null ? workflowDetail.assessment.relevantExperienceMarks : 0)}">
                                         0 / 0 / 0 / 0
