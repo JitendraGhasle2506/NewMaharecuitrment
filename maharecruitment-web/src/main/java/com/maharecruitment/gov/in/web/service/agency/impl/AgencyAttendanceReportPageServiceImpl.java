@@ -128,7 +128,7 @@ public class AgencyAttendanceReportPageServiceImpl implements AgencyAttendanceRe
         filter.setAgencyId(agencyId);
         filter.setMonth(month);
         filter.setYear(year);
-        filter.setEmployeeStatus("ALL");
+        filter.setEmployeeStatus("ACTIVE");
         filter.setSearchText(search);
 
         List<InternalAttendanceReportRow> internalRows = internalAttendanceReportService.buildReport(filter).getRows();

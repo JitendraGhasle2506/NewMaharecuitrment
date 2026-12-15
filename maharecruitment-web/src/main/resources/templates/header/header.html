@@ -269,35 +269,6 @@
                     }
                 };
 
-                const countSharedSegments = (leftPath, rightPath) => {
-                    const leftSegments = normalizePath(leftPath).split('/').filter(Boolean);
-                    const rightSegments = normalizePath(rightPath).split('/').filter(Boolean);
-                    const sharedCount = Math.min(leftSegments.length, rightSegments.length);
-
-                    let index = 0;
-                    while (index < sharedCount && leftSegments[index] === rightSegments[index]) {
-                        index += 1;
-                    }
-
-                    return index;
-                };
-
-                const scoreLink = (currentPath, linkPath) => {
-                    if (!linkPath || linkPath === '#') {
-                        return -1;
-                    }
-
-                    if (currentPath === linkPath) {
-                        return 10000 + linkPath.length;
-                    }
-
-                    if (linkPath !== '/' && currentPath.startsWith(linkPath + '/')) {
-                        return 5000 + linkPath.length;
-                    }
-
-                    const sharedSegments = countSharedSegments(currentPath, linkPath);
-                    return sharedSegments >= 2 ? (sharedSegments * 100) + linkPath.length : -1;
-                };
 
                 const activateLink = (link) => {
                     if (!link) {
@@ -307,6 +278,7 @@
                     const activeItem = link.closest('li');
                     if (activeItem) {
                         activeItem.classList.add('active');
+                        link.setAttribute('aria-current', 'page');
                     }
 
                     const parentSubmenu = link.closest('.submenu');
@@ -329,29 +301,26 @@
 
                 if (sidebar) {
                     const currentPath = normalizePath(window.location.pathname);
-                    const navigationLinks = Array.from(
-                        sidebar.querySelectorAll('.components > li.menu-item > a[href]:not([href="#"]), .components .submenu a[href]:not([href="#"])')
+                    const navigationLinks = sidebar.querySelectorAll(
+                        '.components > li > a[href]:not([href="#"]), .components .submenu a[href]:not([href="#"])'
                     );
-
+                    const homeLink = sidebar.querySelector('.components > li:first-child a[href]');
                     let bestMatch = null;
-                    let bestScore = -1;
+                    let longestParent = 0;
 
-                    navigationLinks.forEach((link) => {
-                        const score = scoreLink(currentPath, normalizePath(link.getAttribute('href')));
-                        if (score > bestScore) {
-                            bestScore = score;
+                    for (const link of navigationLinks) {
+                        const path = normalizePath(link.getAttribute('href'));
+                        if (path === currentPath) {
                             bestMatch = link;
+                            break;
                         }
-                    });
-
-                    if (bestMatch) {
-                        activateLink(bestMatch);
-                    } else {
-                        const homeLink = sidebar.querySelector('.components > li:first-child a[href]');
-                        if (homeLink && currentPath === normalizePath(homeLink.getAttribute('href'))) {
-                            activateLink(homeLink);
+                        if (link !== homeLink && path && path !== '/' && currentPath.startsWith(path + '/')
+                                && path.length > longestParent) {
+                            bestMatch = link;
+                            longestParent = path.length;
                         }
                     }
+                    activateLink(bestMatch);
                 }
 
                 document.querySelectorAll('.toggle-submenu').forEach((toggleLink) => {
