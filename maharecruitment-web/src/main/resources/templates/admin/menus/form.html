@@ -42,6 +42,12 @@
                             <div class="text-danger small" th:if="${#fields.hasErrors('menuNameMarathi')}" th:errors="*{menuNameMarathi}"></div>
                         </div>
 
+                        <div class="col-md-3">
+                            <label class="form-label">Display Order</label>
+                            <input type="number" min="0" class="form-control" th:field="*{displayOrder}" placeholder="e.g. 10">
+                            <div class="text-danger small" th:if="${#fields.hasErrors('displayOrder')}" th:errors="*{displayOrder}"></div>
+                        </div>
+
                         <div class="col-md-4">
                             <label class="form-label">Menu Type <span class="text-danger">*</span></label>
                             <select autocomplete="off" class="form-select" th:field="*{isSubMenu}" id="menuType">

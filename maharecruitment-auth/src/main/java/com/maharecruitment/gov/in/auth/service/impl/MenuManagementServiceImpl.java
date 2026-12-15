@@ -121,6 +121,7 @@ public class MenuManagementServiceImpl implements MenuManagementService {
         entity.setUrl(validated.url());
         entity.setIsSubMenu(validated.isSubMenu());
         entity.setIsActive(validated.isActive());
+        entity.setDisplayOrder(validated.displayOrder());
         entity.setRoles(validated.roles());
     }
 
@@ -146,7 +147,8 @@ public class MenuManagementServiceImpl implements MenuManagementService {
                 normalizedUrl,
                 isSubMenu,
                 isActive,
-                roles);
+                roles,
+                request.getDisplayOrder());
     }
 
     private ValidatedMenu validateForUpdate(Long menuId, MenuUpsertRequest request) {
@@ -171,7 +173,8 @@ public class MenuManagementServiceImpl implements MenuManagementService {
                 normalizedUrl,
                 isSubMenu,
                 isActive,
-                roles);
+                roles,
+                request.getDisplayOrder());
     }
 
     private void ensureUniqueUrlForCreate(String normalizedUrl) {
@@ -264,6 +267,7 @@ public class MenuManagementServiceImpl implements MenuManagementService {
             String url,
             Integer isSubMenu,
             String isActive,
-            Set<Role> roles) {
+            Set<Role> roles,
+            Integer displayOrder) {
     }
 }

@@ -45,6 +45,9 @@ public class MstMenu extends Auditable {
     @Column(name = "icon")
     private String icon;
 
+    @Column(name = "display_order")
+    private Integer displayOrder;
+
     @Column(name = "url")
     private String url;
 

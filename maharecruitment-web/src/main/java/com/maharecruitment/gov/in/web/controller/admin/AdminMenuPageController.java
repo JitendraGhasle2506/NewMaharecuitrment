@@ -174,6 +174,7 @@ public class AdminMenuPageController {
         request.setMenuNameEnglish(form.getMenuNameEnglish());
         request.setMenuNameMarathi(form.getMenuNameMarathi());
         request.setIcon(form.getIcon());
+        request.setDisplayOrder(form.getDisplayOrder());
         request.setUrl(form.getUrl());
         request.setIsSubMenu(form.getIsSubMenu());
         request.setIsActive(form.getIsActive());
@@ -186,6 +187,7 @@ public class AdminMenuPageController {
         form.setMenuNameEnglish(menu.getMenuNameEnglish());
         form.setMenuNameMarathi(menu.getMenuNameMarathi());
         form.setIcon(menu.getIcon());
+        form.setDisplayOrder(menu.getDisplayOrder());
         form.setUrl(menu.getUrl());
         form.setIsSubMenu(menu.getIsSubMenu());
         form.setIsActive(menu.getIsActive() == null ? "Y" : menu.getIsActive());

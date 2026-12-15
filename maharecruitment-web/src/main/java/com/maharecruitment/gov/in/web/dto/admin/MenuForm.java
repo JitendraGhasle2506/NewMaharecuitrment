@@ -26,6 +26,9 @@ public class MenuForm {
     @Size(max = 255, message = "URL must not exceed 255 characters")
     private String url;
 
+    @jakarta.validation.constraints.Min(value = 0, message = "Display order must be 0 or more")
+    private Integer displayOrder;
+
     @NotNull(message = "Menu type is required")
     private Integer isSubMenu;
 
