@@ -402,3 +402,62 @@
     .employee-dashboard-home .employee-dashboard .quick-action { padding: 10px 12px; }
     .employee-dashboard-home .employee-dashboard .dashboard-widget { padding: 14px; }
 }
+
+.employee-dashboard-home .employee-dashboard .dashboard-today-attendance {
+    flex: 1 1 auto;
+    max-width: 440px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .07);
+}
+
+.employee-dashboard-home .employee-dashboard .dashboard-today-attendance-title {
+    margin: 0 0 8px;
+    color: #b8d1ee;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.employee-dashboard-home .employee-dashboard .dashboard-today-attendance-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.employee-dashboard-home .employee-dashboard .dashboard-attendance-tile {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .1);
+    text-align: center;
+}
+
+.employee-dashboard-home .employee-dashboard .dashboard-attendance-tile span {
+    display: block;
+    color: #c6d8eb;
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.employee-dashboard-home .employee-dashboard .dashboard-attendance-tile strong {
+    display: block;
+    margin-top: 2px;
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+@media (max-width: 991px) {
+    .employee-dashboard-home .employee-dashboard .dashboard-intro {
+        flex-wrap: wrap;
+    }
+
+    .employee-dashboard-home .employee-dashboard .dashboard-today-attendance {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}

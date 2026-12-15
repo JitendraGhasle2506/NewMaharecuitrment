@@ -456,6 +456,7 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 		dto.setJoiningDate(employee.getJoiningDate() != null ? employee.getJoiningDate().format(DISPLAY_DATE_FORMATTER) : "-");
 
 		populateReportingDetails(dto, employee);
+		populateAttendanceApprovers(dto, employee.getEmployeeId());
 
 		// Today's Activity
 		LocalDate today = LocalDate.now();
@@ -1647,6 +1648,29 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 					// Log or handle individual failure if needed, but continue for others
 				}
 			}
+		}
+	}
+
+	@Autowired
+	private org.springframework.jdbc.core.JdbcTemplate approvalAuthorityJdbc;
+
+	private void populateAttendanceApprovers(AttendanceRegisterDTO dto, Long employeeId) {
+		dto.setAttendanceApprovers(new ArrayList<>());
+		if (employeeId == null) {
+			return;
+		}
+		try {
+			approvalAuthorityJdbc.query("""
+					select authority.approval_level, coalesce(nullif(trim(approver.name), ''), approver.email, 'User ' || approver.id) as approver_name
+					from attendance_approval_authority authority
+					join users approver on approver.id = authority.approver_user_id
+					where authority.employee_id = ?
+					order by authority.approval_level
+					""", rs -> {
+				dto.getAttendanceApprovers().add(rs.getString(2));
+			}, employeeId);
+		} catch (RuntimeException ex) {
+			// Approver display is informational; never block the attendance page.
 		}
 	}
 

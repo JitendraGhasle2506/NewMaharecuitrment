@@ -8,7 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/employee-dashboard.css(v='20261009-1')}" />
     <link rel="stylesheet" th:href="@{/css/employee-additional-charge.css(v='20261015-1')}" />
     <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261016)}" />
-    <link rel="stylesheet" th:href="@{/css/employee-dashboard-home.css(v=20261126)}" />
+    <link rel="stylesheet" th:href="@{/css/employee-dashboard-home.css(v=20261215)}" />
 </head>
 
 <body class="employee-dashboard-page employee-dashboard-home">
@@ -26,6 +26,15 @@
                     <div class="dashboard-today-chip">
                         <i class="fa-regular fa-calendar"></i>
                         <span th:text="${dashboardContent.todayLabel}">Tuesday, 1 September 2026</span>
+                    </div>
+                </div>
+                <div class="dashboard-today-attendance" th:if="${todayAttendance != null}" aria-label="Today's attendance">
+                    <p class="dashboard-today-attendance-title">Today's Attendance</p>
+                    <div class="dashboard-today-attendance-grid">
+                        <div class="dashboard-attendance-tile"><span>In Time</span><strong th:text="${todayAttendance.todayInTime ?: '-'}">-</strong></div>
+                        <div class="dashboard-attendance-tile"><span>Hours Completed</span><strong id="dashboardHoursCompleted" th:attr="data-in-time=${todayAttendance.todayInTime},data-out-time=${todayAttendance.todayOutTime}" aria-live="polite">-</strong></div>
+                        <div class="dashboard-attendance-tile"><span>Out Time</span><strong th:text="${todayAttendance.todayOutTime ?: '-'}">-</strong></div>
+                        <div class="dashboard-attendance-tile"><span>Status</span><strong th:text="${todayAttendance.todayStatus ?: '-'}">-</strong></div>
                     </div>
                 </div>
                 <div class="dashboard-profile-progress">
@@ -550,6 +559,27 @@
         </section>
     </th:block>
     <script th:src="@{/js/employee-dashboard-community.js(v='20261009-1')}"></script>
+    <script>
+        (function () {
+            var el = document.getElementById('dashboardHoursCompleted');
+            if (!el) { return; }
+            function parse(v) {
+                var m = /^(\d{1,2}):(\d{2})$/.exec((v || '').trim());
+                return m && +m[1] <= 23 && +m[2] <= 59 ? (+m[1] * 60) + +m[2] : null;
+            }
+            function pad(n) { return String(n).padStart(2, '0'); }
+            function tick() {
+                var inM = parse(el.dataset.inTime);
+                if (inM === null) { el.textContent = '-'; return; }
+                var outM = parse(el.dataset.outTime), now = new Date();
+                var end = outM !== null ? outM * 60 : now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+                var s = Math.max(0, end - inM * 60);
+                el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60);
+            }
+            tick();
+            window.setInterval(tick, 1000);
+        }());
+    </script>
 </body>
 
 </html>

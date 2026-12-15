@@ -33,6 +33,9 @@ import com.maharecruitment.gov.in.web.dto.employee.EmployeeProfileUpdateResponse
 import com.maharecruitment.gov.in.web.service.employee.EmployeeDashboardContentService;
 import com.maharecruitment.gov.in.web.service.employee.EmployeeProfileService;
 import com.maharecruitment.gov.in.recruitment.service.AdditionalChargeService;
+import com.maharecruitment.gov.in.attendance.dto.AttendanceRegisterDTO;
+import com.maharecruitment.gov.in.attendance.service.AttendanceRegisterService;
+import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -43,6 +46,13 @@ import lombok.extern.slf4j.Slf4j;
 @PreAuthorize("hasAuthority('ROLE_EMPLOYEE')")
 @Slf4j
 public class EmployeeDashboardController {
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AttendanceRegisterService attendanceRegisterService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmployeeRepository employeeRepository;
+
 
     private static final String SESSION_USER_KEY = "SESSION_USER";
     private static final String EMPLOYEE_PROFILE_REFRESHED_KEY = "employeeProfileSessionRefreshed";
@@ -72,8 +82,26 @@ public class EmployeeDashboardController {
         model.addAttribute("dashboardContent", employeeDashboardContentService.getDashboardContent(profile));
         model.addAttribute("personalAdditionalCharges",
                 additionalChargeService.personalActiveCharges(resolveLoginEmail(principal)));
+        model.addAttribute("todayAttendance", resolveTodayAttendance(sessionUser));
         addHierarchyAttributes(model);
         return "employee/dashboard";
+    }
+
+    private AttendanceRegisterDTO resolveTodayAttendance(SessionUserDTO sessionUser) {
+        if (attendanceRegisterService == null || employeeRepository == null || sessionUser == null
+                || sessionUser.id() == null) {
+            return null;
+        }
+        try {
+            java.time.LocalDate today = java.time.LocalDate.now();
+            return employeeRepository.findByUser_Id(sessionUser.id())
+                    .map(employee -> attendanceRegisterService.getInternalAttendanceForEmployee(
+                            employee.getEmployeeId(), today.getMonthValue(), today.getYear()))
+                    .orElse(null);
+        } catch (RuntimeException ex) {
+            log.warn("Unable to load today's attendance for the employee dashboard", ex);
+            return null;
+        }
     }
 
     private boolean hasExecutiveRole(SessionUserDTO user) {

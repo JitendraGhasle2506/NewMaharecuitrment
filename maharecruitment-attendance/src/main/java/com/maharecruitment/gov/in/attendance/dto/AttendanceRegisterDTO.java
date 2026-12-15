@@ -30,6 +30,8 @@ public class AttendanceRegisterDTO {
     private String projectName;
     private String reportingHOD;
     private String reportingManager;
+    /** Attendance approvers from attendance_approval_authority, ordered by approval level. */
+    private List<String> attendanceApprovers = new java.util.ArrayList<>();
     private AttendanceLocationDTO primaryLocation;
     private List<AttendanceLocationDTO> secondaryLocations = List.of();
     private List<AttendanceLocationDTO> allMappedLocations = List.of();

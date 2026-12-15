@@ -22,6 +22,8 @@ import com.maharecruitment.gov.in.auth.service.MstSubMenuService;
 import com.maharecruitment.gov.in.web.service.navigation.NavigationService;
 import com.maharecruitment.gov.in.invoice.controller.DepartmentBillingMasterController;
 import com.maharecruitment.gov.in.invoice.proforma.ProformaActorResolver;
+import com.maharecruitment.gov.in.common.dto.SessionUserDTO;
+import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -34,12 +36,16 @@ public class MenuInterceptor implements HandlerInterceptor {
     private static final String MENUS_KEY = "menus";
     private static final String SUB_MENUS_KEY = "submenus";
     private static final String HOMEPAGE_URL_KEY = "homepageUrl";
+    private static final String MY_PAYSLIPS_URL = "/payroll/my-payslips";
     private static final String MENU_ROLE_SIGNATURE_KEY = "menuRoleSignature";
 
     private final MstMenuService mstMenuService;
     private final MstSubMenuService mstSubMenuService;
     private final NavigationService navigationService;
     private final ProformaActorResolver invoiceActors;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmployeeRepository employeeRepository;
 
     public MenuInterceptor(
             MstMenuService mstMenuService,
@@ -97,6 +103,7 @@ public class MenuInterceptor implements HandlerInterceptor {
 
         List<MstSubMenu> subMenus = mstSubMenuService.getSubMenusByMenuIdsAndRoleNames(menuIds, roles).stream()
                 .filter(subMenu -> navigationService.canAccessUrl(subMenu.getUrl(), roles))
+                .filter(subMenu -> !MY_PAYSLIPS_URL.equalsIgnoreCase(subMenu.getUrl()) || isMahaitEmployee(session))
                 .filter(subMenu -> !DepartmentBillingMasterController.PATH.equals(subMenu.getUrl())
                         || canManageFinanceMasters(authentication))
                 .toList();
@@ -107,8 +114,10 @@ public class MenuInterceptor implements HandlerInterceptor {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
+        boolean mahaitEmployee = isMahaitEmployee(session);
         List<MstMenu> visibleMenus = menus.stream()
                 .filter(menu -> !isParentMenu(menu) || visibleParentMenuIds.contains(menu.getMenuId()))
+                .filter(menu -> mahaitEmployee || !MY_PAYSLIPS_URL.equalsIgnoreCase(menu.getUrl()))
                 .toList();
 
         session.setAttribute(MENUS_KEY, visibleMenus);
@@ -116,6 +125,17 @@ public class MenuInterceptor implements HandlerInterceptor {
         session.setAttribute(MENU_ROLE_SIGNATURE_KEY, roleSignature);
 
         return true;
+    }
+
+    /** Payslips are only available to MahaIT employees (recruitment type MAHAIT). */
+    private boolean isMahaitEmployee(HttpSession session) {
+        if (employeeRepository == null || !(session.getAttribute("SESSION_USER") instanceof SessionUserDTO user)
+                || user.id() == null) {
+            return false;
+        }
+        return employeeRepository.findByUser_Id(user.id())
+                .map(employee -> "MAHAIT".equalsIgnoreCase(employee.getRecruitmentType()))
+                .orElse(false);
     }
 
     private boolean canManageFinanceMasters(Authentication authentication) {
