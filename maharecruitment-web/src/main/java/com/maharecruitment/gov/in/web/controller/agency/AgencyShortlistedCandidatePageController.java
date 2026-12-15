@@ -35,6 +35,8 @@ public class AgencyShortlistedCandidatePageController {
     @GetMapping
     public String shortlistedCandidateProjects(
             @RequestParam(name = "open", required = false) Long openRecruitmentNotificationId,
+            @RequestParam(name = "vacancyId", required = false) Long vacancyId,
+            @RequestParam(name = "scheduled", required = false) Boolean scheduled,
             @RequestParam(name = "search", required = false) String search,
             @PageableDefault(size = 10) Pageable pageable,
             Principal principal,
@@ -43,14 +45,18 @@ public class AgencyShortlistedCandidatePageController {
         List<AgencyShortlistedCandidateProjectView> shortlistedProjects = pageService
                 .getShortlistedCandidateProjects(actorEmail);
         
-        Page<AgencyShortlistedCandidateView> candidatePage = openRecruitmentNotificationId == null
-                ? Page.empty()
-                : pageService.getShortlistedCandidates(actorEmail, openRecruitmentNotificationId, search, pageable);
+        var selected = openRecruitmentNotificationId == null ? null : shortlistedProjects.stream()
+                .filter(project -> project.getNotificationIds().contains(openRecruitmentNotificationId))
+                .findFirst().orElse(null);
+        Page<AgencyShortlistedCandidateView> candidatePage = selected == null ? Page.empty()
+                : pageService.getShortlistedCandidates(actorEmail, selected.getNotificationIds(), vacancyId, scheduled, search, pageable);
+        model.addAttribute("vacancyId", vacancyId);
+        model.addAttribute("scheduled", scheduled);
 
         model.addAttribute("shortlistedProjects", shortlistedProjects);
         model.addAttribute("expandedShortlistedCandidates", candidatePage.getContent());
         model.addAttribute("candidatePage", candidatePage);
-        model.addAttribute("expandedRecruitmentNotificationId", openRecruitmentNotificationId);
+        model.addAttribute("expandedRecruitmentNotificationId", selected == null ? null : selected.getRecruitmentNotificationId());
         model.addAttribute("searchTerm", search != null ? search : "");
         return "agency/shortlisted-candidate-project-list";
     }

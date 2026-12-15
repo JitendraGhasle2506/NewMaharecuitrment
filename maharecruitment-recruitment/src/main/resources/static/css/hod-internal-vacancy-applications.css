@@ -1090,6 +1090,53 @@ a.candidate-contact-link:hover { color: #2867ad; text-decoration: underline; }
     .candidate-table .candidate-row > td { grid-template-columns: 88px minmax(0, 1fr); }
 }
 
+/* ---- Alignment refinements (desktop table) ---- */
+.candidate-toolbar > * { min-height: 40px; }
+.candidate-status-filter select { height: 40px; }
+
+@media (min-width: 768px) {
+    .candidate-table { min-width: 1240px; table-layout: fixed; width: 100%; }
+
+    .candidate-applications-page .candidate-applications-card .candidate-table > :not(caption) > * > * {
+        padding: 0.9rem 0.8rem;
+        vertical-align: top;
+    }
+
+    .candidate-applications-page .candidate-applications-card .candidate-table thead th {
+        vertical-align: middle;
+    }
+
+    .candidate-table th:nth-child(1) { width: 46px; }
+    .candidate-table th:nth-child(2) { width: 215px; }
+    .candidate-table th:nth-child(3) { width: 160px; }
+    .candidate-table th:nth-child(4) { width: 140px; }
+    .candidate-table th:nth-child(5) { width: 165px; }
+    .candidate-table th:nth-child(6) { width: 170px; }
+    .candidate-table th:nth-child(7) { width: 170px; }
+    .candidate-table th:nth-child(8) { width: 110px; }
+    .candidate-table th:nth-child(9) { width: 250px; }
+
+    .candidate-table .candidate-number-cell,
+    .candidate-table th.candidate-number-column { text-align: center; }
+
+    .candidate-identity,
+    .agency-name,
+    .experience-grid,
+    .interview-detail,
+    .interview-pending,
+    .candidate-review-form { min-width: 0; }
+
+    .candidate-identity-copy { overflow: hidden; }
+    .candidate-contact-link { max-width: 100%; }
+    .cell-meta-row { max-width: 100%; flex-wrap: wrap; align-items: center; }
+    .agency-name > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+    .candidate-status { max-width: 100%; }
+    .candidate-review-remarks { max-width: 100%; }
+    .candidate-action-unavailable { max-width: 100%; }
+    .candidate-table .resume-cell { text-align: center; }
+    .candidate-table th.candidate-action-column { min-width: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .application-hero .back-button,
     .document-link,

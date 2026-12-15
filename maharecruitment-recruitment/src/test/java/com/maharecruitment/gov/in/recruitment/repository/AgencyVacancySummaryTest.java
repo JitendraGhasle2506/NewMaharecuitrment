@@ -45,6 +45,15 @@ class AgencyVacancySummaryTest {
                     (8,12,7,true,'INTERVIEW_SCHEDULED_BY_AGENCY','SELECTED');
                 insert into employee_master values (1,'RESIGNED');
                 insert into agency_candidate_pre_onboarding values (1,8);
+                create table project_mst (project_id bigint, project_name varchar);
+                create table m_cell_master (cell_id bigint, cell_name varchar);
+                create table agency_notification_tracking (recruitment_notification_id bigint, agency_id bigint, notified_at timestamp);
+                create table recruitment_notification (recruitment_notification_id bigint, request_id varchar,
+                    status varchar, project_id bigint, cell_id bigint);
+                insert into recruitment_notification values (1,'R1','IN_PROGRESS',1,null);
+                insert into project_mst values (1,'Cloud');
+                alter table recruitment_interview_detail add recruitment_notification_id bigint default 1;
+                alter table recruitment_interview_detail add department_shortlisted_at timestamp;
                 """);
         var factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(source);
@@ -59,6 +68,11 @@ class AgencyVacancySummaryTest {
                     .extracting("designationName", "levelName", "submittedApplicantCount", "rejectedCount", "inProcessCount")
                     .containsExactly(tuple("Trainer", "L1", 4L, 2L, 1L),
                             tuple("Trainer", "L2", 0L, 0L, 0L), tuple("Designer", "L1", 1L, 0L, 1L));
+            jdbc.update("insert into recruitment_interview_detail values (9,12,7,true,'INTERVIEW_SCHEDULED_BY_AGENCY',null,1,null)");
+            var interviews = new JpaRepositoryFactory(manager).getRepository(RecruitmentInterviewDetailRepository.class);
+            assertThat(interviews.findShortlistedCandidateProjectSummariesByAgency(7L))
+                    .extracting("projectName", "designationName", "shortlistedCandidatesCount", "scheduledCount")
+                    .containsExactly(tuple("Cloud", "Designer", 1L, 1L));
         } finally {
             factory.destroy();
         }

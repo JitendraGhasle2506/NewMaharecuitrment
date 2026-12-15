@@ -64,23 +64,38 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
             + "order by candidate.departmentShortlistedAt desc, candidate.createdDateTime desc")
     List<RecruitmentInterviewDetailEntity> findAllShortlistedCandidatesByAgency(@Param("agencyId") Long agencyId);
 
-    @Query("select n.recruitmentNotificationId as recruitmentNotificationId, "
-            + "n.requestId as requestId, "
-            + "coalesce(cell.cellName, p.projectName) as projectName, "
-            + "count(c.recruitmentInterviewDetailId) as shortlistedCandidatesCount, "
-            + "max(c.departmentShortlistedAt) as latestShortlistedAt "
-            + "from RecruitmentInterviewDetailEntity c "
-            + "join c.recruitmentNotification n "
-            + "left join n.projectMst p left join n.cell cell "
-            + "where c.agency.agencyId = :agencyId "
-            + "and c.active = true "
-            + "and c.candidateStatus in ("
-            + "com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus.SHORTLISTED_BY_DEPARTMENT, "
-            + "com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus.INTERVIEW_SCHEDULED_BY_AGENCY"
-            + ") "
-            + "and c.finalDecisionStatus is null "
-            + "group by n.recruitmentNotificationId, n.requestId, p.projectName, cell.cellName "
-            + "order by max(c.departmentShortlistedAt) desc")
+    @Query("""
+            select n.recruitmentNotificationId as recruitmentNotificationId, n.requestId as requestId,
+                   coalesce(cell.cellName, p.projectName) as projectName, p.projectId as projectId, cell.cellId as cellId,
+                   v.recruitmentDesignationVacancyId as vacancyId, d.designationName as designationName,
+                   coalesce(nullif(trim(l.levelName), ''), v.levelCode) as levelName, v.numberOfVacancy as vacancies,
+                   t.notifiedAt as notifiedAt, cast(n.status as string) as notificationStatus,
+                   count(c) as submittedCount,
+                   sum(case when c.finalDecisionStatus = 'REJECTED' or
+                       (c.finalDecisionStatus is null and c.candidateStatus = REJECTED_BY_DEPARTMENT)
+                       then 1 else 0 end) as rejectedCount,
+                   sum(case when c.finalDecisionStatus is null and c.candidateStatus <> REJECTED_BY_DEPARTMENT
+                       then 1 else 0 end) as inProcessCount,
+                   sum(case when c.finalDecisionStatus is null and c.candidateStatus = SHORTLISTED_BY_DEPARTMENT
+                       then 1 else 0 end) as shortlistedCandidatesCount,
+                   sum(case when c.finalDecisionStatus is null and c.candidateStatus = INTERVIEW_SCHEDULED_BY_AGENCY
+                       then 1 else 0 end) as scheduledCount,
+                   max(c.departmentShortlistedAt) as latestShortlistedAt
+            from RecruitmentInterviewDetailEntity c join c.recruitmentNotification n
+            join c.designationVacancy v left join v.designationMst d
+            left join d.levels l on upper(l.levelCode) = upper(v.levelCode)
+            left join n.projectMst p left join n.cell cell
+            left join AgencyNotificationTrackingEntity t on t.recruitmentNotification = n and t.agency = c.agency
+            where c.agency.agencyId = :agencyId and c.active = true
+              and not exists (select 1 from EmployeeEntity e where e.preOnboarding.interviewDetail = c
+                              and upper(e.status) = 'RESIGNED')
+            group by n.recruitmentNotificationId, n.requestId, p.projectId, cell.cellId, p.projectName, cell.cellName,
+                     v.recruitmentDesignationVacancyId, d.designationName, l.levelName, v.levelCode, v.numberOfVacancy,
+                     t.notifiedAt, n.status
+            having sum(case when c.finalDecisionStatus is null and c.candidateStatus in
+                        (SHORTLISTED_BY_DEPARTMENT, INTERVIEW_SCHEDULED_BY_AGENCY) then 1 else 0 end) > 0
+            order by max(c.departmentShortlistedAt) desc, v.recruitmentDesignationVacancyId
+            """)
     List<AgencyShortlistedCandidateProjectSummaryProjection> findShortlistedCandidateProjectSummariesByAgency(
             @Param("agencyId") Long agencyId);
 
@@ -91,7 +106,11 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
             + "join fetch candidate.designationVacancy vacancy "
             + "left join fetch vacancy.designationMst designation "
             + "where candidate.agency.agencyId = :agencyId "
-            + "and candidate.recruitmentNotification.recruitmentNotificationId = :recruitmentNotificationId "
+            + "and candidate.recruitmentNotification.recruitmentNotificationId in :notificationIds "
+            + "and (:vacancyId is null or vacancy.recruitmentDesignationVacancyId = :vacancyId) "
+            + "and (:scheduled is null or (:scheduled = true and candidate.candidateStatus = INTERVIEW_SCHEDULED_BY_AGENCY) "
+            + "or (:scheduled = false and candidate.candidateStatus = SHORTLISTED_BY_DEPARTMENT)) "
+            + "and not exists (select 1 from EmployeeEntity e where e.preOnboarding.interviewDetail = candidate and upper(e.status) = 'RESIGNED') "
             + "and candidate.active = true "
             + "and candidate.candidateStatus in ("
             + "com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus.SHORTLISTED_BY_DEPARTMENT, "
@@ -107,7 +126,11 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
                     + "left join candidate.designationVacancy vacancy "
                     + "left join vacancy.designationMst designation "
                     + "where candidate.agency.agencyId = :agencyId "
-                    + "and candidate.recruitmentNotification.recruitmentNotificationId = :recruitmentNotificationId "
+                    + "and candidate.recruitmentNotification.recruitmentNotificationId in :notificationIds "
+                    + "and (:vacancyId is null or vacancy.recruitmentDesignationVacancyId = :vacancyId) "
+                    + "and (:scheduled is null or (:scheduled = true and candidate.candidateStatus = INTERVIEW_SCHEDULED_BY_AGENCY) "
+                    + "or (:scheduled = false and candidate.candidateStatus = SHORTLISTED_BY_DEPARTMENT)) "
+                    + "and not exists (select 1 from EmployeeEntity e where e.preOnboarding.interviewDetail = candidate and upper(e.status) = 'RESIGNED') "
                     + "and candidate.active = true "
                     + "and candidate.candidateStatus in ("
                     + "com.maharecruitment.gov.in.recruitment.entity.RecruitmentCandidateStatus.SHORTLISTED_BY_DEPARTMENT, "
@@ -119,7 +142,9 @@ public interface RecruitmentInterviewDetailRepository extends JpaRepository<Recr
                     + "or upper(designation.designationName) like :searchPattern)")
     Page<RecruitmentInterviewDetailEntity> findShortlistedCandidatesByAgency(
             @Param("agencyId") Long agencyId,
-            @Param("recruitmentNotificationId") Long recruitmentNotificationId,
+            @Param("notificationIds") List<Long> notificationIds,
+            @Param("vacancyId") Long vacancyId,
+            @Param("scheduled") Boolean scheduled,
             @Param("searchPattern") String searchPattern,
             Pageable pageable);
 

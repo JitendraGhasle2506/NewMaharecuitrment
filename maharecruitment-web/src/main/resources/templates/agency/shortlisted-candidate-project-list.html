@@ -11,10 +11,10 @@
     <th:block th:replace="~{header/header :: var-sidebar-header('Agency', 'Shortlisted Candidate Projects', ~{::section})}">
         <section>
             <div class="card add-emp-card">
-                <div class="header d-flex justify-content-between align-items-center">
+                <div class="header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
                         <h2 class="mb-0">Shortlisted Candidate Projects</h2>
-                        <small class="text-muted">Click the request ID or project name to expand shortlisted candidates under that project</small>
+                        <small class="text-muted">Select a project or count to view candidates and manage interviews.</small>
                     </div>
                     <a class="btn btn-outline-secondary btn-sm" th:href="@{/agency/recruitment-notifications}">
                         Back to Notifications
@@ -38,87 +38,78 @@
                         <span th:text="${errorMessage}">Unable to save interview details.</span>
                         <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
-                    <div class="alert alert-info d-flex align-items-center gap-2"
-                        th:if="${!#lists.isEmpty(shortlistedProjects) and expandedRecruitmentNotificationId == null}"
-                        role="alert">
-                        <i class="fa-solid fa-circle-info"></i>
-                        <span>Click any request ID or project name to view shortlisted candidates below it.</span>
-                    </div>
-
                     <div class="table-responsive">
-                        <table class="table table-bordered table-sm align-middle">
+                        <table class="table table-bordered align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>#</th>
-                                    <th>Request ID</th>
-                                    <th>Project</th>
-                                    <th class="text-end">Shortlisted Candidates</th>
-                                    <th>Latest Shortlisted On</th>
+                                    <th scope="col" class="text-nowrap">Project</th>
+                                    <th scope="col" class="text-nowrap">Designation</th>
+                                    <th scope="col" class="text-nowrap text-center">Level</th>
+                                    <th scope="col" class="text-nowrap text-center">Vacancies</th>
+                                    <th scope="col" class="text-nowrap text-center">Submitted</th>
+                                    <th scope="col" class="text-nowrap text-center">Rejected</th>
+                                    <th scope="col" class="text-nowrap text-center">In Process</th>
+                                    <th scope="col" class="text-nowrap text-center">Shortlisted</th>
+                                    <th scope="col" class="text-nowrap text-center">Interview Scheduled</th>
+                                    <th scope="col" class="text-nowrap text-center">Notified On</th>
+                                    <th scope="col" class="text-nowrap text-center">Status</th>
+                                    <th scope="col" class="text-nowrap text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:if="${#lists.isEmpty(shortlistedProjects)}">
-                                    <td colspan="5" class="text-center text-muted">No shortlisted candidates found.</td>
+                                    <td colspan="12" class="text-center text-muted py-4">No shortlisted candidates found.</td>
                                 </tr>
-                                <th:block th:each="item, stat : ${shortlistedProjects}"
-                                    th:with="isExpanded=${expandedRecruitmentNotificationId != null and expandedRecruitmentNotificationId == item.recruitmentNotificationId}">
-                                    <tr th:classappend="${isExpanded} ? ' table-active'">
-                                        <td th:text="${stat.count}">1</td>
+                                <th:block th:each="item : ${shortlistedProjects}"
+                                    th:with="isExpanded=${expandedRecruitmentNotificationId == item.recruitmentNotificationId},
+                                             toggleUrl=${isExpanded and vacancyId == null} ? @{/agency/shortlisted-candidates} : @{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId})}">
+                                    <tr th:each="v, stat : ${item.vacancies}" class="text-center"
+                                        th:classappend="${isExpanded and (vacancyId == null or vacancyId == v.vacancyId)} ? 'table-primary'">
+                                        <td th:if="${stat.first}" th:rowspan="${stat.size}" class="text-start">
+                                            <a th:href="${toggleUrl}" class="fw-semibold text-decoration-none"
+                                               th:text="${item.projectName ?: 'Unassigned project'}">Project</a>
+                                        </td>
+                                        <td class="text-start fw-semibold" th:text="${v.designationName ?: '-'}"></td>
+                                        <td class="text-nowrap text-capitalize" th:text="${v.levelName ?: '-'}"></td>
+                                        <td th:text="${v.vacancies}"></td>
+                                        <td th:text="${v.submittedCount}"></td>
+                                        <td th:text="${v.rejectedCount}"></td>
+                                        <td th:text="${v.inProcessCount}"></td>
                                         <td>
-                                            <a th:href="${isExpanded} ? @{/agency/shortlisted-candidates} : @{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId})}"
-                                                class="text-decoration-none text-dark d-inline-flex align-items-center gap-2 fw-semibold">
-                                                <i class="fa-solid"
-                                                    th:classappend="${isExpanded} ? ' fa-chevron-down' : ' fa-chevron-right'"></i>
-                                                <span th:text="${item.requestId != null ? item.requestId : '-'}">REQ-0000</span>
-                                            </a>
-                                            <div class="small mt-1">
-                                                <a th:href="${isExpanded} ? @{/agency/shortlisted-candidates} : @{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId})}"
-                                                    class="text-decoration-underline"
-                                                    th:text="${isExpanded} ? 'Hide shortlisted candidates' : 'Show shortlisted candidates'">
-                                                    Show shortlisted candidates
-                                                </a>
-                                            </div>
+                                            <a th:if="${v.shortlistedCandidatesCount > 0}" class="badge rounded-pill text-bg-primary px-3 py-2"
+                                               th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId},vacancyId=${v.vacancyId},scheduled=false)}"
+                                               th:attr="aria-label=${'Shortlisted for ' + v.designationName + ' ' + v.levelName + ': ' + v.shortlistedCandidatesCount}"
+                                               th:text="${v.shortlistedCandidatesCount}"></a>
+                                            <span th:unless="${v.shortlistedCandidatesCount > 0}" class="text-muted">0</span>
                                         </td>
                                         <td>
-                                            <a th:href="${isExpanded} ? @{/agency/shortlisted-candidates} : @{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId})}"
-                                                class="text-decoration-none text-dark d-inline-flex align-items-center gap-2">
-                                                <span class="fw-semibold"
-                                                    th:text="${item.projectName != null ? item.projectName : '-'}">Project</span>
-                                            </a>
-                                            <div class="small mt-1">
-                                                <a th:href="${isExpanded} ? @{/agency/shortlisted-candidates} : @{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId})}"
-                                                    class="text-decoration-underline"
-                                                    th:text="${isExpanded} ? 'Hide project shortlist' : 'Show project shortlist'">
-                                                    Show project shortlist
-                                                </a>
-                                            </div>
+                                            <a th:if="${v.scheduledCount > 0}" class="badge rounded-pill text-bg-success px-3 py-2"
+                                               th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId},vacancyId=${v.vacancyId},scheduled=true)}"
+                                               th:attr="aria-label=${'Interview scheduled for ' + v.designationName + ' ' + v.levelName + ': ' + v.scheduledCount}"
+                                               th:text="${v.scheduledCount}"></a>
+                                            <span th:unless="${v.scheduledCount > 0}" class="text-muted">0</span>
                                         </td>
-                                        <td class="text-end"
-                                            th:text="${item.shortlistedCandidatesCount != null ? item.shortlistedCandidatesCount : 0}">
-                                            0
-                                        </td>
-                                        <td
-                                            th:text="${item.latestShortlistedAt != null ? #temporals.format(item.latestShortlistedAt, 'dd-MM-yyyy HH:mm') : '-'}">
-                                            -
+                                        <td class="text-nowrap" th:text="${v.notifiedAt != null ? #temporals.format(v.notifiedAt, 'dd-MM-yyyy') : '-'}"></td>
+                                        <td class="text-nowrap" th:text="${#strings.replace(v.notificationStatus, '_', ' ')}"></td>
+                                        <td>
+                                            <a class="btn btn-sm btn-outline-primary"
+                                               th:href="${isExpanded and vacancyId == v.vacancyId and scheduled == null} ? @{/agency/shortlisted-candidates} : @{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId},vacancyId=${v.vacancyId})}"
+                                               th:text="${isExpanded and vacancyId == v.vacancyId and scheduled == null} ? 'Hide' : 'View'">View</a>
                                         </td>
                                     </tr>
                                     <tr th:if="${isExpanded}" data-expanded-shortlist="true">
-                                        <td colspan="5" class="p-0 border-top-0">
+                                        <td colspan="12" class="p-0 border-top-0">
                                             <div class="p-3 bg-light-subtle border-top">
                                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                                                     <div>
-                                                         <h6 class="mb-0">Shortlisted Candidates</h6>
-                                                         <small class="text-muted"
-                                                             th:text="${(item.requestId != null ? item.requestId : '-') + ' | ' + (item.projectName != null ? item.projectName : '-')}">
-                                                             Request | Project
-                                                         </small>
-                                                     </div>
-                                                     <div class="d-flex align-items-center gap-3">
+                                                     <h6 class="mb-0" th:text="${scheduled == null ? 'Shortlisted and scheduled candidates' : (scheduled ? 'Interview Scheduled' : 'Shortlisted Candidates')}"></h6>
+                                                     <div class="d-flex align-items-center flex-wrap gap-2">
                                                          <form autocomplete="off" th:action="@{/agency/shortlisted-candidates}" method="get" class="d-flex gap-1">
                                                              <input autocomplete="off" type="hidden" name="open" th:value="${item.recruitmentNotificationId}">
+                                                             <input type="hidden" name="vacancyId" th:if="${vacancyId != null}" th:value="${vacancyId}">
+                                                             <input type="hidden" name="scheduled" th:if="${scheduled != null}" th:value="${scheduled}">
                                                              <input autocomplete="off" type="text" name="search" class="form-control form-control-sm" 
                                                                     placeholder="Search candidates..." 
-                                                                    th:value="${searchTerm}" style="width: 200px;">
+                                                                    aria-label="Search candidates" th:value="${searchTerm}">
                                                              <button class="btn btn-primary btn-sm" type="submit">Search</button>
                                                          </form>
                                                          <span class="badge text-bg-primary"
@@ -146,7 +137,7 @@
                                                          <tbody>
                                                                  <tr th:if="${candidatePage.empty}">
                                                                      <td colspan="9" class="text-center text-muted">
-                                                                         No shortlisted candidates found for this request.
+                                                                         No matching shortlisted candidates found.
                                                                      </td>
                                                                  </tr>
                                                                  <tr th:each="candidate, candidateStat : ${expandedShortlistedCandidates}">
@@ -218,8 +209,7 @@
                                                                              data-bs-toggle="modal"
                                                                              data-bs-target="#scheduleInterviewModal"
                                                                              th:attr="
-                                                                                 data-notification-id=${candidate.recruitmentNotificationId},
-                                                                                 data-candidate-id=${candidate.recruitmentInterviewDetailId},
+                                                                                 data-schedule-url=@{/agency/shortlisted-candidates/{notification}/candidates/{candidateId}/schedule-interview(notification=${candidate.recruitmentNotificationId},candidateId=${candidate.recruitmentInterviewDetailId})},
                                                                                  data-candidate-name=${candidate.candidateName},
                                                                                  data-request-id=${candidate.requestId},
                                                                                  data-project-name=${candidate.projectName},
@@ -255,11 +245,11 @@
                                                         <ul class="pagination app-pagination mb-0">
                                                             <li class="page-item" th:classappend="${candidatePage.first} ? ' disabled'">
                                                                 <a class="page-link"
-                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, page=${candidatePage.number - 1}, size=${candidatePage.size}, search=${searchTerm})}">Prev</a>
+                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, vacancyId=${vacancyId}, scheduled=${scheduled}, page=${candidatePage.number - 1}, size=${candidatePage.size}, search=${searchTerm})}">Prev</a>
                                                             </li>
                                                             <li class="page-item" th:classappend="${candidatePage.number == 0} ? ' active'">
                                                                 <a class="page-link"
-                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, page=0, size=${candidatePage.size}, search=${searchTerm})}">1</a>
+                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, vacancyId=${vacancyId}, scheduled=${scheduled}, page=0, size=${candidatePage.size}, search=${searchTerm})}">1</a>
                                                             </li>
                                                             <li class="page-item disabled" th:if="${middleStart > 1}">
                                                                 <span class="page-link app-pagination-ellipsis">...</span>
@@ -269,7 +259,7 @@
                                                                     th:each="pageIndex : ${#numbers.sequence(middleStart, middleEnd)}"
                                                                     th:classappend="${pageIndex == candidatePage.number} ? ' active'">
                                                                     <a class="page-link"
-                                                                        th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, page=${pageIndex}, size=${candidatePage.size}, search=${searchTerm})}"
+                                                                        th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, vacancyId=${vacancyId}, scheduled=${scheduled}, page=${pageIndex}, size=${candidatePage.size}, search=${searchTerm})}"
                                                                         th:text="${pageIndex + 1}">2</a>
                                                                 </li>
                                                             </th:block>
@@ -279,12 +269,12 @@
                                                             <li class="page-item" th:if="${candidatePage.totalPages > 1}"
                                                                 th:classappend="${candidatePage.number == candidatePage.totalPages - 1} ? ' active'">
                                                                 <a class="page-link"
-                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, page=${candidatePage.totalPages - 1}, size=${candidatePage.size}, search=${searchTerm})}"
+                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, vacancyId=${vacancyId}, scheduled=${scheduled}, page=${candidatePage.totalPages - 1}, size=${candidatePage.size}, search=${searchTerm})}"
                                                                     th:text="${candidatePage.totalPages}">2</a>
                                                             </li>
                                                             <li class="page-item" th:classappend="${candidatePage.last} ? ' disabled'">
                                                                 <a class="page-link"
-                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, page=${candidatePage.number + 1}, size=${candidatePage.size}, search=${searchTerm})}">Next</a>
+                                                                    th:href="@{/agency/shortlisted-candidates(open=${item.recruitmentNotificationId}, vacancyId=${vacancyId}, scheduled=${scheduled}, page=${candidatePage.number + 1}, size=${candidatePage.size}, search=${searchTerm})}">Next</a>
                                                             </li>
                                                         </ul>
                                                     </nav>
@@ -344,71 +334,10 @@
                     </div>
                 </div>
             </div>
+            <script defer th:src="@{/js/agency-shortlist.js}"></script>
         </section>
     </th:block>
 
-    <script th:inline="javascript">
-        const contextPath = /*[[@{/}]]*/ '/';
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const scheduleForm = document.getElementById('scheduleInterviewForm');
-            const scheduleModalLabel = document.getElementById('scheduleInterviewModalLabel');
-            const scheduleModalContext = document.getElementById('scheduleInterviewModalContext');
-            const scheduleDateInput = document.getElementById('scheduleInterviewDate');
-            const scheduleTimeSlotInput = document.getElementById('scheduleInterviewTimeSlot');
-            const scheduleLinkInput = document.getElementById('scheduleInterviewLink');
-            const scheduleRemarksInput = document.getElementById('scheduleInterviewRemarks');
-            const scheduleSubmitButton = document.getElementById('scheduleInterviewSubmitButton');
-            const pageMessage = document.getElementById('pageMessage');
-            const expandedShortlist = document.querySelector('[data-expanded-shortlist="true"]');
-
-            document.querySelectorAll('.shortlist-schedule-trigger').forEach((trigger) => {
-                trigger.addEventListener('click', () => {
-                    const notificationId = trigger.getAttribute('data-notification-id');
-                    const candidateId = trigger.getAttribute('data-candidate-id');
-                    const candidateName = trigger.getAttribute('data-candidate-name') || 'Candidate';
-                    const requestId = trigger.getAttribute('data-request-id') || '-';
-                    const projectName = trigger.getAttribute('data-project-name') || '-';
-                    const interviewDate = trigger.getAttribute('data-interview-date') || '';
-                    const interviewTimeSlot = trigger.getAttribute('data-interview-time-slot') || '';
-                    const interviewLink = trigger.getAttribute('data-interview-link') || '';
-                    const interviewRemarks = trigger.getAttribute('data-interview-remarks') || '';
-                    const isReschedule = Boolean(interviewDate || interviewTimeSlot || interviewLink || interviewRemarks);
-
-                    if (!scheduleForm || !notificationId || !candidateId) {
-                        return;
-                    }
-
-                    scheduleForm.action = `${contextPath}agency/shortlisted-candidates/${notificationId}/candidates/${candidateId}/schedule-interview`;
-                    scheduleModalLabel.textContent = isReschedule ? 'Reschedule Interview' : 'Schedule Interview';
-                    scheduleModalContext.textContent = `${candidateName} | ${requestId} | ${projectName}`;
-                    scheduleDateInput.value = interviewDate;
-                    scheduleTimeSlotInput.value = interviewTimeSlot;
-                    scheduleLinkInput.value = interviewLink;
-                    scheduleRemarksInput.value = interviewRemarks;
-                    scheduleSubmitButton.textContent = isReschedule ? 'Update Interview' : 'Save Interview';
-                });
-            });
-
-            if (pageMessage) {
-                pageMessage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            } else if (expandedShortlist) {
-                expandedShortlist.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        });
-
-        function openManagedDocument(path) {
-            if (!path) {
-                return;
-            }
-            try {
-                const encodedPath = encodeURIComponent(btoa(path));
-                window.open(contextPath + "documents/view?path=" + encodedPath, "_blank");
-            } catch (error) {
-                alert("Unable to open resume document.");
-            }
-        }
-    </script>
 </body>
 
 </html>

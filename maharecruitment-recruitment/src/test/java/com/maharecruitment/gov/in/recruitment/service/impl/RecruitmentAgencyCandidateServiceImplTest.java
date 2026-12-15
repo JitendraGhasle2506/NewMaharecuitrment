@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.InvocationHandler;
+import com.maharecruitment.gov.in.recruitment.repository.projection.AgencyShortlistedCandidateProjectSummaryProjection;
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -102,6 +103,9 @@ class RecruitmentAgencyCandidateServiceImplTest {
         RecruitmentInterviewDetailRepository interviewDetailRepository = proxyWithDefaults(
                 RecruitmentInterviewDetailRepository.class,
                 (proxy, method, args) -> switch (method.getName()) {
+                    case "findShortlistedCandidateProjectSummariesByAgency" -> List.of(
+                            shortlist(21L, 5L, null, 2L), shortlist(22L, null, 5L, 1L),
+                            shortlist(23L, 5L, null, 3L));
                     case "findRecentApplications" -> {
                         if (!recentApplicationExists.get()) {
                             yield List.of();
@@ -210,6 +214,28 @@ class RecruitmentAgencyCandidateServiceImplTest {
                 assessmentFeedbackRepository,
                 actionService,
                 levelExperienceRepository);
+    }
+
+    private AgencyShortlistedCandidateProjectSummaryProjection shortlist(Long notification, Long project,
+            Long cell, Long count) {
+        return proxyWithDefaults(AgencyShortlistedCandidateProjectSummaryProjection.class,
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getRecruitmentNotificationId" -> notification;
+                    case "getProjectId" -> project;
+                    case "getCellId" -> cell;
+                    case "getProjectName" -> "Infrastructure";
+                    case "getShortlistedCandidatesCount" -> count;
+                    default -> null;
+                });
+    }
+
+    @Test
+    void combinesNotificationsForOneProjectWithoutMergingSameNamedCell() {
+        var projects = service.getShortlistedCandidateProjects(7L);
+        assertEquals(2, projects.size());
+        assertEquals(List.of(21L, 23L), projects.get(0).getNotificationIds());
+        assertEquals(5L, projects.get(0).getShortlistedCandidatesCount());
+        assertEquals(List.of(22L), projects.get(1).getNotificationIds());
     }
 
     @Test

@@ -23,7 +23,9 @@ public interface RecruitmentAgencyCandidateService {
 
     Page<AgencyShortlistedCandidateView> getShortlistedCandidates(
             Long agencyId,
-            Long recruitmentNotificationId,
+            List<Long> notificationIds,
+            Long vacancyId,
+            Boolean scheduled,
             String search,
             Pageable pageable);
 

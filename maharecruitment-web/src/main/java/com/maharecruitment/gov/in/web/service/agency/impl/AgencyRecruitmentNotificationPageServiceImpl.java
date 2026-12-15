@@ -126,11 +126,13 @@ public class AgencyRecruitmentNotificationPageServiceImpl implements AgencyRecru
     @Override
     public Page<AgencyShortlistedCandidateView> getShortlistedCandidates(
             String actorEmail,
-            Long recruitmentNotificationId,
+            List<Long> notificationIds,
+            Long vacancyId,
+            Boolean scheduled,
             String search,
             Pageable pageable) {
         AgencyUserContext context = resolveAgencyUserContext(actorEmail);
-        return candidateService.getShortlistedCandidates(context.agencyId(), recruitmentNotificationId, search, pageable);
+        return candidateService.getShortlistedCandidates(context.agencyId(), notificationIds, vacancyId, scheduled, search, pageable);
     }
 
     @Override

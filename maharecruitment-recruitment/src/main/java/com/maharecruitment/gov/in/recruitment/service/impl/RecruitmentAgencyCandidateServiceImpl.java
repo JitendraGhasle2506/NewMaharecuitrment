@@ -6,6 +6,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
+import com.maharecruitment.gov.in.recruitment.repository.projection.AgencyShortlistedCandidateProjectSummaryProjection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -104,17 +107,24 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
     public List<AgencyShortlistedCandidateProjectView> getShortlistedCandidateProjects(Long agencyId) {
         requirePositiveId(agencyId, "Agency id is required.");
 
-        return interviewDetailRepository.findShortlistedCandidateProjectSummariesByAgency(agencyId)
-                .stream()
-                .map(summary -> AgencyShortlistedCandidateProjectView.builder()
-                        .recruitmentNotificationId(summary.getRecruitmentNotificationId())
-                        .requestId(summary.getRequestId())
-                        .projectName(summary.getProjectName())
-                        .shortlistedCandidatesCount(summary.getShortlistedCandidatesCount() == null
-                                ? 0L
-                                : summary.getShortlistedCandidatesCount())
-                        .latestShortlistedAt(summary.getLatestShortlistedAt())
-                        .build())
+        record Target(Long cell, Long project, Long unassignedNotification) {}
+        var groups = interviewDetailRepository.findShortlistedCandidateProjectSummariesByAgency(agencyId)
+                .stream().collect(Collectors.groupingBy(row -> new Target(row.getCellId(),
+                        row.getCellId() == null ? row.getProjectId() : null,
+                        row.getCellId() == null && row.getProjectId() == null ? row.getRecruitmentNotificationId() : null),
+                        LinkedHashMap::new, Collectors.toList()));
+        return groups.values().stream().map(rows -> {
+            var latest = rows.get(0);
+            return AgencyShortlistedCandidateProjectView.builder()
+                    .recruitmentNotificationId(latest.getRecruitmentNotificationId())
+                    .notificationIds(rows.stream().map(AgencyShortlistedCandidateProjectSummaryProjection::getRecruitmentNotificationId).distinct().toList())
+                    .vacancies(rows)
+                    .requestId(latest.getRequestId())
+                    .projectName(latest.getProjectName())
+                    .shortlistedCandidatesCount(rows.stream().mapToLong(row -> row.getShortlistedCandidatesCount()).sum())
+                    .latestShortlistedAt(latest.getLatestShortlistedAt())
+                    .build();
+        })
                 .toList();
     }
 
@@ -131,11 +141,15 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
     @Override
     public Page<AgencyShortlistedCandidateView> getShortlistedCandidates(
             Long agencyId,
-            Long recruitmentNotificationId,
+            List<Long> notificationIds,
+            Long vacancyId,
+            Boolean scheduled,
             String search,
             Pageable pageable) {
         requirePositiveId(agencyId, "Agency id is required.");
-        requirePositiveId(recruitmentNotificationId, "Recruitment notification id is required.");
+        if (notificationIds == null || notificationIds.isEmpty()) {
+            return Page.empty();
+        }
 
         String searchPattern = null;
         if (StringUtils.hasText(search)) {
@@ -145,7 +159,9 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
         Pageable resolvedPageable = pageable == null ? Pageable.unpaged() : pageable;
         return interviewDetailRepository.findShortlistedCandidatesByAgency(
                         agencyId,
-                        recruitmentNotificationId,
+                        notificationIds,
+                        vacancyId,
+                        scheduled,
                         searchPattern,
                         resolvedPageable)
                 .map(this::toShortlistedCandidateView);

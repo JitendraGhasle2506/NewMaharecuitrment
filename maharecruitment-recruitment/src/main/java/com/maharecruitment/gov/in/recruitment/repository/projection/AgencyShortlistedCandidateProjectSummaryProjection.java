@@ -6,11 +6,26 @@ public interface AgencyShortlistedCandidateProjectSummaryProjection {
 
     Long getRecruitmentNotificationId();
 
+    Long getProjectId();
+
+    Long getCellId();
+
     String getRequestId();
 
     String getProjectName();
 
     Long getShortlistedCandidatesCount();
+
+    Long getVacancyId();
+    String getDesignationName();
+    String getLevelName();
+    Long getVacancies();
+    Long getSubmittedCount();
+    Long getRejectedCount();
+    Long getInProcessCount();
+    Long getScheduledCount();
+    LocalDateTime getNotifiedAt();
+    String getNotificationStatus();
 
     LocalDateTime getLatestShortlistedAt();
 }
