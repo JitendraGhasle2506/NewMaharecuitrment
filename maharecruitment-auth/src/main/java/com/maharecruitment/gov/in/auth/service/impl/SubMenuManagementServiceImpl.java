@@ -120,6 +120,7 @@ public class SubMenuManagementServiceImpl implements SubMenuManagementService {
         entity.setUrl(validated.url());
         entity.setIcon(validated.icon());
         entity.setIsActive(validated.isActive());
+        entity.setDisplayOrder(validated.displayOrder());
         entity.setRoles(validated.roles());
     }
 
@@ -152,7 +153,8 @@ public class SubMenuManagementServiceImpl implements SubMenuManagementService {
                 normalizedUrl,
                 icon,
                 isActive,
-                roles);
+                roles,
+                request.getDisplayOrder());
     }
 
     private ValidatedSubMenu validateForUpdate(Long subMenuId, SubMenuUpsertRequest request) {
@@ -187,7 +189,8 @@ public class SubMenuManagementServiceImpl implements SubMenuManagementService {
                 normalizedUrl,
                 icon,
                 isActive,
-                roles);
+                roles,
+                request.getDisplayOrder());
     }
 
     private MstMenu validateParentMenu(Long menuId) {
@@ -268,6 +271,7 @@ public class SubMenuManagementServiceImpl implements SubMenuManagementService {
             String url,
             String icon,
             Character isActive,
-            Set<Role> roles) {
+            Set<Role> roles,
+            Integer displayOrder) {
     }
 }

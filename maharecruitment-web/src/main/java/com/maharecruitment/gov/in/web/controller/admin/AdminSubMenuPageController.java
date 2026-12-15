@@ -172,6 +172,7 @@ public class AdminSubMenuPageController {
         request.setControllerName(form.getControllerName());
         request.setUrl(form.getUrl());
         request.setIcon(form.getIcon());
+        request.setDisplayOrder(form.getDisplayOrder());
         request.setIsActive(form.getIsActive() == null || form.getIsActive().isBlank()
                 ? 'Y'
                 : Character.toUpperCase(form.getIsActive().trim().charAt(0)));
@@ -187,6 +188,7 @@ public class AdminSubMenuPageController {
         form.setControllerName(existing.getControllerName());
         form.setUrl(existing.getUrl());
         form.setIcon(existing.getIcon());
+        form.setDisplayOrder(existing.getDisplayOrder());
         form.setIsActive(existing.getIsActive() == null ? "Y" : String.valueOf(existing.getIsActive()));
         form.setRoleIds(existing.getRoles() == null
                 ? List.of()

@@ -19,6 +19,7 @@ public class MstSubMenuServiceImpl implements MstSubMenuService {
     private static final Comparator<MstSubMenu> SUB_MENU_ORDER = Comparator
             .comparing((MstSubMenu subMenu) -> subMenu.getMenu() != null ? subMenu.getMenu().getMenuId() : null,
                     Comparator.nullsLast(Long::compareTo))
+            .thenComparing(MstSubMenu::getDisplayOrder, Comparator.nullsLast(Integer::compareTo))
             .thenComparing(MstSubMenu::getSubMenuId, Comparator.nullsLast(Long::compareTo));
 
     private final MstSubMenuRepository mstSubMenuRepository;

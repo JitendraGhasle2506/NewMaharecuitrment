@@ -15,6 +15,7 @@ public class SubMenuUpsertRequest {
     private String subMenuNameMarathi;
     private String controllerName;
     private String url;
+    private Integer displayOrder;
     private String icon;
     private Character isActive;
     private List<Long> roleIds = new ArrayList<>();

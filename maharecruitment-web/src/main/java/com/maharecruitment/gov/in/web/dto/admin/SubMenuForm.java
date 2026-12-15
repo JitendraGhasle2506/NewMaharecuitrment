@@ -30,6 +30,9 @@ public class SubMenuForm {
     @Size(max = 255, message = "URL must not exceed 255 characters")
     private String url;
 
+    @jakarta.validation.constraints.Min(value = 0, message = "Display order must be 0 or more")
+    private Integer displayOrder;
+
     @Size(max = 100, message = "Icon must not exceed 100 characters")
     private String icon;
 

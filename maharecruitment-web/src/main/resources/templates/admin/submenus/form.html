@@ -51,6 +51,12 @@
                             <div class="text-danger small" th:if="${#fields.hasErrors('subMenuNameMarathi')}" th:errors="*{subMenuNameMarathi}"></div>
                         </div>
 
+                        <div class="col-md-3">
+                            <label class="form-label">Display Order</label>
+                            <input type="number" min="0" class="form-control" th:field="*{displayOrder}" placeholder="e.g. 10">
+                            <div class="text-danger small" th:if="${#fields.hasErrors('displayOrder')}" th:errors="*{displayOrder}"></div>
+                        </div>
+
                         <div class="col-md-6">
                             <label class="form-label">Controller Name</label>
                             <input type="text" class="form-control" th:field="*{controllerName}" maxlength="150" autocomplete="off">

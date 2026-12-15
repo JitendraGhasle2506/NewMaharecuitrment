@@ -14,6 +14,7 @@ public class MenuUpsertRequest {
     private String menuNameMarathi;
     private String icon;
     private String url;
+    private Integer displayOrder;
     private Integer isSubMenu;
     private String isActive;
     private List<Long> roleIds = new ArrayList<>();

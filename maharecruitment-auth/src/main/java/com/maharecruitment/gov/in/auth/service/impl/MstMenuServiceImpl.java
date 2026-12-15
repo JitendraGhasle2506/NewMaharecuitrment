@@ -34,7 +34,11 @@ public class MstMenuServiceImpl implements MstMenuService {
         if (roleCandidates.isEmpty()) {
             return List.of();
         }
-        return mstMenuRepository.findMenusByRoleNames(roleCandidates);
+        return mstMenuRepository.findMenusByRoleNames(roleCandidates).stream()
+                .sorted(java.util.Comparator
+                        .comparing(MstMenu::getDisplayOrder, java.util.Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(MstMenu::getMenuId, java.util.Comparator.nullsLast(Long::compareTo)))
+                .toList();
     }
 
     private List<String> resolveRoleCandidates(List<String> roleNames) {

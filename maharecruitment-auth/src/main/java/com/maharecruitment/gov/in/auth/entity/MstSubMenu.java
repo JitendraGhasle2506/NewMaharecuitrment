@@ -35,6 +35,9 @@ public class MstSubMenu {
     @Column(name = "controller_name")
     private String controllerName;
 
+    @Column(name = "display_order")
+    private Integer displayOrder;
+
     @Column(name = "url")
     private String url;
 
