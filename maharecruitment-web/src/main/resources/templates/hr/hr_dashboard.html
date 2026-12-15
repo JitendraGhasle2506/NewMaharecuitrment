@@ -74,13 +74,13 @@
                                     </span>
                                 </p>
                                 <strong class="hrd-kpi-value">
-                                    <span th:text="${dashboard.presentEmployees}">0</span>
-                                    <small th:text="'/ ' + ${dashboard.totalEmployees}">/ 0</small>
+                                    <span th:text="${dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees}">0</span>
+                                    <small th:text="'/ ' + (${dashboard.internalEmployees + dashboard.mahaitEmployees})">/ 0</small>
                                 </strong>
-                                <span class="hrd-kpi-note"><span th:text="${dashboard.presentPercent} + '% attendance'">0% attendance</span> &middot; View present / absent <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                                <span class="hrd-kpi-note"><span th:text="${(dashboard.internalEmployees + dashboard.mahaitEmployees) > 0 ? (((dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees) * 200 + (dashboard.internalEmployees + dashboard.mahaitEmployees)) / (2 * (dashboard.internalEmployees + dashboard.mahaitEmployees))) : 0} + '% attendance'">0% attendance</span> &middot; View present / absent <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
                                 <div class="hrd-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                    th:attr="aria-valuenow=${dashboard.presentPercent},aria-label='Present employees out of total employees'">
-                                    <span th:style="'width:' + ${dashboard.presentPercent} + '%'"></span>
+                                    th:attr="aria-valuenow=${(dashboard.internalEmployees + dashboard.mahaitEmployees) > 0 ? (((dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees) * 200 + (dashboard.internalEmployees + dashboard.mahaitEmployees)) / (2 * (dashboard.internalEmployees + dashboard.mahaitEmployees))) : 0},aria-label='Present employees out of total employees'">
+                                    <span th:style="'width:' + ${(dashboard.internalEmployees + dashboard.mahaitEmployees) > 0 ? (((dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees) * 200 + (dashboard.internalEmployees + dashboard.mahaitEmployees)) / (2 * (dashboard.internalEmployees + dashboard.mahaitEmployees))) : 0} + '%'"></span>
                                 </div>
                             </div>
                          </button>
@@ -152,13 +152,13 @@
                                     th:href="@{/hr/attendance-today/details(category='PRESENT')}">
                                     <i class="fa-solid fa-user-check" aria-hidden="true"></i>
                                     <span>Present</span>
-                                    <strong th:text="${dashboard.presentEmployees}">0</strong>
+                                    <strong th:text="${dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees}">0</strong>
                                 </a>
                                 <div class="hrd-attendance-types">
                                     <a th:href="@{/hr/attendance-today/details(category='PRESENT',recruitmentType='INTERNAL')}">
                                         <span>Internal</span><strong th:text="${dashboard.internalPresentEmployees}">0</strong></a>
                                     <a th:href="@{/hr/attendance-today/details(category='PRESENT',recruitmentType='EXTERNAL')}">
-                                        <span>External</span><strong th:text="${dashboard.externalPresentEmployees}">0</strong></a>
+                                        <span>External</span><strong title="Attendance under construction">Coming soon</strong></a>
                                     <a th:href="@{/hr/attendance-today/details(category='PRESENT',recruitmentType='MAHAIT')}">
                                         <span>MAHAIT</span><strong th:text="${dashboard.mahaitPresentEmployees}">0</strong></a>
                                 </div>
@@ -168,13 +168,13 @@
                                     th:href="@{/hr/attendance-today/details(category='ABSENT')}">
                                     <i class="fa-solid fa-user-xmark" aria-hidden="true"></i>
                                     <span>Absent</span>
-                                    <strong th:text="${dashboard.absentEmployees}">0</strong>
+                                    <strong th:text="${T(java.lang.Math).max(0, dashboard.internalEmployees - dashboard.internalPresentEmployees) + T(java.lang.Math).max(0, dashboard.mahaitEmployees - dashboard.mahaitPresentEmployees)}">0</strong>
                                 </a>
                                 <div class="hrd-attendance-types">
                                     <a th:href="@{/hr/attendance-today/details(category='ABSENT',recruitmentType='INTERNAL')}">
                                         <span>Internal</span><strong th:text="${T(java.lang.Math).max(0, dashboard.internalEmployees - dashboard.internalPresentEmployees)}">0</strong></a>
                                     <a th:href="@{/hr/attendance-today/details(category='ABSENT',recruitmentType='EXTERNAL')}">
-                                        <span>External</span><strong th:text="${T(java.lang.Math).max(0, dashboard.externalEmployees - dashboard.externalPresentEmployees)}">0</strong></a>
+                                        <span>External</span><strong title="Attendance under construction">Coming soon</strong></a>
                                     <a th:href="@{/hr/attendance-today/details(category='ABSENT',recruitmentType='MAHAIT')}">
                                         <span>MAHAIT</span><strong th:text="${T(java.lang.Math).max(0, dashboard.mahaitEmployees - dashboard.mahaitPresentEmployees)}">0</strong></a>
                                 </div>
