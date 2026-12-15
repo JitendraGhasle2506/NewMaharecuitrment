@@ -2,6 +2,9 @@ package com.maharecruitment.gov.in.recruitment.service.impl;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.maharecruitment.gov.in.recruitment.repository.projection.AgencyVacancySummary;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
@@ -96,15 +99,18 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                                 buildSearchPattern(searchText),
                                 pageable);
 
-                Set<Long> fullyFilledNotificationIds = notificationPage.isEmpty()
-                                ? Set.of()
-                                : Set.copyOf(designationVacancyRepository.findFullyFilledNotificationIds(
-                                                notificationPage.getContent().stream()
-                                                                .map(AgencyVisibleNotificationProjection::getRecruitmentNotificationId)
-                                                                .toList()));
+                List<Long> ids = notificationPage.stream()
+                                .map(AgencyVisibleNotificationProjection::getRecruitmentNotificationId).toList();
+                Set<Long> fullyFilledNotificationIds = ids.isEmpty() ? Set.of()
+                                : Set.copyOf(designationVacancyRepository.findFullyFilledNotificationIds(ids));
+                Set<String> categories = ids.isEmpty() ? Set.of() : agencyCategories(agencyId);
+                Map<Long, List<AgencyVacancySummary>> vacancies = categories.isEmpty() ? Map.of()
+                                : designationVacancyRepository.findAgencyVacancies(ids, categories).stream()
+                                                .collect(Collectors.groupingBy(AgencyVacancySummary::getNotificationId));
 
                 return notificationPage.map(projection -> toView(
                                 projection,
+                                vacancies.getOrDefault(projection.getRecruitmentNotificationId(), List.of()),
                                 fullyFilledNotificationIds.contains(projection.getRecruitmentNotificationId())));
         }
 
@@ -166,22 +172,12 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                                 ? notification.getProjectMst().getProjectId()
                                 : null;
 
-                // Specialized Filtering: Filter vacancies based on Agency Specialization Categories
-                String agencyCategoriesStr = agencyGlobalRankRepository.findByAgencyAgencyId(agencyId)
-                                .map(com.maharecruitment.gov.in.recruitment.entity.AgencyGlobalRankEntity::getMappedCategories)
-                                .orElse(null);
-
-                final Set<String> agencyCategories = (agencyCategoriesStr != null)
-                                ? java.util.Arrays.stream(agencyCategoriesStr.split(","))
-                                                .map(String::trim)
-                                                .map(String::toUpperCase)
-                                                .collect(java.util.stream.Collectors.toSet())
-                                : Set.of();
+                Set<String> agencyCategories = agencyCategories(agencyId);
 
                 List<DesignationVacancyView> vacancies = notification.getDesignationVacancies().stream()
                                 .filter(v -> {
                                         String cat = v.getDesignationMst().getCategory();
-                                        return cat != null && agencyCategories.contains(cat.trim().toUpperCase());
+                                        return cat != null && agencyCategories.contains(cat.trim().toUpperCase(Locale.ROOT));
                                 })
                                 .map(this::toVacancyView)
                                 .toList();
@@ -268,10 +264,22 @@ public class RecruitmentAgencyNotificationQueryServiceImpl implements Recruitmen
                                 .build();
         }
 
+        private Set<String> agencyCategories(Long agencyId) {
+                return agencyGlobalRankRepository.findByAgencyAgencyId(agencyId)
+                                .map(rank -> rank.getMappedCategories())
+                                .stream()
+                                .flatMap(value -> java.util.Arrays.stream(value.split(",")))
+                                .filter(StringUtils::hasText)
+                                .map(value -> value.trim().toUpperCase(Locale.ROOT))
+                                .collect(Collectors.toSet());
+        }
+
         private AgencyVisibleNotificationView toView(
                         AgencyVisibleNotificationProjection projection,
+                        List<AgencyVacancySummary> vacancies,
                         boolean allPostsFilled) {
                 return AgencyVisibleNotificationView.builder()
+                                .vacancies(vacancies)
                                 .recruitmentNotificationId(projection.getRecruitmentNotificationId())
                                 .requestId(projection.getRequestId())
                                 .departmentRegistrationId(projection.getDepartmentRegistrationId())

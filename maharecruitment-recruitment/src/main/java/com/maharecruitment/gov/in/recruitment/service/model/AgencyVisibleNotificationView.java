@@ -1,6 +1,9 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
+
+import com.maharecruitment.gov.in.recruitment.repository.projection.AgencyVacancySummary;
 
 import com.maharecruitment.gov.in.recruitment.entity.AgencyNotificationTrackingStatus;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentNotificationStatus;
@@ -23,6 +26,9 @@ public class AgencyVisibleNotificationView {
     private Long projectId;
 
     private String projectName;
+
+    @Builder.Default
+    private List<AgencyVacancySummary> vacancies = List.of();
 
     private Integer releasedRank;
 

@@ -171,21 +171,36 @@
             font-weight: 700;
         }
 
-        .an-request {
+        .an-project {
             color: #153d73;
             font-weight: 700;
             text-decoration: none;
-            white-space: nowrap;
         }
 
-        .an-request:hover {
+        .an-project:hover {
             text-decoration: underline;
         }
 
-        .an-project {
-            color: var(--an-ink);
-            font-weight: 600;
-            line-height: 1.35;
+        .an-vacancy > div {
+            padding: 4px 12px;
+            line-height: 1.5rem;
+            white-space: nowrap;
+        }
+
+        .an-vacancy > div + div {
+            border-top: 1px solid #e0e8f4;
+        }
+
+        @media (min-width: 768px) {
+            .an-shell .table tbody td.an-field {
+                padding: 4px 0;
+            }
+
+            .an-shell .table .an-centered {
+                width: 1%;
+                text-align: center;
+                font-variant-numeric: tabular-nums;
+            }
         }
 
         .an-date {
@@ -376,7 +391,7 @@
                         <div class="an-field an-search">
                             <label for="notificationSearch">Search</label>
                             <input autocomplete="off" type="text" id="notificationSearch" class="form-control" name="search"
-                                th:value="${searchTerm}" placeholder="Request ID or project name">
+                                th:value="${searchTerm}" placeholder="Project name">
                         </div>
                         <div class="an-field">
                             <label for="notificationPageSize">Page Size</label>
@@ -411,11 +426,12 @@
                                 <thead>
                                     <tr>
                                         <th>#</th>
-                                        <th>Request</th>
                                         <th>Project</th>
-                                        <th>Notified At</th>
-                                        <th>Application</th>
-                                        <th>Workflow</th>
+                                        <th>Designation</th>
+                                        <th class="an-centered">Level</th>
+                                        <th class="an-centered">Vacancies</th>
+                                        <th>Notified On</th>
+                                        <th>Status</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>
@@ -425,25 +441,36 @@
                                             <span class="an-serial"
                                                 th:text="${notificationPage.number * notificationPage.size + stat.index + 1}">1</span>
                                         </td>
-                                        <td data-label="Request">
-                                            <a th:href="@{/agency/recruitment-notifications/{id}(id=${item.recruitmentNotificationId})}"
-                                                class="an-request"
-                                                th:text="${item.requestId != null ? item.requestId : 'Request'}">REQ-0000</a>
-                                        </td>
                                         <td data-label="Project">
-                                            <div class="an-project"
-                                                th:text="${item.projectName != null ? item.projectName : '-'}">Project Name</div>
+                                            <a th:href="@{/agency/recruitment-notifications/{id}(id=${item.recruitmentNotificationId})}"
+                                                class="an-project" th:text="${item.projectName ?: '-'}">Project Name</a>
                                         </td>
-                                        <td data-label="Notified At">
+                                        <td class="an-field" data-label="Designation">
+                                            <div class="an-vacancy fw-semibold">
+                                                <div th:if="${#lists.isEmpty(item.vacancies)}">—</div>
+                                                <div th:each="v : ${item.vacancies}"
+                                                    th:text="${v.designationName ?: '—'}"></div>
+                                            </div>
+                                        </td>
+                                        <td class="an-field an-centered" data-label="Level">
+                                            <div class="an-vacancy text-capitalize">
+                                                <div th:if="${#lists.isEmpty(item.vacancies)}">—</div>
+                                                <div th:each="v : ${item.vacancies}"
+                                                    th:text="${v.levelName ?: '—'}"></div>
+                                            </div>
+                                        </td>
+                                        <td class="an-field an-centered" data-label="Vacancies">
+                                            <div class="an-vacancy fw-semibold">
+                                                <div th:if="${#lists.isEmpty(item.vacancies)}">—</div>
+                                                <div th:each="v : ${item.vacancies}"
+                                                    th:text="${v.numberOfVacancy ?: '—'}"></div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Notified On">
                                             <span class="an-date"
-                                                th:text="${item.notifiedAt != null ? #temporals.format(item.notifiedAt, 'dd-MM-yyyy HH:mm') : '-'}">-</span>
+                                                th:text="${item.notifiedAt != null ? #temporals.format(item.notifiedAt, 'dd-MM-yyyy') : '-'}">-</span>
                                         </td>
-                                        <td data-label="Application">
-                                            <span class="an-badge"
-                                                th:classappend="${item.trackingStatus.name() == 'RESPONDED' ? ' tracking-responded' : (item.trackingStatus.name() == 'READ' ? ' tracking-read' : ' tracking-released')}"
-                                                th:text="${#strings.replace(item.trackingStatus.name(), '_', ' ')}">RELEASED</span>
-                                        </td>
-                                        <td data-label="Workflow">
+                                        <td data-label="Status">
                                             <span class="an-badge"
                                                 th:classappend="${item.notificationStatus.name() == 'CLOSED' ? ' notification-closed' : (item.notificationStatus.name() == 'IN_PROGRESS' ? ' notification-in-progress' : ' notification-pending')}"
                                                 th:text="${#strings.replace(item.notificationStatus.name(), '_', ' ')}">IN PROGRESS</span>

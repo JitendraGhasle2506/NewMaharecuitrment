@@ -11,6 +11,19 @@ import org.springframework.core.io.ClassPathResource;
 class AgencyRecruitmentNotificationCandidateTemplateTest {
 
     @Test
+    void listShowsVacanciesAndLinksProjectsWithoutDisplayingRequestIds() throws IOException {
+        String template = new ClassPathResource("templates/agency/recruitment-notification-list.html")
+                .getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(template)
+                .containsSubsequence("data-label=\"Project\"", "item.recruitmentNotificationId", "item.projectName",
+                        "data-label=\"Designation\"", "v.designationName",
+                        "data-label=\"Level\"", "v.levelName",
+                        "data-label=\"Vacancies\"", "v.numberOfVacancy")
+                .doesNotContain("item.requestId");
+    }
+
+    @Test
     void candidateFormCollectsCtcAndConditionalResignationDetails() throws IOException {
         String template = new ClassPathResource("templates/agency/recruitment-notification-detail.html")
                 .getContentAsString(StandardCharsets.UTF_8);

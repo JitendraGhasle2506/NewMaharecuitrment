@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentDesignationVacancyEntity;
+import com.maharecruitment.gov.in.recruitment.repository.projection.AgencyVacancySummary;
 
 import jakarta.persistence.LockModeType;
 
@@ -22,6 +23,21 @@ public interface RecruitmentDesignationVacancyRepository
             findByRecruitmentDesignationVacancyIdAndNotificationRecruitmentNotificationId(
                     Long recruitmentDesignationVacancyId,
                     Long recruitmentNotificationId);
+
+    @Query("""
+            select v.notification.recruitmentNotificationId as notificationId,
+                   d.designationName as designationName,
+                   coalesce(nullif(trim(l.levelName), ''), v.levelCode) as levelName,
+                   v.numberOfVacancy as numberOfVacancy
+            from RecruitmentDesignationVacancyEntity v
+            join v.designationMst d
+            left join d.levels l on upper(l.levelCode) = upper(v.levelCode)
+            where v.notification.recruitmentNotificationId in :ids
+              and upper(trim(d.category)) in :categories
+            order by v.recruitmentDesignationVacancyId
+            """)
+    List<AgencyVacancySummary> findAgencyVacancies(@Param("ids") Collection<Long> ids,
+            @Param("categories") Collection<String> categories);
 
     @Query("select vacancy.notification.recruitmentNotificationId "
             + "from RecruitmentDesignationVacancyEntity vacancy "
