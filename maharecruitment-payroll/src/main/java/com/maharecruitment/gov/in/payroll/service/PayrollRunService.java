@@ -133,6 +133,12 @@ public class PayrollRunService {
      */
     @Transactional
     public PayrollRun generate(int year, int month, Long billGroupId, String actor) {
+        return generate(year, month, billGroupId, actor, false);
+    }
+
+    /** {@code regenerate} replaces the existing draft/verified bill; otherwise an existing live bill blocks generation. */
+    @Transactional
+    public PayrollRun generate(int year, int month, Long billGroupId, String actor, boolean regenerate) {
         YearMonth yearMonth = YearMonth.of(year, month);
         LocalDate monthStart = yearMonth.atDay(1);
         LocalDate monthEnd = yearMonth.atEndOfMonth();
@@ -149,7 +155,19 @@ public class PayrollRunService {
                     + " (setting REQUIRE_MONTH_END).");
         }
 
-        PayrollRun run = runRepository.findLive(year, month, billGroupId).orElseGet(() -> {
+        java.util.Optional<PayrollRun> existing = runRepository.findLive(year, month, billGroupId);
+        if (existing.isPresent() && !regenerate) {
+            PayrollRun found = existing.get();
+            throw new IllegalStateException("A bill has already been generated for "
+                    + yearMonth.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " "
+                    + year + (group == null ? "" : " (" + group.getName() + ")") + ": "
+                    + (found.getBillNumber() == null ? "" : found.getBillNumber() + ", ") + "status " + found.getStatus()
+                    + ". Open it and use Regenerate, or delete / cancel it first.");
+        }
+        if (regenerate && existing.isEmpty()) {
+            throw new IllegalStateException("There is no bill to regenerate for this month. Generate it first.");
+        }
+        PayrollRun run = existing.orElseGet(() -> {
             PayrollRun created = new PayrollRun();
             created.setYear(year);
             created.setMonth(month);
@@ -181,7 +199,8 @@ public class PayrollRunService {
         run.setErrorCount(0);
 
         // clear the earlier draft of this bill; arrears it had claimed become payable again
-        runEmployeeRepository.deleteAll(runEmployeeRepository.findByRunId(run.getId()));
+        runEmployeeRepository.deleteComponentsByRunId(run.getId());
+        runEmployeeRepository.deleteLinesByRunId(run.getId());
         leaveBalanceRepository.deleteByRunId(run.getId());
         arrearsService.release(run.getId());
         runEmployeeRepository.flush();
@@ -658,12 +677,11 @@ public class PayrollRunService {
                     + " cannot be deleted directly. Use the cancellation workflow instead.");
         }
         recordWithdrawal(run, PayrollBillDeletion.DELETED, reason, actor);
-        List<PayrollRunEmployee> lines = runEmployeeRepository.findByRunId(runId);
-        runEmployeeRepository.deleteAll(lines);
+        runEmployeeRepository.deleteComponentsByRunId(runId);
+        runEmployeeRepository.deleteLinesByRunIdAndClear(runId); // lines were loaded for the history entry above
         leaveBalanceRepository.deleteByRunId(runId);
         arrearsService.release(runId);
-        runEmployeeRepository.flush();
-        runRepository.delete(run);
+        runRepository.deleteById(runId);
     }
 
     /** Withdraws an approved or locked bill. The bill stays for reference with status CANCELLED and counts for nothing. */
