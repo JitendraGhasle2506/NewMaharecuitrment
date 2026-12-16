@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Pre-Onboarding</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+<body class="agency-shell">
+<th:block th:replace="~{header/header :: var-sidebar-header('Agency', 'Pre-Onboarding', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2 class="mb-0">Pre-Onboarding</h2>
+                <small class="text-muted">Complete or update details for selected candidates awaiting onboarding.</small>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">Candidate</th>
+                            <th scope="col">Project</th>
+                            <th scope="col">Designation</th>
+                            <th scope="col">Level</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(candidates)}">
+                            <td colspan="6" class="text-center text-muted py-4">No candidates awaiting onboarding.</td>
+                        </tr>
+                        <tr th:each="candidate : ${candidates}">
+                            <td class="fw-semibold" th:text="${candidate.candidateName}"></td>
+                            <td th:text="${candidate.projectName ?: '-'}"></td>
+                            <td th:text="${candidate.designationName ?: '-'}"></td>
+                            <td th:text="${candidate.levelCode ?: '-'}"></td>
+                            <td><span class="badge" th:classappend="${candidate.preOnboardingCompleted ? 'bg-success' : 'bg-warning text-dark'}"
+                                      th:text="${candidate.preOnboardingCompleted ? 'Submitted' : 'Pending'}"></span></td>
+                            <td><a class="btn btn-sm btn-outline-primary"
+                                   th:href="@{/agency/onboarding/pre/{id}(id=${candidate.recruitmentInterviewDetailId})}"
+                                   th:text="${candidate.preOnboardingCompleted ? 'Edit' : 'Fill'}"></a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

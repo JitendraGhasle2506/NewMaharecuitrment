@@ -25,6 +25,27 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface RecruitmentInterviewDetailRepository extends JpaRepository<RecruitmentInterviewDetailEntity, Long> {
 
+    interface AgencyReportAvailability {
+        Long getCandidateId();
+        boolean getLevelTwoAvailable();
+    }
+
+    @Query("""
+            select c.recruitmentInterviewDetailId as candidateId,
+                   case when c.finalDecisionStatus in ('SELECTED', 'REJECTED') and count(f) > 0
+                        then true else false end as levelTwoAvailable
+            from RecruitmentInterviewDetailEntity c
+            join c.recruitmentNotification n join n.internalVacancyOpening opening
+            left join RecruitmentInternalLevelTwoScheduleEntity s on s.recruitmentInterviewDetail = c
+            left join RecruitmentInternalLevelTwoFeedbackEntity f on f.schedule = s and f.submittedAt is not null
+            where c.agency.agencyId = :agencyId and c.active = true and c.assessmentSubmitted = true
+              and c.recruitmentInterviewDetailId in :ids and n.status <> CLOSED and opening.status = OPEN
+              and not exists (select 1 from AgencyCandidatePreOnboardingEntity pre
+                              where pre.interviewDetail = c and pre.onboardedAt is not null)
+            group by c.recruitmentInterviewDetailId, c.finalDecisionStatus
+            """)
+    List<AgencyReportAvailability> findAgencyReports(@Param("agencyId") Long agencyId, @Param("ids") List<Long> ids);
+
     interface LevelTwoShortlistEntry {
         Long getCandidateId();
         Long getVacancyId();

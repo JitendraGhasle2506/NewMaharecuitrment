@@ -72,12 +72,15 @@ class AgencyShortlistTemplateTest {
         assertThat(engine.process(section, context)).contains("Test Candidate",
                 "data-schedule-url=\"/agency/shortlisted-candidates/22/candidates/45/schedule-interview\"");
         var selected = List.of(AgencyShortlistedCandidateView.builder().candidateName("Selected Candidate")
+                .recruitmentNotificationId(22L).levelOneReportAvailable(true).levelTwoReportAvailable(true)
+                .resumeFilePath("resume.pdf")
                 .recruitmentInterviewDetailId(47L).finalDecisionStatus("SELECTED").build());
         context.setVariable("expandedShortlistedCandidates", selected);
         context.setVariable("candidatePage", new PageImpl<>(selected));
         context.setVariable("scheduled", null);
         context.setVariable("stage", "SELECTED");
-        assertThat(engine.process(section, context)).contains("Back to Projects", "Cloud", "Trainer", "Selected candidates", "/agency/onboarding/pre/47")
+        assertThat(engine.process(section, context)).contains("/agency/internal-assessments/22/candidates/47#l1-report",
+                "/agency/internal-assessments/22/candidates/47#l2-report", "fa-eye", "View resume", "Back to Projects", "Cloud", "Trainer", "Selected candidates", "/agency/onboarding/pre/47")
                 .doesNotContain("Column key", "Back to Notifications", "data-schedule-url");
         var l2 = List.of(AgencyShortlistedCandidateView.builder().candidateName("Qualified Candidate")
                 .recruitmentNotificationId(22L).recruitmentInterviewDetailId(46L).assessmentSubmitted(true).build());

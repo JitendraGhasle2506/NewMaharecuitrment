@@ -19,6 +19,7 @@ import com.maharecruitment.gov.in.auth.repository.UserRepository;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentAssessmentFeedbackEntity;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInterviewDetailEntity;
 import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInternalLevelTwoScheduleEntity;
+import com.maharecruitment.gov.in.recruitment.entity.RecruitmentInternalLevelTwoFeedbackEntity;
 import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationException;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentAssessmentFeedbackRepository;
 import com.maharecruitment.gov.in.recruitment.repository.RecruitmentInterviewDetailRepository;
@@ -140,7 +141,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
         RecruitmentInternalLevelTwoScheduleEntity levelTwoSchedule = levelTwoScheduleRepository
                 .findByRecruitmentInterviewDetailRecruitmentInterviewDetailId(recruitmentInterviewDetailId)
                 .orElse(null);
-        int levelTwoFeedbackSubmittedCount = loadLevelTwoFeedbackCount(recruitmentInterviewDetailId);
+        var feedback = levelTwoFeedbackRepository.findByCandidateId(recruitmentInterviewDetailId);
 
         InternalVacancyConsolidatedAssessmentView consolidatedAssessment = redactPanelIdentities(
                 internalVacancyAssessmentService.getConsolidatedAssessment(recruitmentInterviewDetailId));
@@ -150,7 +151,7 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
                 assessment,
                 consolidatedAssessment,
                 levelTwoSchedule,
-                levelTwoFeedbackSubmittedCount);
+                feedback);
     }
 
     @Override
@@ -299,13 +300,20 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
             RecruitmentAssessmentFeedbackEntity assessment,
             InternalVacancyConsolidatedAssessmentView consolidatedAssessment,
             RecruitmentInternalLevelTwoScheduleEntity levelTwoSchedule,
-            int levelTwoFeedbackSubmittedCount) {
+            List<RecruitmentInternalLevelTwoFeedbackEntity> feedback) {
+        int levelTwoFeedbackSubmittedCount = feedback.size();
+        boolean decided = "SELECTED".equals(candidate.getFinalDecisionStatus())
+                || "REJECTED".equals(candidate.getFinalDecisionStatus());
         boolean schedulingAllowed = isLevelTwoSchedulingAllowed(candidate, assessment);
         boolean levelTwoScheduled = isLevelTwoInterviewScheduled(levelTwoSchedule);
         boolean panelAssigned = levelTwoSchedule != null && levelTwoSchedule.getPanelAssignedAt() != null;
         boolean rescheduleRequested = levelTwoSchedule != null
                 && Boolean.TRUE.equals(levelTwoSchedule.getHrTimeChangeRequested());
         return AgencyInternalAssessmentDetailView.builder()
+                .levelTwoReports(decided ? feedback.stream().filter(f -> f.getSubmittedAt() != null)
+                        .map(f -> new AgencyInternalAssessmentDetailView.PanelScore(f.getInterviewRatings(),
+                                f.getTotalMarks(), f.getInterviewRatings() == null ? 20 : 35))
+                        .toList() : List.of())
                 .recruitmentNotificationId(candidate.getRecruitmentNotification().getRecruitmentNotificationId())
                 .requestId(candidate.getRecruitmentNotification().getRequestId())
                 .projectName(candidate.getRecruitmentNotification().getVacancyTargetName())
@@ -397,13 +405,6 @@ public class RecruitmentAgencyInternalAssessmentServiceImpl implements Recruitme
                         feedback -> 1,
                         Integer::sum,
                         LinkedHashMap::new));
-    }
-
-    private int loadLevelTwoFeedbackCount(Long recruitmentInterviewDetailId) {
-        if (recruitmentInterviewDetailId == null) {
-            return 0;
-        }
-        return levelTwoFeedbackRepository.findByCandidateId(recruitmentInterviewDetailId).size();
     }
 
     private boolean isLevelTwoInterviewScheduled(RecruitmentInternalLevelTwoScheduleEntity schedule) {

@@ -1,5 +1,8 @@
 package com.maharecruitment.gov.in.recruitment.service.model;
 
+import java.util.List;
+import com.maharecruitment.gov.in.recruitment.entity.InternalInterviewRatings;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -9,6 +12,9 @@ import lombok.Getter;
 @Getter
 @Builder
 public class AgencyInternalAssessmentDetailView {
+    public record PanelScore(InternalInterviewRatings ratings, int total, int maximum) {}
+
+    private List<PanelScore> levelTwoReports;
 
     private Long recruitmentNotificationId;
     private String requestId;

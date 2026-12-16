@@ -406,6 +406,41 @@
                 max-width: none;
             }
         }
+        #l1-report, #l2-report { scroll-margin-top: 6rem; }
+        #l1-report .section-card-body { padding-bottom: .75rem; }
+        #l2-report .section-card-header { padding: .75rem 1rem; flex-wrap: wrap; align-items: center; }
+        #l2-report .section-title { margin: 0; }
+        #l2-report .table-responsive { margin: 0 1rem; }
+        .panel-scores {
+            width: 100%;
+            font-size: .875rem;
+            font-variant-numeric: tabular-nums;
+            color: #193957;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .panel-scores :is(th, td) {
+            text-align: center;
+            padding: .45rem .6rem;
+            border-bottom: 1px solid #dce5ef;
+        }
+        .panel-scores thead th { background: #edf4fc; font-weight: 600; }
+        .panel-scores tr > :first-child {
+            position: sticky;
+            left: 0;
+            text-align: left;
+            white-space: nowrap;
+            border-right: 1px solid #dce5ef;
+        }
+        .panel-scores tbody th { background: white; }
+        .panel-scores .total {
+            color: #075f60;
+            background: #edf9f7;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .panel-scores .remarks { min-width: 6rem; overflow-wrap: anywhere; }
+        .panel-note { font-size: .8rem; color: #485e74; margin: .5rem 1rem .75rem; }
     </style>
 </head>
 
@@ -415,8 +450,8 @@
             <div class="card add-emp-card border-0 bg-transparent shadow-none">
                 <div class="hero-panel">
                     <a class="btn btn-outline-secondary btn-sm hero-back"
-                        th:href="@{/agency/internal-assessments/{recruitmentNotificationId}(recruitmentNotificationId=${detail.recruitmentNotificationId})}">
-                        Back to Candidates
+                        th:href="@{/agency/shortlisted-candidates}">
+                        Back to Shortlisted Candidates
                     </a>
                     <div class="hero-eyebrow">Internal Candidate Assessment</div>
                     <h2 class="hero-title"
@@ -544,10 +579,10 @@
                         </div>
                     </div>
 
-                    <div class="section-card mb-4">
+                    <div id="l1-report" class="section-card mb-2">
                         <div class="section-card-header">
                             <div>
-                                <h5 class="section-title">Assessment Feedback</h5>
+                                <h5 class="section-title">L1 Assessment Report</h5>
                                 <p class="section-subtitle">Submitted internal assessment scores, panel remarks, and recommendation.</p>
                             </div>
                             <div th:if="${detail.assessment != null}"
@@ -624,7 +659,7 @@
                                     </div>
                                 </div>
                                 
-                                <div class="remarks-grid mb-4" th:if="${detail.consolidatedAssessment != null and !#lists.isEmpty(detail.consolidatedAssessment.individualAssessments)}">
+                                <div class="remarks-grid mb-2" th:if="${!#strings.isEmpty(detail.assessment.finalRemarks) and detail.consolidatedAssessment != null and !#lists.isEmpty(detail.consolidatedAssessment.individualAssessments)}">
                                     <div class="remarks-card">
                                         <h6 class="remarks-card-title">Final Assessment Remarks</h6>
                                         <p class="remarks-card-text"
@@ -634,39 +669,72 @@
                                     </div>
                                 </div>
 
-                                <h6 class="section-title mb-3" th:if="${detail.consolidatedAssessment != null and !#lists.isEmpty(detail.consolidatedAssessment.individualAssessments)}">Panel Feedback Details</h6>
-                                <div class="table-responsive mb-4" th:if="${detail.consolidatedAssessment != null and !#lists.isEmpty(detail.consolidatedAssessment.individualAssessments)}">
-                                    <table class="table table-bordered table-sm align-middle">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>Panel</th>
-                                                <th>Criteria and ratings</th>
-                                                <th class="text-center">Score / 20</th>
-                                                <th>Remarks</th>
-                                            </tr>
-                                        </thead>
+                                <h6 class="mb-2" th:if="${detail.consolidatedAssessment != null and !#lists.isEmpty(detail.consolidatedAssessment.individualAssessments)}">L1 Panel Feedback</h6>
+                                <div class="table-responsive" th:if="${detail.consolidatedAssessment != null and !#lists.isEmpty(detail.consolidatedAssessment.individualAssessments)}">
+                                    <table class="panel-scores" aria-label="L1 panel ratings out of five">
+                                        <thead><tr>
+                                            <th scope="col">Panel</th>
+                                            <th scope="col">Education</th>
+                                            <th scope="col">Communication</th>
+                                            <th scope="col">Learning</th>
+                                            <th scope="col">Functional ability</th>
+                                            <th scope="col">Domain knowledge</th>
+                                            <th scope="col">Teamwork</th>
+                                            <th scope="col">Leadership</th>
+                                            <th scope="col">Total</th>
+                                            <th scope="col">Score / 20</th>
+                                            <th scope="col">Remarks</th>
+                                        </tr></thead>
                                         <tbody>
-                                            <tr th:each="assessmentItem, assessmentStat : ${detail.consolidatedAssessment.individualAssessments}">
-                                                <td class="fw-bold text-dark" th:text="${'Panel ' + assessmentStat.count}">Panel 1</td>
-                                                <td>
-                                                    <div th:if="${assessmentItem.interviewRatings != null}">
-                                                        <span class="me-3 d-inline-block" th:each="rating : ${assessmentItem.interviewRatings.ratings}"
-                                                              th:text="${rating.label + ' ' + rating.display}"></span>
-                                                        <strong th:text="${assessmentItem.interviewRatings.total + ' / 35'}"></strong>
-                                                    </div>
-                                                    <div th:unless="${assessmentItem.interviewRatings != null}"
-                                                         th:text="|Communication ${assessmentItem.communicationScore}, Technical ${assessmentItem.technicalScore}, Leadership ${assessmentItem.leadershipScore}, Experience ${assessmentItem.relevantExperienceScore}|"></div>
-                                                </td>
-                                                <td class="text-center fw-bold" th:text="${assessmentItem.totalScore}">0</td>
-                                                <td>
-                                                    <small th:text="${assessmentItem.remarks != null ? assessmentItem.remarks : '-'}">Remarks</small>
-                                                </td>
-                                            </tr>
+                                        <tr th:each="assessmentItem, assessmentStat : ${detail.consolidatedAssessment.individualAssessments}">
+                                            <th scope="row" th:text="${'Panel ' + assessmentStat.count}"></th>
+                                            <th:block th:if="${assessmentItem.interviewRatings != null}">
+                                                <td th:each="rating : ${assessmentItem.interviewRatings.ratings}" th:text="${rating.display}"></td>
+                                                <td class="total" th:text="|${assessmentItem.interviewRatings.total} / 35|"></td>
+                                            </th:block>
+                                            <td colspan="8" th:if="${assessmentItem.interviewRatings == null}"
+                                                th:text="|Communication ${assessmentItem.communicationScore}, Technical ${assessmentItem.technicalScore}, Leadership ${assessmentItem.leadershipScore}, Experience ${assessmentItem.relevantExperienceScore}|"></td>
+                                            <td class="fw-bold" th:text="${assessmentItem.totalScore}"></td>
+                                            <td class="remarks" th:text="${assessmentItem.remarks ?: '-'}"></td>
+                                        </tr>
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div id="l2-report" class="section-card mb-3" th:if="${!#lists.isEmpty(detail.levelTwoReports)}">
+                        <div class="section-card-header">
+                            <h5 class="section-title">L2 Assessment Report</h5>
+                            <span class="small text-muted text-break" th:text="${detail.candidateName}"></span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="panel-scores" aria-label="L2 panel ratings out of five">
+                                <thead><tr>
+                                    <th scope="col">Panel</th>
+                                    <th scope="col">Education</th>
+                                    <th scope="col">Communication</th>
+                                    <th scope="col">Learning</th>
+                                    <th scope="col">Functional ability</th>
+                                    <th scope="col">Domain knowledge</th>
+                                    <th scope="col">Teamwork</th>
+                                    <th scope="col">Leadership</th>
+                                    <th scope="col">Total</th>
+                                </tr></thead>
+                                <tbody>
+                                <tr th:each="score, stat : ${detail.levelTwoReports}">
+                                    <th scope="row" th:text="|Panel ${stat.count}|"></th>
+                                    <th:block th:if="${score.ratings != null}">
+                                        <td th:each="rating : ${score.ratings.ratings}" th:text="${rating.display}"></td>
+                                    </th:block>
+                                    <td colspan="7" class="text-muted" th:if="${score.ratings == null}">Only the total score is available</td>
+                                    <td class="total" th:text="|${score.total} / ${score.maximum}|"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="panel-note">Skills are rated out of 5. NE means no evidence and counts as zero.</p>
                     </div>
 
                     <div class="section-card">

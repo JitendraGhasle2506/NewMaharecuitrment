@@ -167,15 +167,22 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
         }
 
         Pageable resolvedPageable = pageable == null ? Pageable.unpaged() : pageable;
-        return interviewDetailRepository.findShortlistedCandidatesByAgency(
+        var candidates = interviewDetailRepository.findShortlistedCandidatesByAgency(
                         agencyId,
                         notificationIds,
                         vacancyId,
                 stage,
                         levelTwoIds == null || levelTwoIds.isEmpty() ? List.of(-1L) : levelTwoIds,
                         searchPattern,
-                        resolvedPageable)
-                .map(this::toShortlistedCandidateView);
+                        resolvedPageable);
+        var assessed = candidates.stream().filter(c -> Boolean.TRUE.equals(c.getAssessmentSubmitted()))
+                .map(RecruitmentInterviewDetailEntity::getRecruitmentInterviewDetailId).toList();
+        Map<Long, Boolean> reports = new HashMap<>();
+        if (!assessed.isEmpty()) {
+            interviewDetailRepository.findAgencyReports(agencyId, assessed)
+                    .forEach(row -> reports.put(row.getCandidateId(), row.getLevelTwoAvailable()));
+        }
+        return candidates.map(candidate -> toShortlistedCandidateView(candidate, reports));
     }
 
     @Override
@@ -694,12 +701,19 @@ public class RecruitmentAgencyCandidateServiceImpl implements RecruitmentAgencyC
     }
 
     private AgencyShortlistedCandidateView toShortlistedCandidateView(RecruitmentInterviewDetailEntity candidate) {
+        return toShortlistedCandidateView(candidate, Map.of());
+    }
+
+    private AgencyShortlistedCandidateView toShortlistedCandidateView(
+            RecruitmentInterviewDetailEntity candidate, Map<Long, Boolean> reports) {
         String designationName = candidate.getDesignationVacancy() != null
                 && candidate.getDesignationVacancy().getDesignationMst() != null
                         ? candidate.getDesignationVacancy().getDesignationMst().getDesignationName()
                         : "-";
 
         return AgencyShortlistedCandidateView.builder()
+                .levelOneReportAvailable(reports.containsKey(candidate.getRecruitmentInterviewDetailId()))
+                .levelTwoReportAvailable(Boolean.TRUE.equals(reports.get(candidate.getRecruitmentInterviewDetailId())))
                 .recruitmentNotificationId(candidate.getRecruitmentNotification() != null
                         ? candidate.getRecruitmentNotification().getRecruitmentNotificationId()
                         : null)

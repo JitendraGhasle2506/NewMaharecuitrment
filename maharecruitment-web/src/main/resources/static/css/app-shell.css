@@ -124,7 +124,7 @@ video {
 }
 
 .app-sidebar {
-    width: 272px;
+    width: 244px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -137,7 +137,7 @@ video {
 }
 
 .sidebar-header {
-    padding: 1.1rem 0.95rem;
+    padding: 0.8rem 0.8rem;
     border-bottom: 1px solid var(--sidebar-border);
 }
 
@@ -146,8 +146,8 @@ video {
 }
 
 .sidebar-header img {
-    width: 76px;
-    height: 76px;
+    width: 56px;
+    height: 56px;
     object-fit: contain;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.12);
@@ -155,19 +155,19 @@ video {
 }
 
 .sidebar-header .profile-caption {
-    font-size: var(--font-size-sm);
+    font-size: 0.82rem;
 }
 
 .sidebar-header .profile-subcaption {
     display: block;
     margin-top: 0.2rem;
     color: #c5d7ef;
-    font-size: 0.75rem;
+    font-size: 0.68rem;
 }
 
 .sidebar-section-title {
     color: #b1c3dd;
-    font-size: 0.75rem;
+    font-size: 0.66rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -194,11 +194,11 @@ video {
     text-decoration: none;
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.68rem 0.82rem;
-    border-radius: 10px;
-    margin: 0.12rem 0;
-    font-size: var(--font-size-sm);
+    gap: 0.6rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 8px;
+    margin: 0.08rem 0;
+    font-size: 0.8rem;
     font-weight: 600;
     line-height: 1.35;
     transition: all 0.2s ease;
@@ -232,12 +232,13 @@ video {
 }
 
 .app-sidebar .components li > a i {
-    width: 1.1rem;
+    width: 1rem;
+    font-size: 0.85rem;
     text-align: center;
 }
 
 .app-sidebar .submenu {
-    padding-left: 1.15rem;
+    padding-left: 0.9rem;
     display: none;
 }
 
@@ -247,9 +248,9 @@ video {
 
 .app-sidebar .submenu a {
     color: #d5e2f2;
-    font-size: var(--font-size-xs);
+    font-size: 0.75rem;
     font-weight: 500;
-    padding: 0.45rem 0.82rem;
+    padding: 0.38rem 0.7rem;
 }
 
 .toggle-submenu .fa-caret-down {

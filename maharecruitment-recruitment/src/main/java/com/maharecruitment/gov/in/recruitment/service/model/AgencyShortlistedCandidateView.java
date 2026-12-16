@@ -33,6 +33,8 @@ public class AgencyShortlistedCandidateView {
     private String interviewLink;
     private String interviewRemarks;
     private Boolean assessmentSubmitted;
+    private boolean levelOneReportAvailable;
+    private boolean levelTwoReportAvailable;
     private String finalDecisionStatus;
 
     public boolean isSelected() {

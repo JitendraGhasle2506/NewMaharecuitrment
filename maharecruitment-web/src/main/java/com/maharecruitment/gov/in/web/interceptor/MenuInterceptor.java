@@ -1,5 +1,6 @@
 package com.maharecruitment.gov.in.web.interceptor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -38,6 +39,7 @@ public class MenuInterceptor implements HandlerInterceptor {
     private static final String HOMEPAGE_URL_KEY = "homepageUrl";
     private static final String MY_PAYSLIPS_URL = "/payroll/my-payslips";
     private static final String MENU_ROLE_SIGNATURE_KEY = "menuRoleSignature";
+    private static final String PREBOARDING_URL = "/agency/onboarding/pre";
 
     private final MstMenuService mstMenuService;
     private final MstSubMenuService mstSubMenuService;
@@ -85,6 +87,9 @@ public class MenuInterceptor implements HandlerInterceptor {
         session.setAttribute(HOMEPAGE_URL_KEY, navigationService.resolveHomeUrl(roles));
 
         String roleSignature = String.join("|", roles);
+        if (roles.contains("ROLE_AGENCY")) {
+            roleSignature += "|preboarding-v1";
+        }
         if (roleSignature.equals(session.getAttribute(MENU_ROLE_SIGNATURE_KEY))
                 && session.getAttribute(MENUS_KEY) != null
                 && session.getAttribute(SUB_MENUS_KEY) != null) {
@@ -107,6 +112,9 @@ public class MenuInterceptor implements HandlerInterceptor {
                 .filter(subMenu -> !DepartmentBillingMasterController.PATH.equals(subMenu.getUrl())
                         || canManageFinanceMasters(authentication))
                 .toList();
+        if (roles.contains("ROLE_AGENCY") && navigationService.canAccessUrl(PREBOARDING_URL, roles)) {
+            subMenus = withPreboarding(menus, subMenus);
+        }
         Set<Long> visibleParentMenuIds = subMenus.stream()
                 .map(MstSubMenu::getMenu)
                 .filter(Objects::nonNull)
@@ -141,6 +149,26 @@ public class MenuInterceptor implements HandlerInterceptor {
     private boolean canManageFinanceMasters(Authentication authentication) {
         var actor = invoiceActors.tryResolve(authentication);
         return actor != null && actor.canConfigure();
+    }
+
+    private List<MstSubMenu> withPreboarding(List<MstMenu> menus, List<MstSubMenu> subMenus) {
+        MstMenu parent = menus.stream().filter(this::isParentMenu)
+                .filter(menu -> Objects.toString(menu.getMenuNameEnglish(), "").trim()
+                        .matches("(?i)Recruitment\\s*(?:&|and)\\s*Manpower"))
+                .findFirst().orElse(null);
+        if (parent == null) {
+            return subMenus;
+        }
+        List<MstSubMenu> result = new ArrayList<>(subMenus);
+        result.removeIf(item -> ("/" + Objects.toString(item.getUrl(), "").trim())
+                .replaceFirst("/+$", "").endsWith(PREBOARDING_URL));
+        MstSubMenu entry = new MstSubMenu();
+        entry.setMenu(parent);
+        entry.setSubMenuNameEnglish("Preboarding");
+        entry.setUrl(PREBOARDING_URL);
+        entry.setIcon("fa-solid fa-clipboard-list");
+        result.add(entry);
+        return result;
     }
 
     private boolean isParentMenu(MstMenu menu) {
