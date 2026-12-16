@@ -34,6 +34,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
             "ROLE_INFRA",
             "ROLE_MD",
             "ROLE_PM",
+            "ROLE_PAYROLL",
             "ROLE_STM",
             "ROLE_USER");
     private static final Set<String> ALLOWED_ROLE_NAME_SET = Set.copyOf(ALLOWED_ROLE_NAMES);
