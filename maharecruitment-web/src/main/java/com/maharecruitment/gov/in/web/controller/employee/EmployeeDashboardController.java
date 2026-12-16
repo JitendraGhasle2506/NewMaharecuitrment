@@ -118,7 +118,7 @@ public class EmployeeDashboardController {
 
     private void addHierarchyAttributes(Model model) {
         model.addAttribute("hierarchyApi", "/employee/api/employee-hierarchy");
-        model.addAttribute("hierarchyPhotoApi", "");
+        model.addAttribute("hierarchyPhotoApi", "/employee/api/employee-hierarchy/photo");
         model.addAttribute("hierarchySelfMode", true);
     }
 

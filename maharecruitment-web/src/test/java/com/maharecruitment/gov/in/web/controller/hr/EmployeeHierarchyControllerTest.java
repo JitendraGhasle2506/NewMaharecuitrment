@@ -73,7 +73,7 @@ class EmployeeHierarchyControllerTest {
                 .andExpect(jsonPath("$.data.hasChildren").value(false));
         ExtendedModelMap pageModel = new ExtendedModelMap();
         assertThat(controller.page(pageModel)).isEqualTo("hr/employee-hierarchy");
-        assertThat(pageModel.get("hierarchyLayout")).isEqualTo("horizontal");
+        assertThat(pageModel.get("hierarchyLayout")).isEqualTo("vertical");
         mvc.perform(get("/api/employees/hierarchy/1001").param("reportingType", "UNKNOWN"))
                 .andExpect(status().isBadRequest());
     }

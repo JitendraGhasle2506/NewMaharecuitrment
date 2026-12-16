@@ -59,7 +59,7 @@ public class EmployeeHierarchyController {
         model.addAttribute("showExecutiveBack", true);
         model.addAttribute("sidebarActive", "Employee Hierarchy");
         model.addAttribute("hierarchyApi", "/coo/api/employee-hierarchy");
-        model.addAttribute("hierarchyPhotoApi", "");
+        model.addAttribute("hierarchyPhotoApi", "/coo/api/employee-hierarchy/photo");
         model.addAttribute("hierarchySelfMode", true);
         model.addAttribute("hierarchyLayout", "vertical");
         return "hr/employee-hierarchy";
@@ -70,7 +70,7 @@ public class EmployeeHierarchyController {
         model.addAttribute("hierarchyApi", "/api/employees/hierarchy");
         model.addAttribute("hierarchyPhotoApi", "/api/employees/hierarchy/photo");
         model.addAttribute("hierarchySelfMode", false);
-        model.addAttribute("hierarchyLayout", "horizontal");
+        model.addAttribute("hierarchyLayout", "vertical");
         return "hr/employee-hierarchy";
     }
 

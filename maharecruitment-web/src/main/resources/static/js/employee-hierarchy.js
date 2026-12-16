@@ -221,8 +221,8 @@
         photo.decoding = 'async';
         const fallbackPhoto = `${context}/img/employee-default-avatar.svg`;
         // Accept only this application's photo proxy; never display remote URLs or filesystem paths.
-        const expected = photoApi ? `${photoApi}/${node.employeeId}` : '';
-        photo.src = expected && node.profilePhoto === expected ? context + expected : fallbackPhoto;
+        const marker = `/api/employees/hierarchy/photo/${node.employeeId}`;
+        photo.src = photoApi && node.profilePhoto === marker ? `${context}${photoApi}/${node.employeeId}` : fallbackPhoto;
         photo.addEventListener('error', () => { photo.src = fallbackPhoto; }, { once: true });
         avatar.append(photo);
         const name = element('h3');

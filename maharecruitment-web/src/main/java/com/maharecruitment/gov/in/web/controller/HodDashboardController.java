@@ -25,7 +25,7 @@ public class HodDashboardController {
         }
         model.addAttribute("dashboard", dashboardService.getDashboard(user.id()));
         model.addAttribute("hierarchyApi", "/hod1/api/employee-hierarchy");
-        model.addAttribute("hierarchyPhotoApi", "");
+        model.addAttribute("hierarchyPhotoApi", "/hod1/api/employee-hierarchy/photo");
         model.addAttribute("hierarchySelfMode", true);
         boolean stmOnly = user.roles() != null
                 && user.roles().contains("ROLE_STM")
