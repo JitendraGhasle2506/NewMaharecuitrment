@@ -20,6 +20,7 @@ import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationE
 import com.maharecruitment.gov.in.recruitment.service.model.AgencyShortlistedCandidateProjectView;
 import com.maharecruitment.gov.in.recruitment.service.model.AgencyShortlistedCandidateView;
 import com.maharecruitment.gov.in.web.dto.agency.AgencyInterviewScheduleForm;
+import com.maharecruitment.gov.in.web.dto.agency.AgencyInterviewTimeSlot;
 import com.maharecruitment.gov.in.web.service.agency.AgencyRecruitmentNotificationPageService;
 
 @Controller
@@ -30,6 +31,11 @@ public class AgencyShortlistedCandidatePageController {
 
     public AgencyShortlistedCandidatePageController(AgencyRecruitmentNotificationPageService pageService) {
         this.pageService = pageService;
+    }
+
+    @ModelAttribute("interviewTimeSlots")
+    public AgencyInterviewTimeSlot[] interviewTimeSlots() {
+        return AgencyInterviewTimeSlot.values();
     }
 
     @GetMapping

@@ -11,7 +11,11 @@ document.getElementById('scheduleInterviewModal').addEventListener('show.bs.moda
     document.getElementById('scheduleInterviewModalContext').textContent =
         [data.candidateName, data.requestId, data.projectName].filter(Boolean).join(' | ');
     document.getElementById('scheduleInterviewDate').value = data.interviewDate || '';
-    document.getElementById('scheduleInterviewTimeSlot').value = data.interviewTimeSlot || '';
+    const timeSlotSelect = document.getElementById('scheduleInterviewTimeSlot');
+    const compact = (v) => (v || '').replace(/\s+/g, '').toLowerCase();
+    const matchedSlot = Array.from(timeSlotSelect.options)
+        .find((option) => option.value && compact(option.value) === compact(data.interviewTimeSlot));
+    timeSlotSelect.value = matchedSlot ? matchedSlot.value : '';
     document.getElementById('scheduleInterviewLink').value = data.interviewLink || '';
     document.getElementById('scheduleInterviewRemarks').value = data.interviewRemarks || '';
     document.getElementById('scheduleInterviewSubmitButton').textContent =
