@@ -88,9 +88,11 @@ public class EmployeeSeatingLocationReportController {
         }
         model.addAttribute("stats", stats);
         List<Map<String, Object>> summary = jdbc.queryForList("""
-                select coalesce(%s, 'Not mapped') as label, count(distinct e.employee_id) as employees
+                select coalesce(%s, 'Not mapped') as label, count(*) as employees
                 from employee_master e
-                left join employee_location_mapping m on m.employee_id = e.employee_id
+                left join lateral (select x.location_id from employee_location_mapping x
+                                   where x.employee_id = e.employee_id
+                                   order by x.is_primary desc nulls last, x.location_id limit 1) m on true
                 left join m_location_master l on l.location_id = m.location_id
                 where upper(trim(coalesce(e.status, ''))) = 'ACTIVE'
                 group by 1 order by employees desc, 1
@@ -165,6 +167,12 @@ public class EmployeeSeatingLocationReportController {
         if (UNMAPPED.equalsIgnoreCase(requested)) {
             selectedLocation = UNMAPPED;
             where.add("coalesce(loc.location_count, 0) = 0");
+        } else if (requested.startsWith("office:")) {
+            String office = requested.substring("office:".length()).trim();
+            selectedLocation = "office:" + office;
+            where.add("exists (select 1 from employee_location_mapping x join m_location_master xl on xl.location_id = x.location_id "
+                    + "where x.employee_id = e.employee_id and lower(trim(xl.office_name)) = lower(:officeName))");
+            params.put("officeName", office);
         } else if (requested.matches("\\d{1,18}")) {
             selectedLocation = requested;
             where.add("exists (select 1 from employee_location_mapping x where x.employee_id = e.employee_id and x.location_id = :locationId)");

@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <title>Employee Seating Location Report</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
     <style>
+        .seat-report .select2-container { width: 100% !important; }
         .seat-report .seat-chip { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 10px; border-radius: 999px; background: #eef4fb; border: 1px solid #d3e0ef; color: #27415f; font-size: .82rem; font-weight: 600; }
         .seat-report .seat-chip.primary { background: #e6f6f1; border-color: #b6e0d3; color: #0b6b58; }
         .seat-report .seat-chip.none { background: #fff4e5; border-color: #f4d9a8; color: #8a5a00; }
@@ -55,6 +58,15 @@
         @media (max-width: 1100px) { .seat-report .sr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .seat-report .sr-panels { grid-template-columns: 1fr; } }
         @media (max-width: 560px) { .seat-report .sr-grid { grid-template-columns: 1fr; } .seat-report .sr-cover { flex-direction: column; align-items: flex-start; } .seat-report .sr-loc-row { grid-template-columns: 1fr auto; } .seat-report .sr-loc-track { grid-column: 1 / -1; order: 3; } }
         @media (prefers-reduced-motion: reduce) { .seat-report .sr-card { transition: none; } .seat-report a.sr-card:hover { transform: none; } }
+        .seat-report .sr-filter { display: grid; grid-template-columns: 1.4fr .8fr 1.6fr auto; gap: 16px; align-items: end; padding: 16px 18px; background: #f7f9fc; border: 1px solid var(--sr-border); border-radius: 12px; }
+        .seat-report .sr-filter .form-label { display: block; margin-bottom: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sr-muted); }
+        .seat-report .sr-filter .form-control, .seat-report .sr-filter .form-select { height: 42px; border-radius: 10px; border: 1px solid #d5deea; background-color: #fff; color: var(--sr-ink); font-size: .92rem; box-shadow: none; }
+        .seat-report .sr-filter .form-control:focus, .seat-report .sr-filter .form-select:focus { border-color: #2a6fdb; box-shadow: 0 0 0 3px rgba(42,111,219,.15); }
+        .seat-report .sr-filter .select2-container--bootstrap-5 .select2-selection { height: 42px; min-height: 42px; border-radius: 10px; border: 1px solid #d5deea; display: flex; align-items: center; }
+        .seat-report .sr-actions { display: flex; gap: 8px; }
+        .seat-report .sr-actions .btn { height: 42px; border-radius: 10px; font-weight: 600; padding: 0 18px; display: inline-flex; align-items: center; }
+        @media (max-width: 900px) { .seat-report .sr-filter { grid-template-columns: 1fr 1fr; } .seat-report .sr-actions { grid-column: 1 / -1; } }
+        @media (max-width: 560px) { .seat-report .sr-filter { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body class="hr-shell">
@@ -140,13 +152,13 @@
                         </div>
                     </div>
 
-                    <form autocomplete="off" class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get"
+                    <form autocomplete="off" class="sr-filter mb-3" method="get"
                           th:action="@{/hr/reports/employee-seating-locations}">
-                        <div>
+                        <div class="sr-field">
                             <label class="form-label" for="seat-search">Employee name or code</label>
                             <input class="form-control" id="seat-search" name="search" type="search" th:value="${search}">
                         </div>
-                        <div>
+                        <div class="sr-field">
                             <label class="form-label" for="seat-type">Employee type</label>
                             <select class="form-select" id="seat-type" name="type">
                                 <option value="ALL" th:selected="${selectedType == 'ALL'}">All</option>
@@ -155,17 +167,21 @@
                                 <option value="EXTERNAL" th:selected="${selectedType == 'EXTERNAL'}">External</option>
                             </select>
                         </div>
-                        <div>
+                        <div class="sr-field">
                             <label class="form-label" for="seat-location">Seating location</label>
                             <select class="form-select" id="seat-location" name="location">
                                 <option value="ALL" th:selected="${selectedLocation == 'ALL'}">All locations</option>
                                 <option value="UNMAPPED" th:selected="${selectedLocation == 'UNMAPPED'}">Not mapped</option>
+                                <option value="office:Nahur Office Mahait" th:selected="${selectedLocation == 'office:Nahur Office Mahait'}">Nahur Office Mahait</option>
+                                <option value="office:Apeejay House Mahait" th:selected="${selectedLocation == 'office:Apeejay House Mahait'}">Apeejay House Mahait</option>
                                 <option th:each="loc : ${locations}" th:value="${loc.location_id}" th:text="${loc.label}"
                                         th:selected="${selectedLocation == #strings.toString(loc.location_id)}">Location</option>
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-primary">Apply Filters</button>
-                        <a class="btn btn-outline-secondary" th:href="@{/hr/reports/employee-seating-locations}">Reset</a>
+                        <div class="sr-actions">
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter me-1"></i>Apply</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/hr/reports/employee-seating-locations}"><i class="fa-solid fa-rotate-left me-1"></i>Reset</a>
+                        </div>
                     </form>
 
                     <div class="table-responsive">
@@ -219,5 +235,12 @@
             </div>
         </section>
     </th:block>
+    <script th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}"></script>
+    <script th:src="@{/assets/vendor/select2/select2.min.js}"></script>
+    <script>
+        $(function () {
+            $('#seat-location').select2({ theme: 'bootstrap-5', width: '100%', placeholder: 'Search location' });
+        });
+    </script>
 </body>
 </html>
