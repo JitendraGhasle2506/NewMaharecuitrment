@@ -41,6 +41,7 @@ public class TaxInvoiceView {
     private String billingAddress;
     private boolean clientGstinAvailable;
     private String clientGstNumber;
+    private String clientTan;
     private String placeOfSupply;
     private BigDecimal baseAmount;
     private BigDecimal agencyCommissionAmount;

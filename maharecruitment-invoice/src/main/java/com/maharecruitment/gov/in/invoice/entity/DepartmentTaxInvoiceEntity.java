@@ -88,7 +88,7 @@ public class DepartmentTaxInvoiceEntity extends Auditable {
     @Column(name = "billed_to", nullable = false, length = 200)
     private String billedTo;
 
-    @Column(name = "billing_address", nullable = false, length = 1000)
+    @Column(name = "billing_address", nullable = false, length = 2000)
     private String billingAddress;
 
     @Builder.Default
@@ -97,6 +97,9 @@ public class DepartmentTaxInvoiceEntity extends Auditable {
 
     @Column(name = "client_gst_number", length = 255)
     private String clientGstNumber;
+
+    @Column(name = "client_tan", length = 10)
+    private String clientTan;
 
     @Column(name = "place_of_supply", nullable = false, length = 100)
     private String placeOfSupply;

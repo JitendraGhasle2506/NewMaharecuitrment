@@ -125,7 +125,7 @@
                                             <span
                                                 th:text="${invoice.clientGstinAvailable ? 'Yes' : 'No'}">Yes</span><br>
 
-                                            <b>Client GST Number:</b>
+                                            <span th:if="${invoice.clientTan != null}">Client TAN <span th:text="${invoice.clientTan}"></span><br></span><b>Client GST Number:</b>
                                             <span th:text="${invoice.clientGstNumber}">27AABCM3129H1DW</span><br>
 
                                             <b>Place Of Supply:</b>

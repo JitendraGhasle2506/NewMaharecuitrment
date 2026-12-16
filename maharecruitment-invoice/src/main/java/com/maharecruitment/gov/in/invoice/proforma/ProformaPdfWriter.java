@@ -110,6 +110,7 @@ public final class ProformaPdfWriter {
         String[][] rows = {
                 {"Date", invoice.getTiDate() == null ? "-" : DATE.format(invoice.getTiDate())},
                 {"Client/ Dept GSTIN", invoice.isClientGstinAvailable() ? "Yes" : "No"},
+                {"Client TAN", value(invoice.getClientTan())},
                 {"Client GST Number", value(invoice.getClientGstNumber())},
                 {"Place Of Supply", value(invoice.getPlaceOfSupply())},
                 {"Dept Ref/ WO No.", value(invoice.getDeptRefNumber())},

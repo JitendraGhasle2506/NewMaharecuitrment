@@ -318,9 +318,9 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
             throw new TaxInvoiceException("Tax invoice base amount must be greater than zero.");
         }
 
-        var billing = billingMaster.find(application.getDepartmentId())
+        var billing = billingMaster.findByCode(application.getDepartmentId(), application.getProjectCode())
                 .orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
-                        trimToNull(registration.getGstNo()), resolveBillingAddress(registration)));
+                        trimToNull(registration.getGstNo()), resolveBillingAddress(registration), null, null));
         TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
                 taxableBase, billing.gstin(), taxRateMasterRepository.findApplicableTaxRates(issueDate));
         MahaItProfile profile = resolveActiveProfile();
@@ -337,9 +337,10 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
                 .projectName(requireText(application.getProjectName(), "Project name"))
                 .projectCode(trimToNull(application.getProjectCode()))
                 .pmName(trimToNull(application.getMahaitContact()))
-                .billedTo(resolveBilledTo(registration))
+                .billedTo(billing.billName() != null ? billing.billName() : resolveBilledTo(registration))
                 .billingAddress(billing.billingAddress())
                 .clientGstinAvailable(StringUtils.hasText(billing.gstin()))
+                .clientTan(billing.tan())
                 .clientGstNumber(billing.gstin())
                 .placeOfSupply(DEFAULT_PLACE_OF_SUPPLY)
                 .baseAmount(breakdown.baseAmount())

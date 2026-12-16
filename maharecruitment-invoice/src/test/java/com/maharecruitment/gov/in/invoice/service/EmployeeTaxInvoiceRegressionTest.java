@@ -106,14 +106,16 @@ class EmployeeTaxInvoiceRegressionTest {
 
     @Test
     void departmentBillingMasterOverridesRegistrationAndDrivesGst() {
-        when(billingMaster.find(1L)).thenReturn(Optional.of(
-                new DepartmentBillingMaster.BillingDetails("29AAKCM6988L1ZG", "New billing address")));
+        when(billingMaster.find(1L, 2L)).thenReturn(Optional.of(
+                new DepartmentBillingMaster.BillingDetails("29AAKCM6988L1ZG", "New billing address", "Project recipient", "ABCD12345E")));
         when(mappings.findCurrentProjectEmployeesForTaxInvoice(1L, null, 2L))
                 .thenReturn(List.of(mapping(10, null, null)));
 
         TaxInvoiceView invoice = service.buildEmployeeInvoice(filter());
 
         assertThat(invoice.getBillingAddress()).isEqualTo("New billing address");
+        assertThat(invoice.getBilledTo()).isEqualTo("Project recipient");
+        assertThat(invoice.getClientTan()).isEqualTo("ABCD12345E");
         assertThat(invoice.getClientGstNumber()).isEqualTo("29AAKCM6988L1ZG");
         assertThat(invoice.getIgstRate()).isEqualByComparingTo("18");
         assertThat(invoice.getCgstAmount()).isZero();

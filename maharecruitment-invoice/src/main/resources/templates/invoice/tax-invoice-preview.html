@@ -628,6 +628,10 @@
                                 <td><b>Client / Dept GSTIN:</b></td>
                                 <td th:text="${invoice.clientGstinAvailable ? 'Yes' : 'No'}">Yes</td>
                             </tr>
+                            <tr th:if="${invoice.clientTan != null}">
+                                <td><b>Client TAN:</b></td>
+                                <td th:text="${invoice.clientTan}"></td>
+                            </tr>
                             <tr>
                                 <td><b>Client GST Number:</b></td>
                                 <td><span th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.clientGstNumber != null ? invoice.clientGstNumber : '-'}">

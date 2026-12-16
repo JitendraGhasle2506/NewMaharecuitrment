@@ -132,8 +132,8 @@ public class EmployeeTaxInvoiceBuilder {
         DepartmentRegistrationEntity registration = resolveRegistration(
                 project, departmentId, subDepartmentId, application, mappings);
         Long billingDepartmentId = departmentId != null ? departmentId : project.getDepartmentId();
-        var billing = billingMaster.find(billingDepartmentId).orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
-                registration == null ? null : trimToNull(registration.getGstNo()), resolveBillingAddress(registration)));
+        var billing = billingMaster.find(billingDepartmentId, project.getProjectId()).orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
+                registration == null ? null : trimToNull(registration.getGstNo()), resolveBillingAddress(registration), null, null));
         TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
                 taxableBase, billing.gstin(),
                 taxRateMasterRepository.findApplicableTaxRates(issueDate));
@@ -153,10 +153,11 @@ public class EmployeeTaxInvoiceBuilder {
                 .projectName(requireText(project.getProjectName(), "Project name"))
                 .projectCode(trimToNull(project.getProjectCode()))
                 .pmName(application == null ? null : trimToNull(application.getMahaitContact()))
-                .billedTo(registration == null && project.getDepartment() != null
+                .billedTo(billing.billName() != null ? billing.billName() : registration == null && project.getDepartment() != null
                         ? trimToNull(project.getDepartment().getDepartmentName()) : resolveBilledTo(registration))
                 .billingAddress(billing.billingAddress())
                 .clientGstinAvailable(StringUtils.hasText(billing.gstin()))
+                .clientTan(billing.tan())
                 .clientGstNumber(billing.gstin())
                 .placeOfSupply(DEFAULT_PLACE_OF_SUPPLY)
                 .baseAmount(breakdown.baseAmount())

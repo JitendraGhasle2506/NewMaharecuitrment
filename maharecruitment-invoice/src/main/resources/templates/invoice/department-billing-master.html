@@ -4,106 +4,110 @@
     <meta charset="UTF-8">
     <title>Department Billing Master</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
+    <script defer th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}"></script>
+    <script defer th:src="@{/assets/vendor/select2/select2.min.js}"></script>
+    <script defer th:src="@{/js/department-billing-master.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/department-billing-master.css(v='20261216f')}">
 </head>
 <body>
 <th:block th:replace="~{header/header :: var-sidebar-header('Finance Management', 'Department Billing Master', ~{::section})}">
-    <section>
+    <section class="billing-master">
         <div class="card add-emp-card">
-            <div class="header">
-                <h2>Department Billing Master</h2>
+            <div class="header bm-header">
+                <div>
+                    <h2>Department Billing Master</h2>
+                    <p class="mb-0 mt-1">Set the recipient details for new proforma and tax invoices.</p>
+                </div>
+                <a class="btn btn-outline-primary bm-link-btn"
+                   th:href="@{/auditor/department-billing-master/records(projectId=${billing.projectId()})}">
+                    <i class="fa-solid fa-list" aria-hidden="true"></i> View Saved Details
+                </a>
             </div>
+
             <div class="card-body">
-                <div class="alert alert-success" role="status" th:if="${successMessage}" th:text="${successMessage}"></div>
-                <form method="get" th:action="@{/auditor/department-billing-master}" class="mb-4">
-                    <label class="form-label" for="departmentId">Department</label>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <select id="departmentId" name="departmentId" class="form-select w-auto" required>
-                            <option value="">Select a department</option>
-                            <option th:each="department : ${departments}" th:value="${department.id}"
-                                    th:selected="${department.id == billing.departmentId()}"
-                                    th:text="${department.name}"></option>
-                        </select>
-                        <button type="submit" class="btn btn-outline-primary">Load billing details</button>
+                <div class="alert alert-success" role="status" th:if="${successMessage}">
+                    <span th:text="${successMessage}"></span>
+                    <a class="alert-link ms-2" th:href="@{/auditor/department-billing-master/records(projectId=${billing.projectId()})}">View saved details</a>
+                </div>
+
+                <div class="bm-layout">
+                <section class="bm-panel bm-panel-project" aria-labelledby="stepProject">
+                    <div class="bm-panel-head">
+                        <span class="bm-step">1</span>
+                        <h3 id="stepProject">Select project</h3>
                     </div>
-                </form>
-                <form method="post" th:action="@{/auditor/department-billing-master}" th:object="${billing}"
-                      th:if="${billing.departmentId() != null}">
-                    <input type="hidden" name="departmentId" th:value="${billing.departmentId()}">
+                    <form method="get" th:action="@{/auditor/department-billing-master}" class="project-picker">
+                        <label class="form-label" for="projectId">Search and select a project</label>
+                        <div class="project-controls">
+                            <select id="projectId" name="projectId" class="form-select" required>
+                                <option value="">Select a project</option>
+                                <option th:each="project : ${projects}" th:value="${project.id()}"
+                                        th:selected="${project.id() == billing.projectId()}"
+                                        th:text="${project.name()}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary">Load project</button>
+                        </div>
+                    </form>
+                    <div class="bm-project-meta" th:if="${billing.projectId() != null}">
+                        <span class="bm-dept" th:if="${mappedDepartment != null}">
+                            <i class="fa-regular fa-building" aria-hidden="true"></i>
+                            <span th:text="${mappedDepartment}"></span>
+                        </span>
+                    </div>
+                </section>
+
+                <form class="billing-editor bm-panel bm-panel-form" method="post" th:action="@{/auditor/department-billing-master}" th:object="${billing}">
+                    <div class="bm-panel-head">
+                        <span class="bm-step">2</span>
+                        <h3>Billing details</h3>
+                    </div>
+                    <input type="hidden" name="projectId" th:value="${billing.projectId()}">
                     <ul class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}">
                         <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
                     </ul>
-                    <div class="mb-3">
-                        <label class="form-label" for="gstin">GSTIN</label>
-                        <input class="form-control w-auto" id="gstin" name="gstin" maxlength="15"
-                               th:value="${billing.gstin()}" aria-describedby="gstin-help">
-                        <div id="gstin-help" class="form-text">Leave blank for an unregistered department.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="billingAddress">Billing address</label>
-                        <textarea class="form-control" id="billingAddress" name="billingAddress" rows="4"
-                                  maxlength="2000" required th:text="${billing.billingAddress()}"></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Save billing details</button>
+                    <p class="form-text bm-hint" th:if="${billing.projectId() == null}">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        Select a project above to enable these fields. Enter the department name and address as they
+                        should appear on the invoice, add TAN and GSTIN if applicable, then save.
+                    </p>
+                    <fieldset th:disabled="${billing.projectId() == null}" aria-label="Billing details">
+                        <div class="billing-fields">
+                            <div class="wide-field">
+                                <label class="form-label" for="billName">Department bill name <span aria-hidden="true">*</span></label>
+                                <input class="form-control" id="billName" name="billName" maxlength="200" required
+                                       placeholder="Name to appear on the invoice" th:value="${billing.billName()}">
+                            </div>
+                            <div>
+                                <label class="form-label" for="tan">TAN <small>(optional)</small></label>
+                                <input class="form-control text-uppercase" id="tan" name="tan" maxlength="10"
+                                       placeholder="ABCD12345E" th:value="${billing.tan()}">
+                            </div>
+                            <div>
+                                <label class="form-label" for="gstin">GSTIN <small>(optional)</small></label>
+                                <input class="form-control text-uppercase" id="gstin" name="gstin" maxlength="15"
+                                       placeholder="27ABCDE1234F1Z5" th:value="${billing.gstin()}" aria-describedby="gstin-help">
+                                <div id="gstin-help" class="form-text">Leave blank for an unregistered department.</div>
+                            </div>
+                            <div class="wide-field">
+                                <label class="form-label" for="billingAddress">Billing address <span aria-hidden="true">*</span></label>
+                                <textarea class="form-control" id="billingAddress" name="billingAddress" rows="3"
+                                          placeholder="Street, city, state and PIN code" maxlength="2000" required
+                                          th:text="${billing.billingAddress()}"></textarea>
+                            </div>
+                        </div>
+                        <div class="billing-actions">
+                            <small><span aria-hidden="true">*</span> Required fields</small>
+                            <div class="bm-action-buttons">
+                                <a class="btn btn-outline-secondary" th:href="@{/auditor/department-billing-master}">Reset</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save billing details
+                                </button>
+                            </div>
+                        </div>
+                    </fieldset>
                 </form>
-                <h3 class="h5 mt-4">Saved billing details</h3>
-                <p th:if="${#lists.isEmpty(savedBilling)}">No department billing details have been saved.</p>
-                <div class="table-responsive" th:unless="${#lists.isEmpty(savedBilling)}">
-                    <table class="table table-bordered align-middle">
-                        <thead>
-                            <tr>
-                                <th scope="col">Department</th>
-                                <th scope="col">GSTIN</th>
-                                <th scope="col">Billing address</th>
-                                <th scope="col">Saved by</th>
-                                <th scope="col">Saved on</th>
-                                <th scope="col">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="entry : ${savedBilling}">
-                                <th scope="row" th:text="${entry.departmentName()}"></th>
-                                <td th:text="${entry.gstin() ?: '—'}"></td>
-                                <td style="white-space: pre-wrap; overflow-wrap: anywhere" th:text="${entry.billingAddress()}"></td>
-                                <td th:text="${entry.updatedBy()}"></td>
-                                <td th:text="${#temporals.format(entry.updatedOn(), 'dd MMM yyyy HH:mm:ss')}"></td>
-                                <td>
-                                    <a class="btn btn-outline-primary btn-sm"
-                                       th:href="@{/auditor/department-billing-master(departmentId=${entry.departmentId()})}"
-                                       th:aria-label="|Edit and view history for ${entry.departmentName()}|">Edit / History</a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="mt-4" th:if="${billing.departmentId() != null}">
-                    <h3 class="h5">Change history for selected department</h3>
-                    <p th:if="${#lists.isEmpty(billingHistory)}">No changes have been recorded.</p>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(billingHistory)}">
-                        <table class="table table-bordered">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Action</th>
-                                    <th scope="col">Previous GSTIN</th>
-                                    <th scope="col">New GSTIN</th>
-                                    <th scope="col">Previous billing address</th>
-                                    <th scope="col">New billing address</th>
-                                    <th scope="col">Changed by</th>
-                                    <th scope="col">Changed on</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="change : ${billingHistory}">
-                                    <td th:text="${change.action()}"></td>
-                                    <td th:text="${change.oldGstin() ?: '—'}"></td>
-                                    <td th:text="${change.newGstin() ?: '—'}"></td>
-                                    <td style="white-space: pre-wrap; overflow-wrap: anywhere" th:text="${change.oldBillingAddress() ?: '—'}"></td>
-                                    <td style="white-space: pre-wrap; overflow-wrap: anywhere" th:text="${change.newBillingAddress()}"></td>
-                                    <td th:text="${change.changedBy()}"></td>
-                                    <td th:text="${#temporals.format(change.changedOn(), 'dd MMM yyyy HH:mm:ss')}"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
                 </div>
             </div>
         </div>

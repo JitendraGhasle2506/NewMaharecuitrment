@@ -347,6 +347,11 @@
                                     <td class="sep">:</td>
                                     <td class="val"><span th:text="${invoice.clientGstinAvailable ? 'Yes' : 'No'}">Yes</span></td>
                                 </tr>
+                                <tr th:if="${invoice.clientTan != null}">
+                                    <td>Client TAN</td>
+                                    <td class="sep">:</td>
+                                    <td class="val" th:text="${invoice.clientTan}"></td>
+                                </tr>
                                 <tr>
                                     <td>Client GST Number</td>
                                     <td class="sep">:</td>

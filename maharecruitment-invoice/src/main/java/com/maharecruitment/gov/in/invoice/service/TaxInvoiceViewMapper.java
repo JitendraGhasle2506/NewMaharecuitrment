@@ -67,6 +67,7 @@ public class TaxInvoiceViewMapper {
                 .billedTo(entity.getBilledTo())
                 .billingAddress(entity.getBillingAddress())
                 .clientGstinAvailable(Boolean.TRUE.equals(entity.getClientGstinAvailable()))
+                .clientTan(entity.getClientTan())
                 .clientGstNumber(SensitiveDataMaskingUtil.maskGst(entity.getClientGstNumber()))
                 .placeOfSupply(entity.getPlaceOfSupply())
                 .baseAmount(entity.getBaseAmount())

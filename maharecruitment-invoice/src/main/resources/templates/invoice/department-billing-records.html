@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Saved Department Billing Details</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/department-billing-master.css(v='20261216e')}">
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Finance Management', 'Saved Billing Details', ~{::section})}">
+    <section class="billing-master">
+        <div class="card add-emp-card">
+            <div class="header bm-header">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <h2>Saved Project Billing Details</h2>
+                    <span class="project-tag" th:text="${recordPage.totalElements}">0</span>
+                </div>
+                <a class="btn btn-primary bm-link-btn"
+                   th:href="@{/auditor/department-billing-master(projectId=${projectId})}">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add / Edit Billing Details
+                </a>
+            </div>
+
+            <div class="card-body">
+                <form class="bm-toolbar" method="get" th:action="@{/auditor/department-billing-master/records}" autocomplete="off">
+                    <div class="bm-search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <label class="visually-hidden" for="bmSearch">Search saved billing details</label>
+                        <input id="bmSearch" type="search" name="q" class="form-control" th:value="${q}"
+                               placeholder="Search project, department, bill name, TAN or GSTIN...">
+                    </div>
+                    <input type="hidden" name="projectId" th:if="${projectId != null}" th:value="${projectId}">
+                    <div class="bm-size">
+                        <span class="bm-size-label" aria-hidden="true">Rows</span>
+                        <select id="bmSize" name="size" class="form-select" aria-label="Rows per page" onchange="this.form.submit()">
+                            <option th:each="s : ${ {5, 10, 25, 50} }" th:value="${s}" th:text="${s}" th:selected="${s == pageSize}"></option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a class="btn btn-outline-secondary" th:if="${!#strings.isEmpty(q)}"
+                       th:href="@{/auditor/department-billing-master/records(projectId=${projectId})}">Clear</a>
+                </form>
+
+                <p class="bm-empty" th:if="${recordPage.empty}"
+                   th:text="${#strings.isEmpty(q) ? 'No project billing details saved.' : 'No billing details match your search.'}"></p>
+
+                <div class="bm-table-wrap" th:unless="${recordPage.empty}">
+                    <table class="bm-table">
+                        <thead><tr>
+                            <th scope="col" class="c-seq">#</th>
+                            <th scope="col" class="c-project">Project / Department</th>
+                            <th scope="col" class="c-bill">Bill name / Address</th>
+                            <th scope="col" class="c-tax">Tax details</th>
+                            <th scope="col" class="c-saved">Last saved</th>
+                            <th scope="col" class="c-act">Action</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr th:each="entry, stat : ${recordPage.content}"
+                                th:classappend="${projectId != null and entry.projectId() == projectId} ? 'is-selected'">
+                                <td class="c-seq" data-label="#" th:text="${recordPage.number * recordPage.size + stat.count}">1</td>
+                                <td class="c-project" data-label="Project">
+                                    <strong class="bm-project" th:text="${entry.projectName()}"></strong>
+                                    <small th:text="${entry.departmentName()}"></small>
+                                </td>
+                                <td class="c-bill" data-label="Bill name / Address">
+                                    <strong th:text="${entry.billName()}"></strong>
+                                    <small class="address" th:text="${entry.billingAddress()}"></small>
+                                </td>
+                                <td class="c-tax" data-label="Tax details">
+                                    <div><span class="bm-k">TAN</span> <strong th:text="${entry.tan() ?: '-'}"></strong></div>
+                                    <div><span class="bm-k">GSTIN</span> <strong th:text="${entry.gstin() ?: '-'}"></strong></div>
+                                </td>
+                                <td class="c-saved" data-label="Last saved">
+                                    <span th:text="${#temporals.format(entry.updatedOn(), 'dd MMM yyyy, HH:mm')}"></span>
+                                    <small th:text="${entry.updatedBy()}"></small>
+                                </td>
+                                <td class="c-act" data-label="Action">
+                                    <a class="btn btn-sm btn-outline-primary bm-row-btn"
+                                       th:href="@{/auditor/department-billing-master(projectId=${entry.projectId()})}">Edit</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bm-pagination" th:unless="${recordPage.empty}"
+                     th:with="last=${recordPage.totalPages - 1},
+                              from=${recordPage.number - 2 > 0 ? recordPage.number - 2 : 0},
+                              to=${recordPage.number + 2 < recordPage.totalPages - 1 ? recordPage.number + 2 : recordPage.totalPages - 1}">
+                    <div class="bm-page-meta">
+                        Showing <strong th:text="${recordPage.number * recordPage.size + 1}">1</strong>–<strong
+                            th:text="${recordPage.number * recordPage.size + recordPage.numberOfElements}">10</strong>
+                        of <strong th:text="${recordPage.totalElements}">0</strong>
+                    </div>
+                    <nav aria-label="Saved billing pagination" th:if="${recordPage.totalPages > 1}">
+                        <ul class="pagination mb-0">
+                            <li class="page-item" th:classappend="${recordPage.first} ? 'disabled'">
+                                <a class="page-link" th:href="@{/auditor/department-billing-master/records(page=0, size=${pageSize}, q=${q}, projectId=${projectId})}" aria-label="First">&laquo;</a>
+                            </li>
+                            <li class="page-item" th:classappend="${recordPage.first} ? 'disabled'">
+                                <a class="page-link" th:href="@{/auditor/department-billing-master/records(page=${recordPage.number - 1}, size=${pageSize}, q=${q}, projectId=${projectId})}">Prev</a>
+                            </li>
+                            <li class="page-item" th:each="p : ${#numbers.sequence(from, to)}" th:classappend="${p == recordPage.number} ? 'active'">
+                                <a class="page-link" th:href="@{/auditor/department-billing-master/records(page=${p}, size=${pageSize}, q=${q}, projectId=${projectId})}" th:text="${p + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${recordPage.last} ? 'disabled'">
+                                <a class="page-link" th:href="@{/auditor/department-billing-master/records(page=${recordPage.number + 1}, size=${pageSize}, q=${q}, projectId=${projectId})}">Next</a>
+                            </li>
+                            <li class="page-item" th:classappend="${recordPage.last} ? 'disabled'">
+                                <a class="page-link" th:href="@{/auditor/department-billing-master/records(page=${last}, size=${pageSize}, q=${q}, projectId=${projectId})}" aria-label="Last">&raquo;</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

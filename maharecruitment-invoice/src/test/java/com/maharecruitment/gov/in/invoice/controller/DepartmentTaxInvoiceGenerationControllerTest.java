@@ -83,7 +83,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(new DepartmentTaxInvoiceGenerationController(service,
                 new TaxInvoiceQrCodeGenerator(), employeeInvoices,
                 actors, proformas), new TaxInvoiceController(referenceService, new TaxInvoiceQrCodeGenerator()),
-                new DepartmentBillingMasterController(billingMaster, service, actors))
+                new DepartmentBillingMasterController(billingMaster, actors))
                 .setControllerAdvice(new TaxInvoiceExceptionHandler())
                 .setViewResolvers(views).build();
         session = new MockHttpSession();
@@ -111,22 +111,33 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 "auditor@example.com", "unused");
         when(service.getDepartmentOptions()).thenReturn(
                 List.of(new TaxInvoiceGenerationOptionView(1L, "General Administration", null, 1L, null)));
-        when(billingMaster.find(1L)).thenReturn(Optional.of(
-                new DepartmentBillingMaster.BillingDetails("27AAKCM6988L1ZG", "Saved billing address")));
-        when(billingMaster.save(1L, "29AAKCM6988L1ZG", "Updated billing address", "auditor@example.com"))
+        when(billingMaster.projects()).thenReturn(List.of(new DepartmentBillingMaster.Project(2L, "Project", "Public Works Department", 1L)));
+        when(billingMaster.find(1L, 2L)).thenReturn(Optional.of(
+                new DepartmentBillingMaster.BillingDetails("27AAKCM6988L1ZG", "Saved billing address", "Recipient", "ABCD12345E")));
+        when(billingMaster.save(2L, new DepartmentBillingMaster.BillingDetails("PENDING", "Updated billing address", "Recipient", "ABCD12345E"), "auditor@example.com"))
                 .thenReturn(true);
 
-        mvc.perform(get(path).principal(auditor).param("departmentId", "1"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saved billing address")));
-        mvc.perform(post(path).principal(auditor).param("departmentId", "1")
-                        .param("gstin", "invalid").param("billingAddress", "Updated billing address"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Enter a valid 15-character GSTIN")));
-        verify(billingMaster, never()).save(anyLong(), any(), any(), any());
+        mvc.perform(get(path).principal(auditor))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Public Works Department"))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Search and select a project")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"billingAddress\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("disabled=\"disabled\"")));
+        mvc.perform(get(path).principal(auditor).param("projectId", "2"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("disabled=\"disabled\""))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Public Works Department")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saved billing address")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Recipient")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ABCD12345E")));
+        mvc.perform(post(path).principal(auditor).param("projectId", "2").param("billName", "Recipient").param("tan", "ABCD12345E")
+                        .param("gstin", "1234567890123456").param("billingAddress", "Updated billing address"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Public Works Department")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("GSTIN must be 15 characters or fewer")));
+        verify(billingMaster, never()).save(anyLong(), any(), any());
 
-        mvc.perform(post(path).principal(auditor).param("departmentId", "1")
-                        .param("gstin", "29AAKCM6988L1ZG").param("billingAddress", "Updated billing address"))
-                .andExpect(redirectedUrl(path + "?departmentId=1"));
-        verify(actors, times(3)).requireLevelOne(auditor);
+        mvc.perform(post(path).principal(auditor).param("projectId", "2").param("billName", "Recipient").param("tan", "ABCD12345E")
+                        .param("gstin", "PENDING").param("billingAddress", "Updated billing address"))
+                .andExpect(redirectedUrl(path + "?projectId=2"));
+        verify(actors, times(4)).requireLevelOne(auditor);
     }
 
     @Test
