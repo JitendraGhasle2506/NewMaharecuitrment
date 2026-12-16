@@ -28,6 +28,10 @@ public class EmployeeSeatingLocationReportController {
     private static final int PAGE_SIZE = 25;
     private static final String UNMAPPED = "UNMAPPED";
     /** Short office name when available (the address in location_name can be very long). */
+    /** The one location an employee is counted under: primary first, else lowest id. */
+    private static final String PRIMARY_LOCATION_ID =
+            "(select x.location_id from employee_location_mapping x where x.employee_id = e.employee_id order by x.is_primary desc nulls last, x.location_id limit 1)";
+
     private static final String LOCATION_LABEL =
             "coalesce(nullif(trim(l.office_name), ''), trim(l.location_name))";
 
@@ -170,12 +174,12 @@ public class EmployeeSeatingLocationReportController {
         } else if (requested.startsWith("office:")) {
             String office = requested.substring("office:".length()).trim();
             selectedLocation = "office:" + office;
-            where.add("exists (select 1 from employee_location_mapping x join m_location_master xl on xl.location_id = x.location_id "
-                    + "where x.employee_id = e.employee_id and lower(trim(xl.office_name)) = lower(:officeName))");
+            where.add("exists (select 1 from m_location_master xl where xl.location_id = "
+                    + PRIMARY_LOCATION_ID + " and lower(trim(xl.office_name)) = lower(:officeName))");
             params.put("officeName", office);
         } else if (requested.matches("\\d{1,18}")) {
             selectedLocation = requested;
-            where.add("exists (select 1 from employee_location_mapping x where x.employee_id = e.employee_id and x.location_id = :locationId)");
+            where.add(PRIMARY_LOCATION_ID + " = :locationId");
             params.put("locationId", Long.parseLong(requested));
         }
         return new Filter(" where " + String.join(" and ", where), params, selectedType, selectedLocation, term);
