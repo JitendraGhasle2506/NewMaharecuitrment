@@ -1144,3 +1144,63 @@ a.candidate-contact-link:hover { color: #2867ad; text-decoration: underline; }
     .resume-button,
     .candidate-action-button { transition: none; }
 }
+
+/* ---- Fit candidate table to width, compact details ---- */
+@media (min-width: 768px) {
+    .candidate-table { table-layout: fixed; width: 100%; min-width: 1000px; }
+
+    .candidate-table th:nth-child(1) { width: 3%; }
+    .candidate-table th:nth-child(2) { width: 17%; }
+    .candidate-table th:nth-child(3) { width: 11%; }
+    .candidate-table th:nth-child(4) { width: 11%; }
+    .candidate-table th:nth-child(5) { width: 12%; }
+    .candidate-table th:nth-child(6) { width: 13%; }
+    .candidate-table th:nth-child(7) { width: 12%; }
+    .candidate-table th:nth-child(8) { width: 7%; }
+    .candidate-table th:nth-child(9) { width: 14%; }
+
+    .candidate-applications-page .candidate-applications-card .candidate-table thead th {
+        font-size: .64rem !important; padding: .6rem .5rem !important; letter-spacing: .02em;
+    }
+    .candidate-applications-page .candidate-applications-card .candidate-table > :not(caption) > * > * {
+        padding: .65rem .5rem;
+    }
+    .candidate-applications-page .candidate-applications-card .candidate-table tbody td { font-size: .76rem !important; }
+
+    .candidate-identity { gap: .5rem; }
+    .candidate-avatar { width: 30px; height: 30px; border-radius: 8px; font-size: .75rem; }
+    .candidate-identity-copy > strong, .table-primary-text { font-size: .8rem; margin-bottom: .15rem; }
+    .candidate-contact-link { font-size: .68rem; }
+    .candidate-contact-link span { white-space: normal; overflow-wrap: anywhere; }
+
+    .agency-name { gap: .4rem; font-size: .76rem; font-weight: 600; }
+    .agency-name > span:last-child { overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+    .agency-icon { width: 24px; height: 24px; font-size: .7rem; }
+
+    .experience-grid { gap: .25rem; }
+    .experience-grid > span { padding: .25rem .35rem; }
+    .experience-grid small { font-size: .58rem; }
+    .experience-grid strong { font-size: .7rem; }
+    .joining-time, .submission-time { font-size: .66rem; margin-top: .35rem; }
+
+    .candidate-status { font-size: .6rem; padding: .25rem .5rem; }
+    .candidate-review-remarks { font-size: .64rem; }
+
+    .interview-detail strong { font-size: .7rem; }
+    .interview-detail small { font-size: .64rem; }
+    .interview-pending { font-size: .7rem; }
+    .decision-badge { font-size: .6rem; }
+
+    .resume-button { min-height: 28px; padding: .25rem .5rem; font-size: .7rem; }
+    .resume-unavailable { font-size: .64rem; flex-direction: column; }
+
+    .candidate-review-input { min-height: 44px; font-size: .7rem; }
+    .candidate-action-button { min-height: 28px; font-size: .68rem; padding: .25rem .35rem; }
+    .candidate-action-button i { display: none; }
+    .candidate-action-unavailable { font-size: .68rem; }
+
+    .candidate-toolbar { padding: .65rem 1rem; }
+    .candidate-search input, .candidate-status-filter select { height: 34px; font-size: .76rem; }
+    .candidate-status-filter label { font-size: .72rem !important; }
+    .candidate-result-count { font-size: .72rem; }
+}
