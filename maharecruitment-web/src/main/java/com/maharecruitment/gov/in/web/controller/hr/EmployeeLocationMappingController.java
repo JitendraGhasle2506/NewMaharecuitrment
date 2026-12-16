@@ -37,6 +37,7 @@ import com.maharecruitment.gov.in.web.service.hr.model.EmployeeLocationMappingEd
 import com.maharecruitment.gov.in.web.service.hr.model.EmployeeLocationMappingEmployeeView;
 import com.maharecruitment.gov.in.web.service.hr.model.EmployeeLocationOptionView;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @Controller
@@ -110,8 +111,10 @@ public class EmployeeLocationMappingController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(name = "search", required = false) String search,
             Principal principal,
+            HttpServletRequest request,
             Model model,
             RedirectAttributes redirectAttributes) {
+        addSeatingReportReturn(model, request);
         try {
             EmployeeLocationMappingEditView editView = employeeLocationMappingPageService.loadMapping(employeeId);
             EmployeeLocationMappingUpdateForm form = new EmployeeLocationMappingUpdateForm();
@@ -148,8 +151,10 @@ public class EmployeeLocationMappingController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(name = "search", required = false) String search,
             Principal principal,
+            HttpServletRequest request,
             Model model,
             RedirectAttributes redirectAttributes) {
+        addSeatingReportReturn(model, request);
         if (bindingResult.hasErrors()) {
             log.warn(
                     "Employee location mapping validation failed. employeeId={}, actorLoginId={}",
@@ -175,6 +180,10 @@ public class EmployeeLocationMappingController {
                     "successMessage",
                     changed ? "Employee location mapping updated successfully."
                             : "Employee location mapping is already up to date.");
+            String reportUrl = seatingReportUrl(request);
+            if (reportUrl != null) {
+                return "redirect:" + reportUrl;
+            }
             return "redirect:/hr/employee-location-mappings/" + employeeId
                     + buildBackQuery(type, page, size, search);
         } catch (RecruitmentNotificationException ex) {
@@ -273,6 +282,56 @@ public class EmployeeLocationMappingController {
 
     private String actorLoginId(Principal principal) {
         return principal == null || !StringUtils.hasText(principal.getName()) ? "SYSTEM" : principal.getName();
+    }
+
+    private static final String SEATING_REPORT_PATH = "/hr/reports/employee-seating-locations";
+
+    /** Remembers that the user came from the seating report so Save/Back return there with the same filters. */
+    private void addSeatingReportReturn(Model model, HttpServletRequest request) {
+        String reportUrl = seatingReportUrl(request);
+        if (reportUrl == null) {
+            return;
+        }
+        model.addAttribute("seatingBackUrl", reportUrl);
+        model.addAttribute("seatingReturnSuffix", "&returnTo=seating&rtType=" + enc(reportType(request))
+                + "&rtLocation=" + enc(reportLocation(request)) + "&rtSearch=" + enc(reportSearch(request))
+                + "&rtPage=" + reportPage(request));
+    }
+
+    private String seatingReportUrl(HttpServletRequest request) {
+        if (!"seating".equals(request.getParameter("returnTo"))) {
+            return null;
+        }
+        return SEATING_REPORT_PATH + "?type=" + enc(reportType(request)) + "&location=" + enc(reportLocation(request))
+                + "&search=" + enc(reportSearch(request)) + "&page=" + reportPage(request);
+    }
+
+    private static String reportType(HttpServletRequest request) {
+        String value = String.valueOf(request.getParameter("rtType")).trim().toUpperCase(java.util.Locale.ROOT);
+        return List.of("INTERNAL", "MAHAIT", "EXTERNAL").contains(value) ? value : "ALL";
+    }
+
+    private static String reportLocation(HttpServletRequest request) {
+        String value = String.valueOf(request.getParameter("rtLocation")).trim();
+        return "UNMAPPED".equalsIgnoreCase(value) ? "UNMAPPED" : value.matches("\\d{1,18}") ? value : "ALL";
+    }
+
+    private static String reportSearch(HttpServletRequest request) {
+        String value = request.getParameter("rtSearch");
+        value = value == null ? "" : value.trim();
+        return value.length() > 100 ? value.substring(0, 100) : value;
+    }
+
+    private static int reportPage(HttpServletRequest request) {
+        try {
+            return Math.max(0, Math.min(100000, Integer.parseInt(request.getParameter("rtPage"))));
+        } catch (NumberFormatException ex) {
+            return 0;
+        }
+    }
+
+    private static String enc(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private String buildBackQuery(String type, int page, int size, String search) {

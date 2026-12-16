@@ -65,7 +65,7 @@ public class AttendanceApprovalAuthorityController {
                 select employee.*, approval.approver_names
                 from page_employees employee
                 left join lateral (
-                    select string_agg(approver.name, chr(10) order by authority.approval_level desc) as approver_names
+                    select string_agg(approver.name, ', ' order by authority.approval_level desc) as approver_names
                     from attendance_approval_authority authority
                     join users approver on approver.id = authority.approver_user_id
                     where authority.employee_id = employee.employee_id

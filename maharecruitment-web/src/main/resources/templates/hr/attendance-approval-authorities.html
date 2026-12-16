@@ -6,7 +6,7 @@
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
 </head>
 <body class="hr-shell">
-    <th:block th:replace="~{header/header :: var-sidebar-header('HR', 'Attendance Approval Authority', ~{::section})}">
+    <th:block th:replace="~{header/header :: var-sidebar-header('Reports & MIS', 'Attendance Approver Hierarchy Reports', ~{::section})}">
         <section>
             <div class="card shadow-sm">
                 <div class="card-body">
@@ -36,7 +36,7 @@
                                     <tr th:each="person : ${employees}">
                                         <td th:text="${person.full_name}"></td>
                                         <td th:text="${person.recruitment_type ?: '—'}"></td>
-                                        <td style="white-space: pre-line" th:text="${person.approver_names ?: 'Unassigned'}"></td>
+                                        <td th:text="${person.approver_names ?: 'Unassigned'}"></td>
                                         <td><a class="btn btn-outline-primary btn-sm" th:href="@{/hr/attendance-approval-authorities/{id}(id=${person.employee_id})}">Change Authority</a></td>
                                     </tr>
                                     <tr th:if="${#lists.isEmpty(employees)}"><td colspan="4">No employees found.</td></tr>

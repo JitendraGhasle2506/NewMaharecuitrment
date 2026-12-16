@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Seating Location Report</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
+    <style>
+        .seat-report .select2-container { width: 100% !important; }
+        .seat-report .seat-chip { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 10px; border-radius: 999px; background: #eef4fb; border: 1px solid #d3e0ef; color: #27415f; font-size: .82rem; font-weight: 600; }
+        .seat-report .seat-chip.primary { background: #e6f6f1; border-color: #b6e0d3; color: #0b6b58; }
+        .seat-report .seat-chip.none { background: #fff4e5; border-color: #f4d9a8; color: #8a5a00; }
+        .seat-report { --sr-ink: #15263d; --sr-muted: #62748a; --sr-border: #e1e8f1; --sr-ok: #0f9d7a; --sr-warn: #f59e0b; }
+        .seat-report .sr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+        .seat-report .sr-card { position: relative; display: block; padding: 16px 18px 14px; border: 1px solid var(--sr-border); border-radius: 16px; background: #fff; color: var(--sr-ink); text-decoration: none; box-shadow: 0 1px 2px #1a2b4410; transition: box-shadow .18s, transform .18s, border-color .18s; overflow: hidden; }
+        .seat-report a.sr-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px #1a2b4418; border-color: #cddaea; }
+        .seat-report .sr-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--sr-accent, #3b82c4); }
+        .seat-report .sr-card.is-active { border-color: var(--sr-accent, #3b82c4); box-shadow: 0 0 0 3px #3b82c42b; }
+        .seat-report .sr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .seat-report .sr-label { color: var(--sr-muted); font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+        .seat-report .sr-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--sr-tint, #e8f1fb); color: var(--sr-accent, #3b82c4); font-size: .95rem; }
+        .seat-report .sr-number { margin: 8px 0 2px; font-size: 2.05rem; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+        .seat-report .sr-sub { color: var(--sr-muted); font-size: .8rem; }
+        .seat-report .sr-bar { display: block; width: 100%; height: 7px; margin-top: 11px; }
+        .seat-report .sr-bar-bg { fill: #fdecc8; }
+        .seat-report .sr-bar-fg { fill: var(--sr-ok); }
+        .seat-report .sr-legend { display: flex; justify-content: space-between; margin-top: 7px; font-size: .74rem; font-weight: 600; }
+        .seat-report .sr-legend .ok { color: #0b7a5f; }
+        .seat-report .sr-legend .warn { color: #b45309; }
+        .seat-report .sr-total { --sr-accent: #1f4e79; --sr-tint: #e4edf7; }
+        .seat-report .sr-mahait { --sr-accent: #7c3aed; --sr-tint: #efe7fd; }
+        .seat-report .sr-internal { --sr-accent: #2563eb; --sr-tint: #e4edff; }
+        .seat-report .sr-external { --sr-accent: #d97706; --sr-tint: #fdf0dc; }
+        .seat-report .sr-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; margin-bottom: 22px; }
+        .seat-report .sr-panel { padding: 16px 18px; border: 1px solid var(--sr-border); border-radius: 16px; background: linear-gradient(180deg, #fbfdff, #fff); }
+        .seat-report .sr-panel h3 { margin: 0 0 12px; color: var(--sr-muted); font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+        .seat-report .sr-cover { display: flex; align-items: center; gap: 16px; }
+        .seat-report .sr-ring { position: relative; flex: 0 0 96px; width: 96px; height: 96px; }
+        .seat-report .sr-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .seat-report .sr-ring-bg { stroke: #fdecc8; }
+        .seat-report .sr-ring-fg { stroke: var(--sr-ok); }
+        .seat-report .sr-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.3rem; font-weight: 800; color: var(--sr-ink); }
+        .seat-report .sr-cover-stats { display: grid; gap: 8px; flex: 1; }
+        .seat-report .sr-pill { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; text-decoration: none; font-size: .86rem; font-weight: 600; }
+        .seat-report .sr-pill strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+        .seat-report .sr-pill.ok { background: #e7f7f1; color: #0b6b55; }
+        .seat-report .sr-pill.warn { background: #fff3dc; color: #9a5b00; }
+        .seat-report a.sr-pill:hover, .seat-report .sr-pill.is-active { box-shadow: 0 0 0 2px #f59e0b66; }
+        .seat-report .sr-loc { display: grid; gap: 10px; }
+        .seat-report .sr-loc-row { display: grid; grid-template-columns: minmax(120px, 220px) 1fr auto; align-items: center; gap: 12px; font-size: .85rem; color: var(--sr-ink); }
+        .seat-report .sr-loc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .seat-report .sr-loc-track { display: block; width: 100%; height: 8px; }
+        .seat-report .sr-loc-bg { fill: #eaf0f7; }
+        .seat-report .sr-loc-fg { fill: #2563eb; }
+        .seat-report .sr-loc-row.none .sr-loc-fg { fill: #f59e0b; }
+        .seat-report .sr-loc-count { min-width: 40px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+        @media (max-width: 1100px) { .seat-report .sr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .seat-report .sr-panels { grid-template-columns: 1fr; } }
+        @media (max-width: 560px) { .seat-report .sr-grid { grid-template-columns: 1fr; } .seat-report .sr-cover { flex-direction: column; align-items: flex-start; } .seat-report .sr-loc-row { grid-template-columns: 1fr auto; } .seat-report .sr-loc-track { grid-column: 1 / -1; order: 3; } }
+        @media (prefers-reduced-motion: reduce) { .seat-report .sr-card { transition: none; } .seat-report a.sr-card:hover { transform: none; } }
+        .seat-report .sr-filter { display: grid; grid-template-columns: 1.4fr .8fr 1.6fr auto; gap: 16px; align-items: end; padding: 16px 18px; background: #f7f9fc; border: 1px solid var(--sr-border); border-radius: 12px; }
+        .seat-report .sr-filter .form-label { display: block; margin-bottom: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sr-muted); }
+        .seat-report .sr-filter .form-control, .seat-report .sr-filter .form-select { height: 42px; border-radius: 10px; border: 1px solid #d5deea; background-color: #fff; color: var(--sr-ink); font-size: .92rem; box-shadow: none; }
+        .seat-report .sr-filter .form-control:focus, .seat-report .sr-filter .form-select:focus { border-color: #2a6fdb; box-shadow: 0 0 0 3px rgba(42,111,219,.15); }
+        .seat-report .sr-filter .select2-container--bootstrap-5 .select2-selection { height: 42px; min-height: 42px; border-radius: 10px; border: 1px solid #d5deea; display: flex; align-items: center; }
+        .seat-report .sr-actions { display: flex; gap: 8px; }
+        .seat-report .sr-actions .btn { height: 42px; border-radius: 10px; font-weight: 600; padding: 0 18px; display: inline-flex; align-items: center; }
+        @media (max-width: 900px) { .seat-report .sr-filter { grid-template-columns: 1fr 1fr; } .seat-report .sr-actions { grid-column: 1 / -1; } }
+        @media (max-width: 560px) { .seat-report .sr-filter { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="hr-shell">
+    <th:block th:replace="~{header/header :: var-sidebar-header('Reports & MIS', 'Employee Seating Location Reports', ~{::section})}">
+        <section class="seat-report">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                        <h2 class="h4 mb-0">Employee Seating Location Report</h2>
+                        <a class="btn btn-outline-success btn-sm"
+                           th:href="@{/hr/reports/employee-seating-locations/export(type=${selectedType},location=${selectedLocation},search=${search})}">
+                            <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export to Excel (CSV)
+                        </a>
+                    </div>
+                    <p class="text-muted mb-3">Where each active employee is seated. <span th:text="${total}">0</span> employee(s) match the current filters.</p>
+
+                    <div class="sr-grid" aria-label="Employee counts">
+                        <a class="sr-card sr-total" th:classappend="${selectedType == 'ALL' and selectedLocation == 'ALL'} ? 'is-active'" th:href="@{/hr/reports/employee-seating-locations}">
+                            <div class="sr-head"><span class="sr-label">All active</span><span class="sr-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span></div>
+                            <div class="sr-number" th:text="${stats.total}">0</div>
+                            <div class="sr-sub">employees in the system</div>
+                            <th:block th:if="${stats.total > 0}">
+                                <svg class="sr-bar" viewBox="0 0 100 7" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-bar-bg" width="100" height="7" rx="3.5"/><rect class="sr-bar-fg" height="7" rx="3.5" th:attr="width=${stats.pct_total}"/></svg>
+                                <div class="sr-legend"><span class="ok" th:text="${stats.mapped} + ' mapped'">0 mapped</span><span class="warn" th:text="${stats.unmapped} + ' not mapped'">0 not mapped</span></div>
+                            </th:block>
+                        </a>
+                        <a class="sr-card sr-mahait" th:classappend="${selectedType == 'MAHAIT'} ? 'is-active'" th:href="@{/hr/reports/employee-seating-locations(type='MAHAIT')}">
+                            <div class="sr-head"><span class="sr-label">MahaIT</span><span class="sr-icon"><i class="fa-solid fa-building" aria-hidden="true"></i></span></div>
+                            <div class="sr-number" th:text="${stats.mahait}">0</div>
+                            <div class="sr-sub">MahaIT employees</div>
+                            <th:block th:if="${stats.mahait > 0}">
+                                <svg class="sr-bar" viewBox="0 0 100 7" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-bar-bg" width="100" height="7" rx="3.5"/><rect class="sr-bar-fg" height="7" rx="3.5" th:attr="width=${stats.pct_mahait}"/></svg>
+                                <div class="sr-legend"><span class="ok" th:text="${stats.mahait_mapped} + ' mapped'">0 mapped</span><span class="warn" th:text="${stats.mahait_unmapped} + ' not mapped'">0 not mapped</span></div>
+                            </th:block>
+                        </a>
+                        <a class="sr-card sr-internal" th:classappend="${selectedType == 'INTERNAL'} ? 'is-active'" th:href="@{/hr/reports/employee-seating-locations(type='INTERNAL')}">
+                            <div class="sr-head"><span class="sr-label">Internal</span><span class="sr-icon"><i class="fa-solid fa-id-badge" aria-hidden="true"></i></span></div>
+                            <div class="sr-number" th:text="${stats.internal}">0</div>
+                            <div class="sr-sub">Internal employees</div>
+                            <th:block th:if="${stats.internal > 0}">
+                                <svg class="sr-bar" viewBox="0 0 100 7" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-bar-bg" width="100" height="7" rx="3.5"/><rect class="sr-bar-fg" height="7" rx="3.5" th:attr="width=${stats.pct_internal}"/></svg>
+                                <div class="sr-legend"><span class="ok" th:text="${stats.internal_mapped} + ' mapped'">0 mapped</span><span class="warn" th:text="${stats.internal_unmapped} + ' not mapped'">0 not mapped</span></div>
+                            </th:block>
+                        </a>
+                        <a class="sr-card sr-external" th:classappend="${selectedType == 'EXTERNAL'} ? 'is-active'" th:href="@{/hr/reports/employee-seating-locations(type='EXTERNAL')}">
+                            <div class="sr-head"><span class="sr-label">External</span><span class="sr-icon"><i class="fa-solid fa-handshake" aria-hidden="true"></i></span></div>
+                            <div class="sr-number" th:text="${stats.external}">0</div>
+                            <div class="sr-sub">External employees</div>
+                            <th:block th:if="${stats.external > 0}">
+                                <svg class="sr-bar" viewBox="0 0 100 7" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-bar-bg" width="100" height="7" rx="3.5"/><rect class="sr-bar-fg" height="7" rx="3.5" th:attr="width=${stats.pct_external}"/></svg>
+                                <div class="sr-legend"><span class="ok" th:text="${stats.external_mapped} + ' mapped'">0 mapped</span><span class="warn" th:text="${stats.external_unmapped} + ' not mapped'">0 not mapped</span></div>
+                            </th:block>
+                        </a>
+                    </div>
+                    <div class="sr-panels">
+                        <div class="sr-panel">
+                            <h3>Seating coverage</h3>
+                            <div class="sr-cover">
+                                <div class="sr-ring" role="img" th:attr="aria-label=${stats.pct_total} + '% of employees have a seating location'">
+                                    <svg viewBox="0 0 36 36" aria-hidden="true">
+                                        <circle class="sr-ring-bg" cx="18" cy="18" r="15.915" fill="none" stroke-width="4"/>
+                                        <circle class="sr-ring-fg" cx="18" cy="18" r="15.915" fill="none" stroke-width="4" stroke-linecap="round"
+                                                th:attr="stroke-dasharray=${stats.pct_total} + ' ' + (100 - ${stats.pct_total})"/>
+                                    </svg>
+                                    <span th:text="${stats.pct_total} + '%'">0%</span>
+                                </div>
+                                <div class="sr-cover-stats">
+                                    <div class="sr-pill ok"><span>Seating location mapped</span><strong th:text="${stats.mapped}">0</strong></div>
+                                    <a class="sr-pill warn" th:classappend="${selectedLocation == 'UNMAPPED'} ? 'is-active'"
+                                       th:href="@{/hr/reports/employee-seating-locations(location='UNMAPPED',type=${selectedType})}"><span>Not mapped</span><strong th:text="${stats.unmapped}">0</strong></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sr-panel">
+                            <h3>Employees by seating location</h3>
+                            <div class="sr-loc">
+                                <div class="sr-loc-row" th:each="row : ${summary}" th:classappend="${row.label == 'Not mapped'} ? 'none'">
+                                    <span class="sr-loc-name" th:text="${row.label}" th:title="${row.label}">Location</span>
+                                    <svg class="sr-loc-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-loc-bg" width="100" height="8" rx="4"/><rect class="sr-loc-fg" height="8" rx="4" th:attr="width=${row.pct}"/></svg>
+                                    <span class="sr-loc-count" th:text="${row.employees}">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form autocomplete="off" class="sr-filter mb-3" method="get"
+                          th:action="@{/hr/reports/employee-seating-locations}">
+                        <div class="sr-field">
+                            <label class="form-label" for="seat-search">Employee name or code</label>
+                            <input class="form-control" id="seat-search" name="search" type="search" th:value="${search}">
+                        </div>
+                        <div class="sr-field">
+                            <label class="form-label" for="seat-type">Employee type</label>
+                            <select class="form-select" id="seat-type" name="type">
+                                <option value="ALL" th:selected="${selectedType == 'ALL'}">All</option>
+                                <option value="INTERNAL" th:selected="${selectedType == 'INTERNAL'}">Internal</option>
+                                <option value="MAHAIT" th:selected="${selectedType == 'MAHAIT'}">MahaIT</option>
+                                <option value="EXTERNAL" th:selected="${selectedType == 'EXTERNAL'}">External</option>
+                            </select>
+                        </div>
+                        <div class="sr-field">
+                            <label class="form-label" for="seat-location">Seating location</label>
+                            <select class="form-select" id="seat-location" name="location">
+                                <option value="ALL" th:selected="${selectedLocation == 'ALL'}">All locations</option>
+                                <option value="UNMAPPED" th:selected="${selectedLocation == 'UNMAPPED'}">Not mapped</option>
+                                <option value="office:Nahur Office Mahait" th:selected="${selectedLocation == 'office:Nahur Office Mahait'}">Nahur Office Mahait</option>
+                                <option value="office:Apeejay House Mahait" th:selected="${selectedLocation == 'office:Apeejay House Mahait'}">Apeejay House Mahait</option>
+                                <option th:each="loc : ${locations}" th:value="${loc.location_id}" th:text="${loc.label}"
+                                        th:selected="${selectedLocation == #strings.toString(loc.location_id)}">Location</option>
+                            </select>
+                        </div>
+                        <div class="sr-actions">
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter me-1"></i>Apply</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/hr/reports/employee-seating-locations}"><i class="fa-solid fa-rotate-left me-1"></i>Reset</a>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">#</th><th scope="col">Employee</th><th scope="col">Type</th>
+                                    <th scope="col">Department</th><th scope="col">Designation</th><th scope="col">Seating Location</th><th scope="col" class="text-end">Map Location</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="row, stat : ${rows}">
+                                    <td th:text="${page * pageSize + stat.count}">1</td>
+                                    <td><strong th:text="${row.full_name}">Name</strong><br>
+                                        <small class="text-muted" th:text="${row.employee_code ?: '—'}">Code</small></td>
+                                    <td th:text="${row.recruitment_type ?: '—'}">Type</td>
+                                    <td th:text="${row.department_name ?: '—'}">Department</td>
+                                    <td th:text="${row.designation_name ?: '—'}">Designation</td>
+                                    <td>
+                                        <th:block th:if="${row.location_count == 0}"><span class="seat-chip none">Not mapped</span></th:block>
+                                        <th:block th:if="${row.location_count > 0}">
+                                            <span class="seat-chip primary" th:if="${row.primary_location != null}" th:text="${row.primary_location}" title="Primary seating location">Primary</span>
+                                            <span class="seat-chip" th:if="${row.primary_location == null}" th:text="${row.all_locations}">Locations</span>
+                                            <span class="seat-chip" th:if="${row.primary_location != null and row.location_count > 1}"
+                                                  th:text="'+' + ${row.location_count - 1} + ' more'" th:title="${row.all_locations}">+1 more</span>
+                                        </th:block>
+                                    </td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm text-nowrap" th:classappend="${row.location_count == 0} ? 'btn-primary' : 'btn-outline-primary'"
+                                           th:href="@{/hr/employee-location-mappings/{id}(id=${row.employee_id},returnTo='seating',rtType=${selectedType},rtLocation=${selectedLocation},rtSearch=${search},rtPage=${page})}"
+                                           th:title="${row.location_count == 0} ? 'Map a seating location' : 'Change seating location'">
+                                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                            <span th:text="${row.location_count == 0} ? 'Map Location' : 'Change'">Map Location</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(rows)}"><td colspan="7" class="text-center text-muted py-4">No employees match the selected filters.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <a th:if="${hasPrevious}" class="btn btn-outline-secondary btn-sm"
+                           th:href="@{/hr/reports/employee-seating-locations(page=${page - 1},search=${search},type=${selectedType},location=${selectedLocation})}">Previous</a>
+                        <span th:unless="${hasPrevious}"></span>
+                        <span class="text-muted small" th:text="'Page ' + ${page + 1}">Page 1</span>
+                        <a th:if="${hasNext}" class="btn btn-outline-secondary btn-sm"
+                           th:href="@{/hr/reports/employee-seating-locations(page=${page + 1},search=${search},type=${selectedType},location=${selectedLocation})}">Next</a>
+                        <span th:unless="${hasNext}"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+    <script th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}"></script>
+    <script th:src="@{/assets/vendor/select2/select2.min.js}"></script>
+    <script>
+        $(function () {
+            $('#seat-location').select2({ theme: 'bootstrap-5', width: '100%', placeholder: 'Search location' });
+        });
+    </script>
+</body>
+</html>

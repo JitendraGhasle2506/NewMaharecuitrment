@@ -30,7 +30,7 @@
                     </div>
                     <div class="employee-location-header-actions">
                         <a class="btn btn-outline-secondary btn-sm"
-                            th:href="@{/hr/employee-location-mappings(type=${currentType},search=${searchTerm},page=${currentPage},size=${pageSize})}">
+                            th:href="${seatingBackUrl != null} ? @{${seatingBackUrl}} : @{/hr/employee-location-mappings(type=${currentType},search=${searchTerm},page=${currentPage},size=${pageSize})}">
                             <i class="fa-solid fa-arrow-left me-1"></i> Back
                         </a>
                         <a class="btn btn-outline-primary btn-sm"
@@ -81,7 +81,7 @@
                     </div>
 
                     <form autocomplete="off" id="employeeLocationMappingForm" method="post" th:object="${mappingForm}"
-                        th:action="@{/hr/employee-location-mappings/{employeeId}(employeeId=${employee.employeeId},type=${currentType},search=${searchTerm},page=${currentPage},size=${pageSize})}">
+                        th:action="@{/hr/employee-location-mappings/{employeeId}(employeeId=${employee.employeeId},type=${currentType},search=${searchTerm},page=${currentPage},size=${pageSize})} + ${seatingReturnSuffix ?: ''}">
                         <input autocomplete="off" type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}"
                             th:value="${_csrf.token}">
 
@@ -149,7 +149,7 @@
 
                             <div class="employee-location-action-row">
                                 <a class="btn btn-outline-secondary"
-                                    th:href="@{/hr/employee-location-mappings(type=${currentType},search=${searchTerm},page=${currentPage},size=${pageSize})}">
+                                    th:href="${seatingBackUrl != null} ? @{${seatingBackUrl}} : @{/hr/employee-location-mappings(type=${currentType},search=${searchTerm},page=${currentPage},size=${pageSize})}">
                                     Cancel
                                 </a>
                                 <button type="submit" class="btn btn-primary">
