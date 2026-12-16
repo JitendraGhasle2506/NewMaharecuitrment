@@ -224,9 +224,9 @@
                 <div class="page-main-content">
                     <ul class="breadcrumb breadcrumb-style">
                         <li class="breadcrumb-item">
-                            <h4 class="page-title" th:text="${pageTitle != null ? pageTitle : 'Home'}">Home</h4>
+                            <h4 class="page-title" th:text="${breadcrumbParent != null ? breadcrumbParent : (pageTitle != null ? pageTitle : 'Home')}">Home</h4>
                         </li>
-                        <li class="breadcrumb-item active" th:text="${menuTitle != null ? menuTitle : 'Dashboard'}">Menu
+                        <li class="breadcrumb-item active" th:text="${breadcrumbPage != null ? breadcrumbPage : (menuTitle != null ? menuTitle : 'Dashboard')}">Menu
                             Name</li>
                     </ul>
 
