@@ -23,6 +23,7 @@ import com.itextpdf.text.pdf.ColumnText;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfPageEventHelper;
+import com.itextpdf.text.pdf.PdfTemplate;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceLineItemView;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
@@ -61,7 +62,7 @@ public final class ProformaPdfWriter {
             document.open();
             document.add(centered(invoice.getDocumentTitle() == null ? title : invoice.getDocumentTitle(), TITLE, 4));
             document.add(meta(invoice, numberLabel, number));
-            document.add(items(invoice));
+            document.add(items(invoice, rupeeSymbol(writer)));
             document.add(payment(invoice));
             document.add(terms());
             document.add(signatures(invoice));
@@ -142,13 +143,40 @@ public final class ProformaPdfWriter {
         return table;
     }
 
-    private static PdfPTable items(TaxInvoiceView invoice) throws DocumentException {
-        PdfPTable table = new PdfPTable(new float[] {6, 25, 11, 19, 9, 6, 12, 12});
+    // Helvetica has no rupee glyph. Reuse one vector symbol per document, independent of host fonts.
+    private static Image rupeeSymbol(PdfWriter writer) throws DocumentException {
+        PdfTemplate symbol = writer.getDirectContent().createTemplate(5, 6);
+        symbol.setLineWidth(.65f);
+        symbol.moveTo(.3, 5.6);
+        symbol.lineTo(4.7, 5.6);
+        symbol.moveTo(.3, 4.25);
+        symbol.lineTo(4.7, 4.25);
+        symbol.moveTo(1.4, 5.6);
+        symbol.curveTo(4.1, 5.6, 4.1, 2.8, 1.4, 2.8);
+        symbol.lineTo(.8, 2.8);
+        symbol.lineTo(3.7, .25);
+        symbol.stroke();
+        Image image = Image.getInstance(symbol);
+        image.setAlt("\u20B9");
+        return image;
+    }
+
+    private static PdfPCell money(Image rupee, String amount, Font font) {
+        Phrase text = new Phrase();
+        if (amount != null && !amount.isBlank()) {
+            text.add(new Chunk(rupee, 0, 0));
+            text.add(new Chunk(" " + amount, font));
+        }
+        return cell(text, Rectangle.BOX, Element.ALIGN_RIGHT);
+    }
+
+    private static PdfPTable items(TaxInvoiceView invoice, Image rupee) throws DocumentException {
+        PdfPTable table = new PdfPTable(new float[] {5, 21, 13, 18, 9, 6, 13, 15});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         table.setSpacingAfter(4);
         for (String head : new String[] {"Sr No.", "Description", "GR Rate", "Required Period", "SAC/HSN", "Qty",
-                "Rate/Month", "Total Amount"}) {
+                "Rate", "Total Amount"}) {
             PdfPCell cell = cell(head, BOLD, Element.ALIGN_CENTER);
             cell.setBackgroundColor(new BaseColor(238, 242, 247));
             table.addCell(cell);
@@ -158,32 +186,32 @@ public final class ProformaPdfWriter {
         for (TaxInvoiceLineItemView line : lines) {
             table.addCell(cell(String.valueOf(number++), NORMAL, Element.ALIGN_CENTER));
             table.addCell(cell(value(line.getDescription()), NORMAL, Element.ALIGN_LEFT));
-            table.addCell(cell(line.getGrossRateDisplay(), NORMAL, Element.ALIGN_CENTER));
+            table.addCell(money(rupee, line.getGrossRateDisplay(), NORMAL));
             table.addCell(cell(line.getRequiredPeriodDisplay(), NORMAL, Element.ALIGN_CENTER));
             table.addCell(cell(line.getSacHsn(), NORMAL, Element.ALIGN_CENTER));
             table.addCell(cell(line.getQuantity() + ".00", NORMAL, Element.ALIGN_CENTER));
-            table.addCell(cell(line.getRatePerMonthDisplay(), NORMAL, Element.ALIGN_RIGHT));
-            table.addCell(cell(line.getTotalAmountDisplay(), NORMAL, Element.ALIGN_RIGHT));
+            table.addCell(money(rupee, line.getRatePerMonthDisplay(), NORMAL));
+            table.addCell(money(rupee, line.getTotalAmountDisplay(), NORMAL));
         }
-        summary(table, "BASIC Amount", invoice.getBaseAmountDisplay());
+        summary(table, rupee, "BASIC Amount", invoice.getBaseAmountDisplay());
         if (invoice.getIgstRate() != null) {
-            summary(table, "IGST @ " + invoice.getIgstRateDisplay() + "%", invoice.getIgstAmountDisplay());
+            summary(table, rupee, "IGST @ " + invoice.getIgstRateDisplay() + "%", invoice.getIgstAmountDisplay());
         } else {
-            summary(table, "SGST @ " + invoice.getSgstRateDisplay() + "%", invoice.getSgstAmountDisplay());
-            summary(table, "CGST @ " + invoice.getCgstRateDisplay() + "%", invoice.getCgstAmountDisplay());
+            summary(table, rupee, "SGST @ " + invoice.getSgstRateDisplay() + "%", invoice.getSgstAmountDisplay());
+            summary(table, rupee, "CGST @ " + invoice.getCgstRateDisplay() + "%", invoice.getCgstAmountDisplay());
         }
         PdfPCell words = cell("Total (In words): " + invoice.getAmountInWords(), BOLD, Element.ALIGN_LEFT);
         words.setColspan(7);
         table.addCell(words);
-        table.addCell(cell("Rs. " + invoice.getTotalAmountDisplay(), BOLD, Element.ALIGN_RIGHT));
+        table.addCell(money(rupee, invoice.getTotalAmountDisplay(), BOLD));
         return table;
     }
 
-    private static void summary(PdfPTable table, String label, String amount) {
+    private static void summary(PdfPTable table, Image rupee, String label, String amount) {
         PdfPCell labelCell = cell(label, BOLD, Element.ALIGN_RIGHT);
         labelCell.setColspan(7);
         table.addCell(labelCell);
-        table.addCell(cell(amount, BOLD, Element.ALIGN_RIGHT));
+        table.addCell(money(rupee, amount, BOLD));
     }
 
     private static PdfPTable payment(TaxInvoiceView invoice) throws DocumentException {
@@ -220,22 +248,31 @@ public final class ProformaPdfWriter {
                         + "deposit the same.",
                 "If the customer or department did not share the GSTIN then it is considered as B2C sales.",
                 "All disputes subject to Mumbai Jurisdiction."};
-        Phrase text = new Phrase();
-        for (int i = 0; i < terms.length; i++) {
-            text.add(new Chunk((i + 1) + ". " + terms[i] + "\n", NORMAL));
+        PdfPCell body = new PdfPCell();
+        body.setPadding(6);
+        com.itextpdf.text.List numbered = new com.itextpdf.text.List(true, 13f);
+        for (String term : terms) {
+            com.itextpdf.text.ListItem item = new com.itextpdf.text.ListItem(term, NORMAL);
+            item.setLeading(10f);
+            item.setSpacingAfter(2f);
+            item.setAlignment(Element.ALIGN_LEFT);
+            numbered.add(item);
         }
-        table.addCell(cell(text, Rectangle.BOX, Element.ALIGN_LEFT));
+        body.addElement(numbered);
+        table.addCell(body);
         return table;
     }
 
     private static PdfPTable signatures(TaxInvoiceView invoice) throws DocumentException, IOException {
-        PdfPTable table = new PdfPTable(new float[] {35, 25, 40});
+        PdfPTable table = new PdfPTable(new float[] {38, 24, 38});
         table.setWidthPercentage(100);
         table.setKeepTogether(true);
-        PdfPCell customer = cell("Customer's Seal and Signature", BOLD, Element.ALIGN_LEFT);
-        customer.setFixedHeight(54);
+        PdfPCell customer = cell("Customer's Seal and Signature", BOLD, Element.ALIGN_CENTER);
+        customer.setMinimumHeight(108);
+        customer.setPaddingBottom(7);
         customer.setVerticalAlignment(Element.ALIGN_BOTTOM);
         PdfPCell qr = cell("", NORMAL, Element.ALIGN_CENTER);
+        qr.setVerticalAlignment(Element.ALIGN_MIDDLE);
         String dataUrl = invoice.getQrCodeDataUrl();
         String prefix = "data:image/png;base64,";
         if (dataUrl != null && dataUrl.startsWith(prefix)) {
@@ -244,7 +281,8 @@ public final class ProformaPdfWriter {
             image.setAlignment(Element.ALIGN_CENTER);
             qr.addElement(image);
         }
-        PdfPCell company = cell("Authorized Signatory\n" + value(invoice.getCompanyName()), BOLD, Element.ALIGN_RIGHT);
+        PdfPCell company = cell("Authorised Signatory\n" + value(invoice.getCompanyName()), BOLD, Element.ALIGN_CENTER);
+        company.setPaddingBottom(7);
         company.setVerticalAlignment(Element.ALIGN_BOTTOM);
         table.addCell(customer);
         table.addCell(qr);

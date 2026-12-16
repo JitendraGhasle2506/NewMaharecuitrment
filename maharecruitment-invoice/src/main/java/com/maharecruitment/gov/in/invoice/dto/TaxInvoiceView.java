@@ -97,6 +97,26 @@ public class TaxInvoiceView {
     @Builder.Default
     private List<TaxInvoiceAuditEntryView> auditTrail = new ArrayList<>();
 
+    // Older invoice snapshots store formatted rates with fixed decimal places.
+    private static String compactRate(String display) {
+        if (display == null || !display.contains(".")) {
+            return display;
+        }
+        return display.replaceFirst("0+$", "").replaceFirst("\\.$", "");
+    }
+
+    public String getCgstRateDisplay() {
+        return compactRate(cgstRateDisplay);
+    }
+
+    public String getSgstRateDisplay() {
+        return compactRate(sgstRateDisplay);
+    }
+
+    public String getIgstRateDisplay() {
+        return compactRate(igstRateDisplay);
+    }
+
     /**
      * Employee-wise invoices: one row per designation (same level, period and rate) with the employee count
      * as quantity. Display only; the per-employee {@link #lineItems} are what get saved.

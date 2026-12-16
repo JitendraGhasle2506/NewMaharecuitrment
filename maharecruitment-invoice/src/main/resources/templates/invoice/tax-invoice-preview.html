@@ -116,8 +116,9 @@
             letter-spacing: 0.04em;
         }
 
+        .signature-row, .invoice-terms-table { break-inside: avoid; }
         .signature-row td {
-            height: 120px;
+            height: 38mm; text-align: center;
             vertical-align: bottom;
         }
 
@@ -161,7 +162,7 @@
 
         .terms-list {
             margin: 0;
-            padding-left: 20px;
+            padding-left: 5mm; text-align: left; line-height: 1.3;
         }
 
         .preview-actions {
@@ -506,8 +507,8 @@
             }
 
             .terms-list {
-                font-size: 6.5pt;
-                line-height: 1.0;
+                font-size: 7.5pt;
+                line-height: 1.25;
             }
 
             .terms-list li {
@@ -515,7 +516,7 @@
             }
 
             .signature-row td {
-                height: 42px !important;
+                height: 38mm !important;
                 padding-top: 1px !important;
                 padding-bottom: 1px !important;
             }
@@ -690,7 +691,7 @@
                         <th>Required Period</th>
                         <th>SAC/HSN</th>
                         <th>Qty</th>
-                        <th>Rate/Month</th>
+                        <th>Rate</th>
                         <th>Total Amount</th>
                     </tr>
                 </thead>
@@ -704,7 +705,7 @@
                         <td class="text-center" data-label="Required Period" th:text="${item.requiredPeriodDisplay}">01-12-2025 to 31-12-2025</td>
                         <td class="text-center" data-label="SAC/HSN" th:text="${item.sacHsn}">998313</td>
                         <td class="text-center" data-label="Qty" th:text="${item.quantity}">2</td>
-                        <td class="text-right" data-label="Rate/Month">&#8377; <span th:text="${item.ratePerMonthDisplay}">1,65,705.00</span>
+                        <td class="text-right" data-label="Rate">&#8377; <span th:text="${item.ratePerMonthDisplay}">1,65,705.00</span>
                         </td>
                         <td class="text-right" data-label="Total Amount">&#8377; <span th:text="${item.totalAmountDisplay}">3,31,410.00</span>
                         </td>
@@ -802,7 +803,7 @@
                         </div>
                     </td>
                     <td class="text-center" width="35%">
-                        Authorized Signatory<br>
+                        Authorised Signatory<br>
                         <span th:text="${invoice.companyName}">Maharashtra Information Technology Corporation Ltd</span>
                     </td>
                 </tr>

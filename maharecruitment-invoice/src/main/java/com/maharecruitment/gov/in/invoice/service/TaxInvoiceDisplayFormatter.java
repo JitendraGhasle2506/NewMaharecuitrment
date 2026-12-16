@@ -18,7 +18,7 @@ public class TaxInvoiceDisplayFormatter {
     }
 
     public String formatRate(BigDecimal rate) {
-        return format(rate, "#,##0.0000");
+        return format(rate, "#,##0.####");
     }
 
     private String format(BigDecimal value, String pattern) {

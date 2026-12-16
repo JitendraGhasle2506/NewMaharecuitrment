@@ -14,11 +14,11 @@ import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
 class ProformaPdfWriterTest {
 
     @Test
-    void createsAMultiPagePdfWithTheInvoiceContent() {
+    void createsAMultiPagePdfWithTheInvoiceContent() throws java.io.IOException {
         TaxInvoiceView invoice = TaxInvoiceView.builder().tiNumber("EMP-1").tiDate(LocalDate.of(2026, 12, 8))
                 .deptRefDate(LocalDate.of(2026, 12, 1)).placeOfSupply("Maharashtra").billedTo("Department")
                 .billingAddress("Address").baseAmountDisplay("1,000.00").totalAmountDisplay("1,180.00")
-                .sgstRateDisplay("9").sgstAmountDisplay("90.00").cgstRateDisplay("9").cgstAmountDisplay("90.00")
+                .sgstRateDisplay("9.0000").sgstAmountDisplay("90.00").cgstRateDisplay("9").cgstAmountDisplay("90.00")
                 .amountInWords("One Thousand").companyName("MahaIT").panNumber("ABCDE1545T")
                 .gstNumber("27ABCDE1545TK1Z7").build();
         invoice.setProjectName("Project");
@@ -36,5 +36,12 @@ class ProformaPdfWriterTest {
             throw new AssertionError(ex);
         }
         assertThat(reader.getNumberOfPages()).isGreaterThan(1);
+        StringBuilder text = new StringBuilder();
+        for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+            text.append(com.itextpdf.text.pdf.parser.PdfTextExtractor.getTextFromPage(reader, page));
+        }
+        reader.close();
+        assertThat(text.toString()).contains("SGST @ 9%", "Authorised Signatory", "Terms & Conditions")
+                .doesNotContain("Rate/Month", "Rs.", "9.0000%");
     }
 }

@@ -57,13 +57,14 @@
         .mi-invoice .items th { text-align: center; font-weight: bold; }
         .mi-invoice .items td { vertical-align: middle; }
         .mi-invoice .items .sr { width: 6%; text-align: center; }
-        .mi-invoice .items .desc { width: 25%; }
-        .mi-invoice .items .gr { width: 11%; text-align: center; white-space: nowrap; }
+        .mi-invoice .items .desc { width: 20%; }
+        .mi-invoice .items .gr { width: 13%; text-align: right; white-space: nowrap; }
         .mi-invoice .items .per { width: 19%; text-align: center; }
         .mi-invoice .items .sac { width: 9%; text-align: center; }
         .mi-invoice .items .qty { width: 6%; text-align: center; }
         .mi-invoice .items .rate, .mi-invoice .items .total { width: 12%; text-align: right; white-space: nowrap; }
-        .mi-invoice .items td.rate, .mi-invoice .items td.total { font-size: 8.1pt; }
+        .mi-invoice .items .total { width: 15%; }
+        .mi-invoice .items td.gr, .mi-invoice .items td.rate, .mi-invoice .items td.total { font-size: 8pt; padding-inline: .6mm; }
         .mi-invoice .items .summary td { font-weight: bold; white-space: nowrap; }
         .mi-invoice .items .summary .label { text-align: right; padding-right: 2.5mm; }
         .mi-invoice .items .words td { font-weight: bold; text-align: center; }
@@ -73,12 +74,12 @@
         .mi-invoice .payment td { border: 1px solid #222; padding: 1.5mm 2mm; vertical-align: middle; }
         .mi-invoice .payment .bank { width: 68%; line-height: 1.18; }
         .mi-invoice .payment .company { line-height: 1.25; }
-        .mi-invoice .terms { margin-top: 1.5mm; }
+        .mi-invoice .terms { break-inside: avoid; margin-top: 1.5mm; }
         .mi-invoice .terms th, .mi-invoice .terms td { border: 1px solid #222; padding: 1.2mm 1.8mm; }
         .mi-invoice .terms th { text-align: center; font-size: 10pt; }
-        .mi-invoice .terms ol { margin: 0; padding-left: 5mm; line-height: 1.22; }
+        .mi-invoice .terms ol { margin: 0; padding-left: 5mm; text-align: left; line-height: 1.3; }
         .mi-invoice .terms li { padding-left: .5mm; margin: .45mm 0; }
-        .mi-invoice .signatures { margin-top: 1.5mm; height: 31mm; table-layout: fixed; }
+        .mi-invoice .signatures { margin-top: 1.5mm; height: 38mm; break-inside: avoid; table-layout: fixed; }
         .mi-invoice .signatures td { border: 1px solid #222; text-align: center; vertical-align: bottom; padding: 2mm; font-weight: bold; }
         .mi-invoice .signatures .qr-cell { width: 24%; vertical-align: middle; font-weight: normal; font-size: 7pt; }
         .mi-invoice .signatures .qr-cell img { width: 22mm; height: 22mm; display: block; margin: 0 auto 1mm; }
@@ -123,7 +124,7 @@
             .mi-invoice .payment td + td { border-top-width: 0; }
             .mi-invoice .signatures { height: auto; }
             .mi-invoice .signatures, .mi-invoice .signatures tbody, .mi-invoice .signatures tr, .mi-invoice .signatures td { display: block; width: 100% !important; box-sizing: border-box; }
-            .mi-invoice .signatures td { min-height: 18mm; border-top-width: 0; }
+            .mi-invoice .signatures td { min-height: 32mm; border-top-width: 0; }
             .mi-invoice .signatures tr td:first-child { border-top-width: 1px; }
             .mi-invoice .registered, .mi-invoice .cin { font-size: 7.5pt; }
             .mi-actions .btn { flex: 1 1 140px; }
@@ -142,7 +143,7 @@
             .mi-invoice .meta .recipient { height: 22mm; }
             .mi-invoice .items th, .mi-invoice .items td { padding: .85mm 1mm; }
             .mi-invoice .payment { margin-top: 2.5mm; }
-            .mi-invoice .signatures { height: 20mm; }
+            .mi-invoice .signatures { height: 38mm; }
             .mi-invoice .registered, .mi-invoice .cin { font-size: 7.5pt; margin-top: 1.2mm; }
             @page { size: A4; margin: 5mm 4mm; }
             body.print-invoice-only .pf-fixed { display: block !important; position: fixed; left: 0; width: 202mm; background: #fff; }
@@ -418,7 +419,7 @@
                     <thead>
                         <tr>
                             <th class="sr">Sr No.</th><th class="desc">Description</th><th class="gr">GR Rate</th><th class="per">Required Period</th>
-                            <th class="sac">SAC/HSN</th><th class="qty">Qty</th><th class="rate">Rate/Month</th><th class="total">Total Amount</th>
+                            <th class="sac">SAC/HSN</th><th class="qty">Qty</th><th class="rate">Rate</th><th class="total">Total Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -428,20 +429,20 @@
                         <tr th:each="item, stat : ${invoice.designationLines}">
                             <td class="sr" th:text="${stat.count}">1</td>
                             <td class="desc" th:text="${item.description}">Business Analyst</td>
-                            <td class="gr" th:text="${item.grossRateDisplay}">1,65,705.00</td>
+                            <td class="gr" th:text="|&#8377;&#160;${item.grossRateDisplay}|">1,65,705.00</td>
                             <td class="per" th:text="${item.requiredPeriodDisplay}">01/09/2026 to 30/09/2026</td>
                             <td class="sac" th:text="${item.sacHsn}">998313</td>
                             <td class="qty" th:text="${#numbers.formatDecimal(item.quantity, 1, 2, 'POINT')}">2.00</td>
-                            <td class="rate" th:text="${item.ratePerMonthDisplay}">1,65,705.00</td>
-                            <td class="total" th:text="${item.totalAmountDisplay}">3,31,410.00</td>
+                            <td class="rate" th:text="|&#8377;&#160;${item.ratePerMonthDisplay}|">1,65,705.00</td>
+                            <td class="total" th:text="|&#8377;&#160;${item.totalAmountDisplay}|">3,31,410.00</td>
                         </tr>
-                        <tr class="summary"><td colspan="7" class="label">BASIC Amount</td><td class="total" th:text="${invoice.baseAmountDisplay}">12,28,775.00</td></tr>
-                        <tr th:if="${invoice.igstRate != null}" class="summary"><td colspan="7" class="label" th:text="${'IGST @ ' + invoice.igstRateDisplay + '%'}">IGST @ 9%</td><td class="total" th:text="${invoice.igstAmountDisplay}">1,10,589.00</td></tr>
-                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'SGST @ ' + invoice.sgstRateDisplay + '%'}">SGST @ 9%</td><td class="total" th:text="${invoice.sgstAmountDisplay}">1,10,589.00</td></tr>
-                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'CGST @ ' + invoice.cgstRateDisplay + '%'}">CGST @ 9%</td><td class="total" th:text="${invoice.cgstAmountDisplay}">1,10,589.00</td></tr>
+                        <tr class="summary"><td colspan="7" class="label">BASIC Amount</td><td class="total" th:text="|&#8377;&#160;${invoice.baseAmountDisplay}|">12,28,775.00</td></tr>
+                        <tr th:if="${invoice.igstRate != null}" class="summary"><td colspan="7" class="label" th:text="${'IGST @ ' + invoice.igstRateDisplay + '%'}">IGST @ 9%</td><td class="total" th:text="|&#8377;&#160;${invoice.igstAmountDisplay}|">1,10,589.00</td></tr>
+                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'SGST @ ' + invoice.sgstRateDisplay + '%'}">SGST @ 9%</td><td class="total" th:text="|&#8377;&#160;${invoice.sgstAmountDisplay}|">1,10,589.00</td></tr>
+                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'CGST @ ' + invoice.cgstRateDisplay + '%'}">CGST @ 9%</td><td class="total" th:text="|&#8377;&#160;${invoice.cgstAmountDisplay}|">1,10,589.00</td></tr>
                         <tr class="words">
                             <td colspan="7" th:text="${'Total (In words): ' + invoice.amountInWords}">Total (In words): Indian Rupee Only</td>
-                            <td class="amount">&#8377;<span th:text="${invoice.totalAmountDisplay}">14,49,954.00</span></td>
+                            <td class="amount">&#8377;&#160;<span th:text="${invoice.totalAmountDisplay}">14,49,954.00</span></td>
                         </tr>
                     </tbody>
                 </table>
@@ -487,7 +488,7 @@
                                 <span th:text="${#bools.isTrue(employeeBillingPreview) ? 'Preview QR (updated when invoice is generated)' : 'Scan for invoice details'}">Scan for invoice details</span>
                             </th:block>
                         </td>
-                        <td>Authorized Signatory<br><span th:text="${invoice.companyName}">Maharashtra Information Technology Corporation Ltd</span></td>
+                        <td>Authorised Signatory<br><span th:text="${invoice.companyName}">Maharashtra Information Technology Corporation Ltd</span></td>
                     </tr>
                 </table>
 
