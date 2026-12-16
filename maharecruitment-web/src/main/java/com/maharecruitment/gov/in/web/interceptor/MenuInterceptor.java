@@ -93,6 +93,7 @@ public class MenuInterceptor implements HandlerInterceptor {
         if (roleSignature.equals(session.getAttribute(MENU_ROLE_SIGNATURE_KEY))
                 && session.getAttribute(MENUS_KEY) != null
                 && session.getAttribute(SUB_MENUS_KEY) != null) {
+            applyBreadcrumb(request, session);
             return true;
         }
 
@@ -132,7 +133,43 @@ public class MenuInterceptor implements HandlerInterceptor {
         session.setAttribute(SUB_MENUS_KEY, subMenus);
         session.setAttribute(MENU_ROLE_SIGNATURE_KEY, roleSignature);
 
+        applyBreadcrumb(request, session);
         return true;
+    }
+
+    /**
+     * Makes the page breadcrumb follow the sidebar: "Parent menu / Submenu" for the user's own menus.
+     * The longest submenu URL matching the request path wins, so detail pages under a submenu keep
+     * that submenu's breadcrumb. Pages with no matching submenu keep their own title.
+     */
+    @SuppressWarnings("unchecked")
+    private void applyBreadcrumb(HttpServletRequest request, HttpSession session) {
+        if (!(session.getAttribute(SUB_MENUS_KEY) instanceof List<?> raw)) {
+            return;
+        }
+        String path = request.getRequestURI();
+        String context = request.getContextPath();
+        if (context != null && !context.isEmpty() && path.startsWith(context)) {
+            path = path.substring(context.length());
+        }
+        if (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        MstSubMenu best = null;
+        for (MstSubMenu sub : (List<MstSubMenu>) raw) {
+            String url = sub.getUrl();
+            if (url == null || url.isBlank() || sub.getMenu() == null || sub.getMenu().getMenuNameEnglish() == null
+                    || !(path.equals(url) || path.startsWith(url + "/"))) {
+                continue;
+            }
+            if (best == null || url.length() > best.getUrl().length()) {
+                best = sub;
+            }
+        }
+        if (best != null) {
+            request.setAttribute("breadcrumbParent", best.getMenu().getMenuNameEnglish());
+            request.setAttribute("breadcrumbPage", best.getSubMenuNameEnglish());
+        }
     }
 
     /** Payslips are only available to MahaIT employees (recruitment type MAHAIT). */
