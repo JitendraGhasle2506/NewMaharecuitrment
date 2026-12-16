@@ -132,12 +132,12 @@ class EmployeeTaxInvoiceRegressionTest {
         assertThat(invoice.getLineItems()).hasSize(2).allSatisfy(line -> {
             assertThat(line.getDescription()).isEqualTo("Same Name - Developer");
             assertThat(line.getQuantity()).isEqualTo(1);
-            assertThat(line.getTotalAmount()).isEqualByComparingTo("36300");
+            assertThat(line.getTotalAmount()).isEqualByComparingTo("36666.66");
         });
-        assertThat(invoice.getBaseAmount()).isEqualByComparingTo("72600");
-        assertThat(invoice.getCgstAmount()).isEqualByComparingTo("6534");
-        assertThat(invoice.getSgstAmount()).isEqualByComparingTo("6534");
-        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("85668");
+        assertThat(invoice.getBaseAmount()).isEqualByComparingTo("73333.32");
+        assertThat(invoice.getCgstAmount()).isEqualByComparingTo("6600");
+        assertThat(invoice.getSgstAmount()).isEqualByComparingTo("6600");
+        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("86533.32");
         assertThat(invoice.getClientGstNumber()).isEqualTo("27AAKCM6988L1ZG");
         assertThat(invoice.getPanNumber()).isEqualTo("ABCDE1545T");
         assertThat(invoice.getGstNumber()).isEqualTo("27ABCDE1545TK1Z7");
@@ -152,11 +152,11 @@ class EmployeeTaxInvoiceRegressionTest {
         TaxInvoiceView single = builder.build(project, 1L, null, List.of(employee), start, end);
         TaxInvoiceView duplicate = builder.build(project, 1L, null, List.of(employee, employee), start, end);
         assertThat(duplicate.getLineItems()).hasSize(1);
-        assertThat(single.getBaseAmount()).isEqualByComparingTo("18150");
+        assertThat(single.getBaseAmount()).isEqualByComparingTo("18333.34");
         assertThat(duplicate.getBaseAmount()).isEqualTo(single.getBaseAmount());
-        assertThat(duplicate.getAgencyCommissionAmount()).isEqualByComparingTo("1500");
-        assertThat(duplicate.getMahaItCommissionAmount()).isEqualByComparingTo("1650");
-        assertThat(duplicate.getTotalAmount()).isEqualByComparingTo("21417");
+        assertThat(duplicate.getAgencyCommissionAmount()).isEqualByComparingTo("1666.67");
+        assertThat(duplicate.getMahaItCommissionAmount()).isEqualByComparingTo("1666.67");
+        assertThat(duplicate.getTotalAmount()).isEqualByComparingTo("21633.34");
         assertThat(duplicate.getLineItems().getFirst().getRequiredPeriodDisplay()).isEqualTo("11-09-2026 to 25-09-2026");
     }
 
@@ -178,7 +178,7 @@ class EmployeeTaxInvoiceRegressionTest {
         assertThat(invoice.getBillingAddress()).isEmpty();
         assertThat(invoice.getClientGstNumber()).isNull();
         assertThat(invoice.isClientGstinAvailable()).isFalse();
-        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("42834");
+        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("43266.66");
     }
 
     @Test

@@ -11,7 +11,7 @@ public class V191__project_invoice_billing extends BaseJavaMigration {
     public void migrate(Context context) throws Exception {
         try (Statement statement = context.getConnection().createStatement()) {
             statement.execute("""
-                    create table invoice_project_billing (
+                    create table if not exists invoice_project_billing (
                         revision_id bigserial primary key,
                         project_id bigint not null references project_mst(project_id),
                         department_id bigint not null references department_mst(department_id),
@@ -23,7 +23,7 @@ public class V191__project_invoice_billing extends BaseJavaMigration {
                         updated_on timestamp not null default current_timestamp
                     )
                     """);
-            statement.execute("create index idx_project_billing on invoice_project_billing(project_id, department_id, revision_id desc)");
+            statement.execute("create index if not exists idx_project_billing on invoice_project_billing(project_id, department_id, revision_id desc)");
             statement.execute("alter table department_tax_invoice add column if not exists client_tan varchar(10)");
             statement.execute("alter table department_tax_invoice alter column billing_address type varchar(2000)");
         }

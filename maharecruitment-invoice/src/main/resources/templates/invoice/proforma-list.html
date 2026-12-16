@@ -99,7 +99,7 @@
                                             <a class="pi-icon act" th:if="${actor.canGenerate() and pi.status().name() == 'RETURNED'}"
                                                 th:href="@{/invoice/proforma/{id}(id=${pi.id()})}" title="Correct and resubmit" aria-label="Correct proforma invoice">
                                                 <i class="fa-solid fa-pen-to-square"></i></a>
-                                            <a class="pi-icon pdf" th:href="@{/invoice/proforma/{id}/pdf(id=${pi.id()})}" title="Download PDF" aria-label="Download PDF">
+                                            <a class="pi-icon pdf" th:href="@{/invoice/proforma/{id}/pdf(id=${pi.id()})}" title="Download PDF" aria-label="Download PDF" data-app-loader="off">
                                                 <i class="fa-solid fa-file-pdf"></i></a>
                                         </div>
                                     </td>

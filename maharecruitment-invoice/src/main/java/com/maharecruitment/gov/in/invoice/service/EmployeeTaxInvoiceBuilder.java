@@ -251,15 +251,14 @@ public class EmployeeTaxInvoiceBuilder {
             latestMonthlyRate = monthlyRate;
         }
 
-        BigDecimal agencyCommissionAmount = manpowerAmount.multiply(agencyCommissionMultiplier)
-                .setScale(2, RoundingMode.HALF_UP);
-        BigDecimal subTotal = manpowerAmount.add(agencyCommissionAmount);
-        BigDecimal mahaItCommissionAmount = subTotal.multiply(mahaItCommissionMultiplier)
-                .setScale(2, RoundingMode.HALF_UP);
-        BigDecimal taxableAmount = subTotal.add(mahaItCommissionAmount).setScale(2, RoundingMode.HALF_UP);
+        ManpowerMarginFormula.Result margin = ManpowerMarginFormula.compute(
+                manpowerAmount, agencyCommissionMultiplier, mahaItCommissionMultiplier);
+        BigDecimal agencyCommissionAmount = margin.agencyMargin();
+        BigDecimal mahaItCommissionAmount = margin.mahaItServiceCharges();
+        BigDecimal taxableAmount = margin.resourceRate();
 
-        BigDecimal loadedMonthlyRate = loadRate(latestMonthlyRate, agencyCommissionMultiplier,
-                mahaItCommissionMultiplier);
+        BigDecimal loadedMonthlyRate = ManpowerMarginFormula.compute(
+                latestMonthlyRate, agencyCommissionMultiplier, mahaItCommissionMultiplier).resourceRate();
 
         TaxInvoiceLineItemView lineItem = TaxInvoiceLineItemView.builder()
                 .description(buildDescription(employeeName, designation))
@@ -301,17 +300,6 @@ public class EmployeeTaxInvoiceBuilder {
                         "Designation monthly rate is not configured in master for employee " + employeeName
                                 + " (" + designation.getDesignationName() + ", level " + levelCode
                                 + ", date " + PERIOD_DATE_FORMATTER.format(date) + ")."));
-    }
-
-    private BigDecimal loadRate(
-            BigDecimal grossMonthlyRate,
-            BigDecimal agencyCommissionMultiplier,
-            BigDecimal mahaItCommissionMultiplier) {
-        BigDecimal withAgency = grossMonthlyRate.add(grossMonthlyRate.multiply(agencyCommissionMultiplier)
-                .setScale(2, RoundingMode.HALF_UP));
-        return withAgency.add(withAgency.multiply(mahaItCommissionMultiplier)
-                .setScale(2, RoundingMode.HALF_UP))
-                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private String buildDescription(String employeeName, ManpowerDesignationMaster designation) {

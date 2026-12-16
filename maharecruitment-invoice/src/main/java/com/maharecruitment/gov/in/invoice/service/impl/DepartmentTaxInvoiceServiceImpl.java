@@ -43,6 +43,7 @@ import com.maharecruitment.gov.in.invoice.repository.DepartmentTaxInvoiceReposit
 import com.maharecruitment.gov.in.invoice.service.DepartmentTaxInvoiceService;
 import com.maharecruitment.gov.in.invoice.service.DepartmentBillingMaster;
 import com.maharecruitment.gov.in.invoice.service.IndianCurrencyToWordsConverter;
+import com.maharecruitment.gov.in.invoice.service.ManpowerMarginFormula;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceAmountCalculator;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceNumberGenerator;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceViewMapper;
@@ -401,13 +402,11 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
                     .multiply(BigDecimal.valueOf(quantity))
                     .multiply(BigDecimal.valueOf(durationInMonths))
                     .setScale(2, RoundingMode.HALF_UP);
-            BigDecimal agencyCommissionAmount = manpowerAmount.multiply(agencyCommissionMultiplier)
-                    .setScale(2, RoundingMode.HALF_UP);
-            BigDecimal subTotal = manpowerAmount.add(agencyCommissionAmount);
-            BigDecimal mahaItCommissionAmount = subTotal.multiply(mahaItCommissionMultiplier)
-                    .setScale(2, RoundingMode.HALF_UP);
-            BigDecimal taxableAmount = subTotal.add(mahaItCommissionAmount)
-                    .setScale(2, RoundingMode.HALF_UP);
+            ManpowerMarginFormula.Result margin = ManpowerMarginFormula.compute(
+                    manpowerAmount, agencyCommissionMultiplier, mahaItCommissionMultiplier);
+            BigDecimal agencyCommissionAmount = margin.agencyMargin();
+            BigDecimal mahaItCommissionAmount = margin.mahaItServiceCharges();
+            BigDecimal taxableAmount = margin.resourceRate();
 
             if (taxableAmount.compareTo(ZERO) <= 0) {
                 throw new TaxInvoiceException("Resource requirement total cost must be greater than zero.");

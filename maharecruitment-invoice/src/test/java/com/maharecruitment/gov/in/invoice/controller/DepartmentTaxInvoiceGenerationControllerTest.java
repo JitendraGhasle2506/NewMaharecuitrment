@@ -292,8 +292,16 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         verify(service, times(1)).buildEmployeeInvoice(any());
     }
 
+    @Test
+    void acceptsShortGstValueAtInvoiceSubmission() throws Exception {
+        mvc.perform(generate(preview()).with(req -> {
+            req.setParameter("clientGstNumber", "PENDING");
+            return req;
+        })).andExpect(redirectedUrl(URL + "/invoices/42"));
+    }
+
     @ParameterizedTest
-    @CsvSource({"clientGstNumber,invalid", "workOrderDate,not-a-date", "workOrderDate,2026-02-30", "billedTo,' '", "deptRefNumber,' '", "billingAddress,' '", "placeOfSupply,' '"})
+    @CsvSource({"clientGstNumber,1234567890123456", "workOrderDate,not-a-date", "workOrderDate,2026-02-30", "billedTo,' '", "deptRefNumber,' '", "billingAddress,' '", "placeOfSupply,' '"})
     void validationRetainsEnteredFieldsAndPreview(String field, String invalid) throws Exception {
         String token = preview();
         MockHttpServletRequestBuilder request = generate(token);

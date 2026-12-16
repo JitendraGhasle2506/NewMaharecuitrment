@@ -241,6 +241,7 @@ class ProformaInvoiceControllerTest {
         String html = mvc.perform(get(URL).principal(auditor("gen@x.org", 3))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("PI-1226-00001", "Returned for correction", "Remark: Fix GST", "Correct",
+                URL + "/7/pdf", "aria-label=\"Download PDF\" data-app-loader=\"off\"",
                 "Generate Proforma Invoice");
         String reviewerHtml = mvc.perform(get(URL).principal(auditor("rev@x.org", 2))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

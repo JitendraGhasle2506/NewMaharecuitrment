@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,8 +11,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class TaxInvoiceBillingDetails {
-    @Pattern(regexp = "(?:[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])?",
-            message = "Enter a valid 15-character GST number, or leave it blank for an unregistered client.")
+    @Size(max = 15, message = "GST number must be 15 characters or fewer.")
     private String clientGstNumber;
 
     @NotBlank(message = "Place Of Supply is required.")
