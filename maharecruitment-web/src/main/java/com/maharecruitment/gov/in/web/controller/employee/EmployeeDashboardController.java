@@ -61,10 +61,10 @@ public class EmployeeDashboardController {
     private AssetService assetService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.maharecruitment.gov.in.attendance.service.LeaveApplicationService leaveApplicationService;
+    private com.maharecruitment.gov.in.attendance.repository.LeaveApplicationRepository leaveApplicationRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.maharecruitment.gov.in.attendance.service.TourApplicationService tourApplicationService;
+    private com.maharecruitment.gov.in.attendance.repository.TourApplicationRepository tourApplicationRepository;
 
     private static final String SESSION_USER_KEY = "SESSION_USER";
     private static final String EMPLOYEE_PROFILE_REFRESHED_KEY = "employeeProfileSessionRefreshed";
@@ -94,11 +94,12 @@ public class EmployeeDashboardController {
         model.addAttribute("dashboardContent", employeeDashboardContentService.getDashboardContent(profile));
         model.addAttribute("personalAdditionalCharges",
                 additionalChargeService.personalActiveCharges(resolveLoginEmail(principal)));
-        model.addAttribute("todayAttendance", resolveTodayAttendance(sessionUser));
-        List<EmployeeAssetView> assets = resolveAssets(sessionUser);
+        Long employeeId = resolveEmployeeId(sessionUser);
+        model.addAttribute("todayAttendance", resolveTodayAttendance(employeeId));
+        List<EmployeeAssetView> assets = resolveAssets(employeeId);
         model.addAttribute("currentAssets", assets.stream().filter(EmployeeAssetView::current).toList());
         model.addAttribute("pastAssets", assets.stream().filter(asset -> !asset.current()).toList());
-        EmployeeLeaveTour leaveTour = resolveLeaveTour(sessionUser);
+        EmployeeLeaveTour leaveTour = resolveLeaveTour(employeeId);
         model.addAttribute("leaveSummary", leaveTour.leave());
         model.addAttribute("tourSummary", leaveTour.tour());
         addHierarchyAttributes(model);
@@ -109,76 +110,83 @@ public class EmployeeDashboardController {
     }
 
     /** Leave and tour status for the signed-in employee; a failure here must not break the dashboard. */
-    private EmployeeLeaveTour resolveLeaveTour(SessionUserDTO sessionUser) {
+    private EmployeeLeaveTour resolveLeaveTour(Long employeeId) {
         EmployeeLeaveTour empty = new EmployeeLeaveTour(RequestStatusSummary.EMPTY, RequestStatusSummary.EMPTY);
-        if (employeeRepository == null || sessionUser == null || sessionUser.id() == null) {
+        if (employeeId == null) {
             return empty;
         }
         try {
-            return employeeRepository.findByUser_Id(sessionUser.id()).map(employee -> {
-                Long employeeId = employee.getEmployeeId();
-                RequestStatusSummary leave = leaveApplicationService == null ? RequestStatusSummary.EMPTY
-                        : summarise(leaveApplicationService.getLeaveApplicationsByEmployee(employeeId),
-                                l -> new RequestStatusSummary.Item(l.getLeaveType(), l.getStartDate(), l.getEndDate(),
-                                        RequestStatusSummary.normalise(l.getStatus())));
-                RequestStatusSummary tour = tourApplicationService == null ? RequestStatusSummary.EMPTY
-                        : summarise(tourApplicationService.getTourApplicationsByEmployee(employeeId),
-                                t -> new RequestStatusSummary.Item(
-                                        t.getTourCategory() == null ? "Tour" : t.getTourCategory() + " tour",
-                                        t.getStartDate(), t.getEndDate(),
-                                        RequestStatusSummary.normalise(t.getStatus())));
-                return new EmployeeLeaveTour(leave, tour);
-            }).orElse(empty);
+            RequestStatusSummary leave = leaveApplicationRepository == null ? RequestStatusSummary.EMPTY
+                    : summarise(leaveApplicationRepository.countByStatusForEmployee(employeeId),
+                            leaveApplicationRepository.findTop3ByEmployeeIdOrderByStartDateDesc(employeeId),
+                            l -> new RequestStatusSummary.Item(l.getLeaveType(), l.getStartDate(), l.getEndDate(),
+                                    RequestStatusSummary.normalise(l.getStatus())));
+            RequestStatusSummary tour = tourApplicationRepository == null ? RequestStatusSummary.EMPTY
+                    : summarise(tourApplicationRepository.countByStatusForEmployee(employeeId),
+                            tourApplicationRepository.findTop3ByEmployeeIdOrderByStartDateDesc(employeeId),
+                            t -> new RequestStatusSummary.Item(
+                                    t.getTourCategory() == null ? "Tour" : t.getTourCategory() + " tour",
+                                    t.getStartDate(), t.getEndDate(), RequestStatusSummary.normalise(t.getStatus())));
+            return new EmployeeLeaveTour(leave, tour);
         } catch (RuntimeException ex) {
             log.warn("Unable to load leave and tour status for the employee dashboard", ex);
             return empty;
         }
     }
 
-    private static <T> RequestStatusSummary summarise(List<T> source,
+    /** Counts come from a grouped database query and only the latest few rows are loaded. */
+    private static <T> RequestStatusSummary summarise(List<Object[]> statusCounts, List<T> latest,
             java.util.function.Function<T, RequestStatusSummary.Item> mapper) {
-        if (source == null || source.isEmpty()) {
+        int total = 0;
+        java.util.Map<String, Integer> byStatus = new java.util.HashMap<>();
+        for (Object[] row : statusCounts) {
+            String status = RequestStatusSummary.normalise(row[0] == null ? "" : row[0].toString());
+            int count = ((Number) row[1]).intValue();
+            total += count;
+            byStatus.merge(status, count, Integer::sum);
+        }
+        if (total == 0) {
             return RequestStatusSummary.EMPTY;
         }
-        List<RequestStatusSummary.Item> items = source.stream().map(mapper).toList();
-        List<RequestStatusSummary.Item> recent = items.stream()
-                .sorted(java.util.Comparator.comparing(RequestStatusSummary.Item::startDate,
-                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
-                .limit(3).toList();
-        return new RequestStatusSummary(items.size(),
-                count(items, "PENDING"), count(items, "APPROVED"), count(items, "REJECTED"), recent);
+        return new RequestStatusSummary(total, byStatus.getOrDefault("PENDING", 0),
+                byStatus.getOrDefault("APPROVED", 0), byStatus.getOrDefault("REJECTED", 0),
+                latest.stream().map(mapper).toList());
     }
 
-    private static int count(List<RequestStatusSummary.Item> items, String status) {
-        return (int) items.stream().filter(item -> status.equals(item.status())).count();
+    /** One employee lookup per page view, shared by the attendance, asset and leave/tour sections. */
+    private Long resolveEmployeeId(SessionUserDTO sessionUser) {
+        if (employeeRepository == null || sessionUser == null || sessionUser.id() == null) {
+            return null;
+        }
+        try {
+            return employeeRepository.findByUser_Id(sessionUser.id()).map(e -> e.getEmployeeId()).orElse(null);
+        } catch (RuntimeException ex) {
+            log.warn("Unable to resolve the employee for the dashboard", ex);
+            return null;
+        }
     }
 
     /** Assets issued to the signed-in employee by the infra team; a failure here must not break the dashboard. */
-    private List<EmployeeAssetView> resolveAssets(SessionUserDTO sessionUser) {
-        if (assetService == null || employeeRepository == null || sessionUser == null || sessionUser.id() == null) {
+    private List<EmployeeAssetView> resolveAssets(Long employeeId) {
+        if (assetService == null || employeeId == null) {
             return List.of();
         }
         try {
-            return employeeRepository.findByUser_Id(sessionUser.id())
-                    .map(employee -> assetService.getAssetsForEmployee(employee.getEmployeeId()))
-                    .orElse(List.of());
+            return assetService.getAssetsForEmployee(employeeId);
         } catch (RuntimeException ex) {
             log.warn("Unable to load assets for the employee dashboard", ex);
             return List.of();
         }
     }
 
-    private AttendanceRegisterDTO resolveTodayAttendance(SessionUserDTO sessionUser) {
-        if (attendanceRegisterService == null || employeeRepository == null || sessionUser == null
-                || sessionUser.id() == null) {
+    private AttendanceRegisterDTO resolveTodayAttendance(Long employeeId) {
+        if (attendanceRegisterService == null || employeeId == null) {
             return null;
         }
         try {
             java.time.LocalDate today = java.time.LocalDate.now();
-            return employeeRepository.findByUser_Id(sessionUser.id())
-                    .map(employee -> attendanceRegisterService.getInternalAttendanceForEmployee(
-                            employee.getEmployeeId(), today.getMonthValue(), today.getYear()))
-                    .orElse(null);
+            return attendanceRegisterService.getInternalAttendanceForEmployee(
+                    employeeId, today.getMonthValue(), today.getYear());
         } catch (RuntimeException ex) {
             log.warn("Unable to load today's attendance for the employee dashboard", ex);
             return null;

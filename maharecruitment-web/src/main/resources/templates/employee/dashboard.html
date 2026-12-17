@@ -117,6 +117,10 @@
                 </a>
             </nav>
 
+            <button type="button" class="ed-focus-reset" id="edFocusReset" hidden>
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to full dashboard
+            </button>
+
             <section class="employee-festival-showcase"
                 th:if="${!#lists.isEmpty(dashboardContent.festivals)}"
                 data-employee-festival-carousel aria-label="Current and upcoming festivals">
@@ -258,7 +262,7 @@
                         </span>
                         <i class="fa-solid fa-arrow-right quick-action-arrow" aria-hidden="true"></i>
                     </a>
-                    <a class="quick-action" th:href="@{/employee/employee-hierarchy}">
+                    <a class="quick-action" id="quickHierarchy" data-app-loader="off" th:href="@{/employee/employee-hierarchy}">
                         <i class="fa-solid fa-sitemap" aria-hidden="true"></i>
                         <span class="quick-action-copy">
                             <strong>View My Team Hierarchy</strong>
@@ -726,6 +730,41 @@
             tick();
             window.setInterval(tick, 1000);
         }());
+    </script>
+    <script>
+        (function () {
+            var root = document.querySelector('.employee-dashboard');
+            var cards = document.querySelectorAll('.dashboard-overview-card');
+            var hierarchyLink = document.getElementById('quickHierarchy');
+            var hierarchyBox = document.querySelector('.dashboard-team-hierarchy');
+            var reset = document.getElementById('edFocusReset');
+            if (!root || !cards.length) { return; }
+            var names = { '#dashboardCelebrations': 'celebrations', '#dashboardAnnouncements': 'announcements', '#dashboardHolidays': 'holidays' };
+            function setFocus(name) {
+                if (name) { root.setAttribute('data-focus', name); } else { root.removeAttribute('data-focus'); }
+                root.classList.toggle('ed-focus', !!name);
+                if (reset) { reset.hidden = !name; }
+                cards.forEach(function (c) {
+                    c.classList.toggle('is-active', names[c.getAttribute('href')] === name);
+                });
+                var target = name === 'hierarchy' ? hierarchyBox : document.querySelector('.dashboard-overview');
+                if (target && name) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            }
+            cards.forEach(function (card) {
+                card.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    var name = names[card.getAttribute('href')];
+                    setFocus(root.getAttribute('data-focus') === name ? null : name);
+                });
+            });
+            if (hierarchyLink && hierarchyBox) {
+                hierarchyLink.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    setFocus('hierarchy');
+                });
+            }
+            if (reset) { reset.addEventListener('click', function () { setFocus(null); }); }
+        })();
     </script>
 </body>
 

@@ -17,6 +17,14 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface TourApplicationRepository extends JpaRepository<TourApplicationEntity, Long> {
     List<TourApplicationEntity> findByEmployeeIdOrderByApplicationDateDesc(Long employeeId);
+
+    /** Dashboard summary: three most recent applications, without loading the whole history. */
+    List<TourApplicationEntity> findTop3ByEmployeeIdOrderByStartDateDesc(Long employeeId);
+
+    /** Dashboard summary: [status, count] rows computed in the database. */
+    @org.springframework.data.jpa.repository.Query("select upper(trim(t.status)), count(t) from TourApplicationEntity t "
+            + "where t.employeeId = :employeeId group by upper(trim(t.status))")
+    List<Object[]> countByStatusForEmployee(@org.springframework.data.repository.query.Param("employeeId") Long employeeId);
     List<TourApplicationEntity> findByEmployeeIdInAndStatusOrderByApplicationDateDesc(List<Long> employeeIds, String status);
     
     List<TourApplicationEntity> findByEmployeeIdInAndStatusInOrderByApplicationDateDesc(List<Long> employeeIds, List<String> statuses);
