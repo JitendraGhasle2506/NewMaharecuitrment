@@ -1,0 +1,48 @@
+/* Employee dashboard polish: one rhythm, one card language, no runaway lists. Loaded last. */
+.employee-dashboard-home .employee-dashboard {
+    --ed-gap: 16px;
+    max-width: 1600px;
+    margin-inline: auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+.employee-dashboard-home .employee-dashboard > * { min-width: 0; }
+
+/* Same radius, border and soft shadow for every block */
+.employee-dashboard-home .employee-dashboard .profile-card,
+.employee-dashboard-home .employee-dashboard .quick-actions,
+.employee-dashboard-home .employee-dashboard .dashboard-widget,
+.employee-dashboard-home .employee-dashboard .dashboard-overview-card,
+.employee-dashboard-home .employee-dashboard .employee-assets,
+.employee-dashboard-home .employee-dashboard .lt-box {
+    border-radius: 16px;
+    border: 1px solid #d9e3ec;
+    box-shadow: 0 4px 16px rgba(18, 39, 67, .06);
+}
+.employee-dashboard-home .employee-dashboard .employee-assets,
+.employee-dashboard-home .employee-dashboard .employee-lt { margin-bottom: var(--ed-gap); }
+
+/* Profile and quick access share one row of equal height */
+.employee-dashboard-home .employee-dashboard .profile-grid { align-items: stretch; }
+.employee-dashboard-home .employee-dashboard .quick-actions { align-content: start; }
+
+/* Celebrations / announcements: equal height, long lists scroll inside the card */
+.employee-dashboard-home .employee-dashboard .dashboard-community-grid { align-items: stretch; }
+.employee-dashboard-home .employee-dashboard .celebration-list,
+.employee-dashboard-home .employee-dashboard .announcement-list {
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+}
+
+/* Compact empty states so a quiet day does not leave big blank cards */
+.employee-dashboard-home .employee-dashboard .widget-empty { padding-block: 14px; }
+
+/* Smaller screens: single column, tighter padding */
+@media (max-width: 720px) {
+    .employee-dashboard-home .employee-dashboard .employee-lt { grid-template-columns: 1fr; }
+    .employee-dashboard-home .employee-dashboard .ea-head { grid-template-columns: auto 1fr; }
+    .employee-dashboard-home .employee-dashboard .ea-summary { grid-column: 1 / -1; }
+    .employee-dashboard-home .employee-dashboard .ea-summary li { flex: 1; min-width: 0; }
+}

@@ -50,7 +50,7 @@ class EmployeeDashboardAssetsTemplateTest {
     private String render(List<EmployeeAssetView> current, List<EmployeeAssetView> past) throws Exception {
         String template = Files.readString(Path.of("src/main/resources/templates/employee/dashboard.html"));
         int start = template.indexOf("<section class=\"employee-assets\"");
-        int end = template.indexOf("<div class=\"profile-grid\">", start);
+        int end = template.indexOf("<div class=\"dashboard-community-grid\">", start);
         String section = template.substring(start, end);
 
         StringTemplateResolver resolver = new StringTemplateResolver();

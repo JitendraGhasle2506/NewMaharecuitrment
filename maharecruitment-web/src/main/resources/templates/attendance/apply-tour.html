@@ -8,150 +8,37 @@
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link th:href="@{/assets/css/fonts/inter.css}" rel="stylesheet">
     <script th:src="@{/assets/vendor/sweetalert2/sweetalert2.all.min.js}"></script>
-    <style>
-        :root {
-            --primary-dark: linear-gradient(180deg, #1f4f78, #163a59);
-            --primary-accent: #17252a;
-            --button-bg: #1f4f78;
-            --glass-bg: rgba(255, 255, 255, 0.95);
-            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-            --input-focus: #1f4f78;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f7f6;
-            color: #2d3436;
-        }
-
-        .leave-form-card {
-            max-width: 95%;
-            margin: 20px auto;
-            border-radius: 12px;
-            box-shadow: var(--card-shadow);
-            border: none;
-            overflow: hidden;
-            background: var(--glass-bg);
-        }
-
-        .card-header-premium {
-            background: var(--primary-dark);
-            padding: 20px 30px;
-            position: relative;
-        }
-
-        .card-header-premium h4 {
-            color: #fff;
-            margin: 0;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
-
-        .form-label {
-            font-weight: 600;
-            color: #636e72;
-            font-size: 0.85rem;
-            margin-bottom: 8px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .input-group {
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-            border: 1px solid #dfe6e9;
-            transition: all 0.3s ease;
-        }
-
-        .input-group:focus-within {
-            border-color: var(--input-focus);
-            box-shadow: 0 0 0 3px rgba(31, 79, 120, 0.1);
-        }
-
-        .form-control, .form-select {
-            border: none;
-            padding: 12px 15px;
-            font-size: 0.95rem;
-            color: #2d3436;
-        }
-
-        .form-control:focus, .form-select:focus {
-            box-shadow: none;
-        }
-
-        .input-group-text {
-            background-color: #f8f9fa;
-            border: none;
-            color: #1f4f78;
-            padding-left: 15px;
-            padding-right: 15px;
-        }
-
-        .btn-submit-leave {
-            background: var(--primary-dark);
-            border: none;
-            padding: 12px 40px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 1rem;
-            color: #fff;
-            transition: all 0.3s ease;
-        }
-
-        .btn-submit-leave:hover {
-            background: #17252a;
-            transform: translateY(-2px);
-            color: #fff;
-        }
-
-        .info-note {
-            background: rgba(31, 79, 120, 0.05);
-            border-left: 4px solid #1f4f78;
-            padding: 15px;
-            border-radius: 0 8px 8px 0;
-            margin-bottom: 25px;
-        }
-
-        .note-icon {
-            background: #fff;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            color: #1f4f78;
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/employee-leave-tour.css(v=20261217-1)}">
 </head>
 
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Apply for Tour', 'Employee Corner', ~{::section})}">
         <section>
-            <div class="container-fluid pb-5">
-                <div class="card leave-form-card">
-                    <div class="card-header-premium d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">Apply for Tour</h4>
-                        <a th:href="@{/employee/viewTour}" class="btn btn-sm btn-outline-light rounded-pill px-3">
-                            <i class="fa fa-history me-2"></i>Tour History
+            <div class="lt-page is-form">
+                <div class="lt-card">
+                    <header class="lt-head">
+                        <span class="lt-head-icon" aria-hidden="true"><i class="fa fa-route"></i></span>
+                        <div class="lt-head-copy">
+                            <h1>Apply for Tour</h1>
+                            <p>Submit your official tour request for approval.</p>
+                        </div>
+                        <a th:href="@{/employee/viewTour}" class="lt-head-action">
+                            <i class="fa fa-history" aria-hidden="true"></i> Tour History
                         </a>
-                    </div>
-                    <div class="card-body p-4 p-lg-5">
-                        <div class="info-note d-flex align-items-center">
-                            <div class="note-icon me-3">
-                                <i class="fa fa-info"></i>
-                            </div>
-                            <p class="mb-0 text-muted small">Please submit your tour application at least 2 days in advance. All tours require HOD approval.</p>
+                    </header>
+
+                    <div class="lt-body">
+                        <div class="lt-note">
+                            <i class="fa fa-info-circle" aria-hidden="true"></i>
+                            <p>Please submit your tour application at least 2 days in advance. All tours require HOD approval.</p>
                         </div>
 
                         <form autocomplete="off" th:action="@{/employee/submitTour}" th:object="${tourApplication}" method="post" id="tourForm">
-                            <div class="row g-4">
-                                <div class="col-md-6">
-                                    <label class="form-label">Tour Category <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-tags"></i></span>
+                            <div class="lt-form-grid">
+                                <div class="lt-field">
+                                    <label class="lt-label" for="tourCategory">Tour Category <span class="text-danger">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-tags"></i></span>
                                         <select autocomplete="off" class="form-select" th:field="*{tourCategory}" id="tourCategory" required>
                                             <option value="">- Select -</option>
                                             <option value="Full Day">Full Day</option>
@@ -160,10 +47,10 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-6" id="timePeriodContainer" style="display: none;">
-                                    <label class="form-label">Time Period <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-clock"></i></span>
+                                <div class="lt-field" id="timePeriodContainer" style="display: none;">
+                                    <label class="lt-label" for="timePeriod">Time Period <span class="text-danger">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-clock"></i></span>
                                         <select autocomplete="off" class="form-select" th:field="*{timePeriod}" id="timePeriod">
                                             <option value="">- Select -</option>
                                             <option value="Forenoon">Forenoon</option>
@@ -172,41 +59,41 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-6">
-                                    <label class="form-label">Application Date</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-calendar-check"></i></span>
-                                        <input autocomplete="off" type="text" class="form-control bg-light" th:value="${#temporals.format(#temporals.createNow(), 'dd-MM-yyyy')}" readonly>
+                                <div class="lt-field">
+                                    <label class="lt-label">Application Date</label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-calendar-check"></i></span>
+                                        <input autocomplete="off" type="text" class="form-control" th:value="${#temporals.format(#temporals.createNow(), 'dd-MM-yyyy')}" readonly>
                                     </div>
                                 </div>
 
-                                <div class="col-md-6" id="startDateContainer">
-                                    <label class="form-label" id="startDateLabel">Start Date <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-calendar-alt"></i></span>
+                                <div class="lt-field" id="startDateContainer">
+                                    <label class="lt-label" id="startDateLabel" for="startDate">Start Date <span class="text-danger">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-calendar-alt"></i></span>
                                         <input autocomplete="off" type="date" class="form-control" th:field="*{startDate}" required id="startDate">
                                     </div>
                                 </div>
 
-                                <div class="col-md-6" id="endDateContainer">
-                                    <label class="form-label">End Date <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-calendar-alt"></i></span>
+                                <div class="lt-field" id="endDateContainer">
+                                    <label class="lt-label" for="endDate">End Date <span class="text-danger">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-calendar-alt"></i></span>
                                         <input autocomplete="off" type="date" class="form-control" th:field="*{endDate}" required id="endDate">
                                     </div>
                                 </div>
 
-                                <div class="col-12">
-                                    <label class="form-label">Description / Purpose <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text" style="align-items: flex-start; padding-top: 12px;"><i class="fa fa-align-left"></i></span>
-                                        <textarea autocomplete="off" class="form-control" th:field="*{description}" rows="3" placeholder="Enter tour details and purpose..." required></textarea>
+                                <div class="lt-field is-wide">
+                                    <label class="lt-label" for="description">Description / Purpose <span class="text-danger">*</span></label>
+                                    <div class="lt-input is-multiline">
+                                        <span class="lt-input-icon"><i class="fa fa-align-left"></i></span>
+                                        <textarea autocomplete="off" class="form-control" id="description" th:field="*{description}" rows="4" placeholder="Enter tour details and purpose..." required></textarea>
                                     </div>
                                 </div>
 
-                                <div class="col-12 text-center mt-5">
-                                    <button type="submit" class="btn btn-submit-leave">
-                                        <i class="fa fa-paper-plane me-2"></i>Submit Tour Application
+                                <div class="lt-actions">
+                                    <button type="submit" class="lt-btn is-primary">
+                                        <i class="fa fa-paper-plane"></i>Submit Tour Application
                                     </button>
                                 </div>
                             </div>

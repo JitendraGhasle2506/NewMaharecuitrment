@@ -10,6 +10,8 @@
     <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261216)}" />
     <link rel="stylesheet" th:href="@{/css/employee-dashboard-home.css(v=20261215-2)}" />
     <link rel="stylesheet" th:href="@{/css/employee-assets.css(v=20261217-2)}" />
+    <link rel="stylesheet" th:href="@{/css/employee-leave-tour-status.css(v=20261217-1)}" />
+    <link rel="stylesheet" th:href="@{/css/employee-dashboard-clean.css(v=20261217-1)}" />
 </head>
 
 <body class="employee-dashboard-page employee-dashboard-home">
@@ -75,6 +77,27 @@
                     </div>
                 </div>
             </div>
+
+            <section class="employee-charge-notice" th:if="${!#lists.isEmpty(personalAdditionalCharges)}"
+                     aria-labelledby="personalChargeHeading">
+                <h3 id="personalChargeHeading">Your additional charges</h3>
+                <p>You hold the following active responsibilities in addition to your regular position.</p>
+                <article th:each="charge : ${personalAdditionalCharges}" class="employee-charge-item">
+                    <h4 th:text="${charge.position}">ROLE_HOD</h4>
+                    <dl>
+                        <div th:if="${charge.replacedName != null}"><dt>Covering</dt><dd th:text="${charge.replacedName}">Employee</dd></div>
+                        <div><dt>Scope</dt><dd th:text="${charge.scope}">All cells</dd></div>
+                        <div><dt>Period</dt><dd><span th:text="${charge.startDate}"></span> to <span th:text="${charge.endDate != null ? charge.endDate : 'Until further orders'}"></span></dd></div>
+                    </dl>
+                    <p th:if="${!#strings.isEmpty(charge.responsibilities)}" th:text="${charge.responsibilities}"></p>
+                    <p th:if="${charge.replacedName != null}">Your hierarchy shows the team covered by this charge. Their leave and tour requests appear in your approvals when they reach the authority you cover.</p>
+                    <p th:unless="${charge.replacedName != null}">This charge records additional duties. No replacement team or approval authority is transferred.</p>
+                </article>
+                <div class="employee-charge-links">
+                    <a th:href="@{/employee/employee-hierarchy}">View my team and subordinates</a>
+                    <a th:if="${profile.profileAvailable}" th:href="@{/hod1/leaveApprovals}">Leave &amp; tour approvals</a>
+                </div>
+            </section>
 
             <nav class="dashboard-overview" aria-label="Your daily overview">
                 <a href="#dashboardCelebrations" class="dashboard-overview-card">
@@ -152,98 +175,6 @@
                     </button>
                 </div>
                 <p class="visually-hidden" aria-live="polite" data-employee-festival-status></p>
-            </section>
-
-            <section class="employee-charge-notice" th:if="${!#lists.isEmpty(personalAdditionalCharges)}"
-                     aria-labelledby="personalChargeHeading">
-                <h3 id="personalChargeHeading">Your additional charges</h3>
-                <p>You hold the following active responsibilities in addition to your regular position.</p>
-                <article th:each="charge : ${personalAdditionalCharges}" class="employee-charge-item">
-                    <h4 th:text="${charge.position}">ROLE_HOD</h4>
-                    <dl>
-                        <div th:if="${charge.replacedName != null}"><dt>Covering</dt><dd th:text="${charge.replacedName}">Employee</dd></div>
-                        <div><dt>Scope</dt><dd th:text="${charge.scope}">All cells</dd></div>
-                        <div><dt>Period</dt><dd><span th:text="${charge.startDate}"></span> to <span th:text="${charge.endDate != null ? charge.endDate : 'Until further orders'}"></span></dd></div>
-                    </dl>
-                    <p th:if="${!#strings.isEmpty(charge.responsibilities)}" th:text="${charge.responsibilities}"></p>
-                    <p th:if="${charge.replacedName != null}">Your hierarchy shows the team covered by this charge. Their leave and tour requests appear in your approvals when they reach the authority you cover.</p>
-                    <p th:unless="${charge.replacedName != null}">This charge records additional duties. No replacement team or approval authority is transferred.</p>
-                </article>
-                <div class="employee-charge-links">
-                    <a th:href="@{/employee/employee-hierarchy}">View my team and subordinates</a>
-                    <a th:if="${profile.profileAvailable}" th:href="@{/hod1/leaveApprovals}">Leave &amp; tour approvals</a>
-                </div>
-            </section>
-
-            <section class="employee-assets" aria-labelledby="employeeAssetsHeading"
-                     th:with="warnCount=${#lists.size(currentAssets.?[warrantyNeedsAttention()])}">
-                <header class="ea-head">
-                    <span class="ea-head-icon" aria-hidden="true"><i class="fa-solid fa-laptop-code"></i></span>
-                    <div class="ea-head-copy">
-                        <span class="widget-kicker">INFRA TEAM</span>
-                        <h3 id="employeeAssetsHeading">My assets</h3>
-                        <p>Equipment issued to you by the infra team.</p>
-                    </div>
-                    <ul class="ea-summary" aria-label="Asset summary">
-                        <li><strong th:text="${#lists.size(currentAssets)}">0</strong><span>With you</span></li>
-                        <li th:classappend="${warnCount > 0} ? 'is-warn'"><strong th:text="${warnCount}">0</strong><span>Warranty alerts</span></li>
-                        <li><strong th:text="${#lists.size(pastAssets)}">0</strong><span>Returned</span></li>
-                    </ul>
-                </header>
-
-                <div class="ea-grid" th:if="${not #lists.isEmpty(currentAssets)}">
-                    <article class="ea-card" th:each="asset : ${currentAssets}"
-                             th:classappend="${asset.allocationStatus == 'PENDING_RETURN'} ? 'is-pending'">
-                        <div class="ea-card-top">
-                            <span class="ea-card-icon" aria-hidden="true"><i th:class="${asset.icon}"></i></span>
-                            <div class="ea-card-title">
-                                <strong th:text="${asset.assetName}">Laptop</strong>
-                                <span th:if="${not #strings.isEmpty(asset.makeModel)}" th:text="${asset.makeModel}">Dell Latitude</span>
-                                <span th:if="${#strings.isEmpty(asset.makeModel) and asset.categoryName != null}"
-                                      th:text="${#strings.capitalize(asset.categoryName)}">Category</span>
-                            </div>
-                            <span class="ea-tag" th:text="${asset.assetCode}" title="Asset code">AST-001</span>
-                        </div>
-
-                        <dl class="ea-facts">
-                            <div th:if="${asset.categoryName != null}"><dt>Category</dt><dd th:text="${#strings.capitalize(asset.categoryName)}">Laptop</dd></div>
-                            <div><dt>Issued on</dt><dd th:text="${#temporals.format(asset.allocatedDate, 'dd MMM yyyy')}">01 Jan 2026</dd></div>
-                            <div th:if="${asset.ownershipType != null}"><dt>Ownership</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(asset.ownershipType.name()))}">Owned</dd></div>
-                            <div th:if="${asset.rentEndDate != null}"><dt>Rental ends</dt><dd th:text="${#temporals.format(asset.rentEndDate, 'dd MMM yyyy')}">01 Jan 2027</dd></div>
-                            <div th:if="${asset.warrantyExpiryDate != null}"><dt>Warranty until</dt><dd th:text="${#temporals.format(asset.warrantyExpiryDate, 'dd MMM yyyy')}">01 Jan 2028</dd></div>
-                        </dl>
-
-                        <p class="ea-note" th:if="${not #strings.isEmpty(asset.remarks)}" th:text="${asset.remarks}"></p>
-
-                        <footer class="ea-card-foot">
-                            <span class="ea-badge is-pending" th:if="${asset.allocationStatus == 'PENDING_RETURN'}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Return pending</span>
-                            <span class="ea-badge is-ok" th:unless="${asset.allocationStatus == 'PENDING_RETURN'}"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Assigned</span>
-                            <span class="ea-badge is-warn" th:if="${asset.warrantyState == 'EXPIRING'}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Warranty ends in <span th:text="${asset.warrantyDaysLeft}">30</span> days</span>
-                            <span class="ea-badge is-bad" th:if="${asset.warrantyState == 'EXPIRED'}"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Warranty expired</span>
-                        </footer>
-                    </article>
-                </div>
-
-                <p class="ea-empty" th:if="${#lists.isEmpty(currentAssets)}">
-                    <i class="fa-solid fa-laptop" aria-hidden="true"></i>
-                    <span>No assets have been issued to you yet. The infra team records them here when they are allocated.</span>
-                </p>
-
-                <details class="ea-history" th:if="${not #lists.isEmpty(pastAssets)}">
-                    <summary>Previously issued <span class="ea-history-count" th:text="${#lists.size(pastAssets)}">0</span></summary>
-                    <ul>
-                        <li th:each="asset : ${pastAssets}">
-                            <span class="ea-history-icon" aria-hidden="true"><i th:class="${asset.icon}"></i></span>
-                            <div class="ea-history-main">
-                                <strong th:text="${asset.assetName}">Laptop</strong>
-                                <span th:text="${asset.assetCode}">AST-001</span>
-                            </div>
-                            <span class="ea-history-dates"
-                                  th:text="${#temporals.format(asset.allocatedDate, 'dd MMM yyyy')} + (${asset.returnedDate != null and asset.returnedDate != asset.allocatedDate} ? ' – ' + ${#temporals.format(asset.returnedDate, 'dd MMM yyyy')} : '')">period</span>
-                            <em th:text="${#strings.capitalize(#strings.toLowerCase(asset.allocationStatus))}">Returned</em>
-                        </li>
-                    </ul>
-                </details>
             </section>
 
             <div class="profile-grid">
@@ -345,6 +276,126 @@
                     </a>
                 </div>
             </div>
+
+            <section class="employee-lt" aria-label="Leave and tour status">
+                <article class="lt-box" th:each="box : ${ {'leave','tour'} }"
+                         th:with="data=${box == 'leave' ? leaveSummary : tourSummary},
+                                  isLeave=${box == 'leave'}">
+                    <header class="lt-box-head">
+                        <span class="lt-box-icon" aria-hidden="true">
+                            <i th:class="${isLeave ? 'fa-solid fa-umbrella-beach' : 'fa-solid fa-plane-departure'}"></i>
+                        </span>
+                        <div class="lt-box-title">
+                            <span class="widget-kicker" th:text="${isLeave ? 'LEAVE' : 'TOUR'}">LEAVE</span>
+                            <h3 th:text="${isLeave ? 'Leave status' : 'Tour status'}">Leave status</h3>
+                        </div>
+                        <a class="lt-box-apply" th:href="@{${isLeave ? '/employee/applyLeave' : '/employee/applyTour'}}">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Apply
+                        </a>
+                    </header>
+
+                    <ul class="lt-box-stats" th:if="${data != null}">
+                        <li class="is-pending"><strong th:text="${data.pending}">0</strong><span>Pending</span></li>
+                        <li class="is-approved"><strong th:text="${data.approved}">0</strong><span>Approved</span></li>
+                        <li class="is-rejected"><strong th:text="${data.rejected}">0</strong><span>Rejected</span></li>
+                    </ul>
+
+                    <ul class="lt-box-list" th:if="${data != null and not #lists.isEmpty(data.recent)}">
+                        <li th:each="item : ${data.recent}">
+                            <div class="lt-box-main">
+                                <strong th:text="${item.title}">Casual Leave</strong>
+                                <span>
+                                    <th:block th:text="${#temporals.format(item.startDate, 'dd MMM yyyy')}">01 Jan 2026</th:block>
+                                    <th:block th:if="${item.endDate != null and item.endDate != item.startDate}"> – <th:block th:text="${#temporals.format(item.endDate, 'dd MMM yyyy')}">02 Jan 2026</th:block></th:block>
+                                    · <th:block th:text="${item.days() + (item.days() == 1 ? ' day' : ' days')}">1 day</th:block>
+                                </span>
+                            </div>
+                            <span class="lt-box-badge" th:classappend="'is-' + ${#strings.toLowerCase(item.status)}"
+                                  th:text="${#strings.capitalize(#strings.toLowerCase(item.status))}">Pending</span>
+                        </li>
+                    </ul>
+                    <p class="lt-box-empty" th:if="${data == null or #lists.isEmpty(data.recent)}">
+                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                        <span th:text="${isLeave ? 'No leave applications yet.' : 'No tour applications yet.'}">Nothing yet.</span>
+                    </p>
+
+                    <a class="lt-box-all" th:href="@{${isLeave ? '/employee/viewLeave' : '/employee/viewTour'}}">
+                        View all <th:block th:text="${isLeave ? 'leave' : 'tour'}">leave</th:block> applications
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </article>
+            </section>
+
+            <section class="employee-assets" aria-labelledby="employeeAssetsHeading"
+                     th:with="liveAssets=${currentAssets ?: T(java.util.List).of()}, oldAssets=${pastAssets ?: T(java.util.List).of()}, warnCount=${#lists.size(liveAssets.?[warrantyNeedsAttention()])}">
+                <header class="ea-head">
+                    <span class="ea-head-icon" aria-hidden="true"><i class="fa-solid fa-laptop-code"></i></span>
+                    <div class="ea-head-copy">
+                        <span class="widget-kicker">INFRA TEAM</span>
+                        <h3 id="employeeAssetsHeading">My assets</h3>
+                        <p>Equipment issued to you by the infra team.</p>
+                    </div>
+                    <ul class="ea-summary" aria-label="Asset summary">
+                        <li><strong th:text="${#lists.size(liveAssets)}">0</strong><span>With you</span></li>
+                        <li th:classappend="${warnCount > 0} ? 'is-warn'"><strong th:text="${warnCount}">0</strong><span>Warranty alerts</span></li>
+                        <li><strong th:text="${#lists.size(oldAssets)}">0</strong><span>Returned</span></li>
+                    </ul>
+                </header>
+
+                <div class="ea-grid" th:if="${not #lists.isEmpty(liveAssets)}">
+                    <article class="ea-card" th:each="asset : ${liveAssets}"
+                             th:classappend="${asset.allocationStatus == 'PENDING_RETURN'} ? 'is-pending'">
+                        <div class="ea-card-top">
+                            <span class="ea-card-icon" aria-hidden="true"><i th:class="${asset.icon}"></i></span>
+                            <div class="ea-card-title">
+                                <strong th:text="${asset.assetName}">Laptop</strong>
+                                <span th:if="${not #strings.isEmpty(asset.makeModel)}" th:text="${asset.makeModel}">Dell Latitude</span>
+                                <span th:if="${#strings.isEmpty(asset.makeModel) and asset.categoryName != null}"
+                                      th:text="${#strings.capitalize(asset.categoryName)}">Category</span>
+                            </div>
+                            <span class="ea-tag" th:text="${asset.assetCode}" title="Asset code">AST-001</span>
+                        </div>
+
+                        <dl class="ea-facts">
+                            <div th:if="${asset.categoryName != null}"><dt>Category</dt><dd th:text="${#strings.capitalize(asset.categoryName)}">Laptop</dd></div>
+                            <div><dt>Issued on</dt><dd th:text="${#temporals.format(asset.allocatedDate, 'dd MMM yyyy')}">01 Jan 2026</dd></div>
+                            <div th:if="${asset.ownershipType != null}"><dt>Ownership</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(asset.ownershipType.name()))}">Owned</dd></div>
+                            <div th:if="${asset.rentEndDate != null}"><dt>Rental ends</dt><dd th:text="${#temporals.format(asset.rentEndDate, 'dd MMM yyyy')}">01 Jan 2027</dd></div>
+                            <div th:if="${asset.warrantyExpiryDate != null}"><dt>Warranty until</dt><dd th:text="${#temporals.format(asset.warrantyExpiryDate, 'dd MMM yyyy')}">01 Jan 2028</dd></div>
+                        </dl>
+
+                        <p class="ea-note" th:if="${not #strings.isEmpty(asset.remarks)}" th:text="${asset.remarks}"></p>
+
+                        <footer class="ea-card-foot">
+                            <span class="ea-badge is-pending" th:if="${asset.allocationStatus == 'PENDING_RETURN'}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Return pending</span>
+                            <span class="ea-badge is-ok" th:unless="${asset.allocationStatus == 'PENDING_RETURN'}"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Assigned</span>
+                            <span class="ea-badge is-warn" th:if="${asset.warrantyState == 'EXPIRING'}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Warranty ends in <span th:text="${asset.warrantyDaysLeft}">30</span> days</span>
+                            <span class="ea-badge is-bad" th:if="${asset.warrantyState == 'EXPIRED'}"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Warranty expired</span>
+                        </footer>
+                    </article>
+                </div>
+
+                <p class="ea-empty" th:if="${#lists.isEmpty(liveAssets)}">
+                    <i class="fa-solid fa-laptop" aria-hidden="true"></i>
+                    <span>No assets have been issued to you yet. The infra team records them here when they are allocated.</span>
+                </p>
+
+                <details class="ea-history" th:if="${not #lists.isEmpty(oldAssets)}">
+                    <summary>Previously issued <span class="ea-history-count" th:text="${#lists.size(oldAssets)}">0</span></summary>
+                    <ul>
+                        <li th:each="asset : ${oldAssets}">
+                            <span class="ea-history-icon" aria-hidden="true"><i th:class="${asset.icon}"></i></span>
+                            <div class="ea-history-main">
+                                <strong th:text="${asset.assetName}">Laptop</strong>
+                                <span th:text="${asset.assetCode}">AST-001</span>
+                            </div>
+                            <span class="ea-history-dates"
+                                  th:text="${#temporals.format(asset.allocatedDate, 'dd MMM yyyy')} + (${asset.returnedDate != null and asset.returnedDate != asset.allocatedDate} ? ' – ' + ${#temporals.format(asset.returnedDate, 'dd MMM yyyy')} : '')">period</span>
+                            <em th:text="${#strings.capitalize(#strings.toLowerCase(asset.allocationStatus))}">Returned</em>
+                        </li>
+                    </ul>
+                </details>
+            </section>
 
             <div class="birthday-wish-feedback success" role="status" th:if="${birthdayWishSuccess}">
                 <i class="fa-solid fa-circle-check"></i>

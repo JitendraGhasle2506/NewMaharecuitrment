@@ -9,282 +9,117 @@
     <link th:href="@{/assets/css/fonts/inter.css}" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/assets/vendor/bootstrap-datepicker/bootstrap-datepicker.min.css}">
     <script th:src="@{/assets/vendor/sweetalert2/sweetalert2.all.min.js}"></script>
-    <style>
-        :root {
-            --primary-dark: linear-gradient(180deg, #1f4f78, #163a59);
-            --primary-accent: #17252a;
-            --button-bg: #1f4f78;
-            --glass-bg: rgba(255, 255, 255, 0.95);
-            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-            --input-focus: #1f4f78;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f7f6;
-            color: #2d3436;
-        }
-
-        .leave-form-card {
-            max-width: 95%;
-            margin: 20px auto;
-            border-radius: 12px;
-            box-shadow: var(--card-shadow);
-            border: none;
-            overflow: hidden;
-            background: var(--glass-bg);
-        }
-
-        .card-header-premium {
-            background: var(--primary-dark);
-            padding: 20px 30px;
-            position: relative;
-        }
-
-        .card-header-premium h4 {
-            color: #fff;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            display: flex;
-            align-items: center;
-        }
-
-
-
-        .leave-form-card .card-body {
-            padding: 40px;
-        }
-
-        .form-label {
-            font-weight: 600;
-            font-size: 0.9rem;
-            color: #444;
-            margin-bottom: 8px;
-        }
-
-        .required-star {
-            color: #e74c3c;
-        }
-
-        .input-group {
-            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid #e0e0e0;
-            transition: all 0.3s ease;
-        }
-
-        .input-group:focus-within {
-            border-color: var(--input-focus);
-            box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.1);
-        }
-
-        .input-group-text {
-            background-color: #f8f9fa;
-            border: none;
-            color: #1f4f78;
-            padding-left: 15px;
-            padding-right: 15px;
-        }
-
-        .form-control, .form-select {
-            border: none;
-            padding: 12px 15px;
-            font-size: 0.95rem;
-        }
-
-        .form-control:focus, .form-select:focus {
-            box-shadow: none;
-        }
-
-        .info-tip {
-            font-size: 0.8rem;
-            color: #888;
-            margin-top: 6px;
-            font-style: italic;
-        }
-
-        .btn-submit-leave {
-            background: var(--primary-dark);
-            border: none;
-            padding: 12px 40px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 1rem;
-            color: #fff;
-            transition: all 0.3s ease;
-        }
-
-        .btn-submit-leave:hover {
-            background: #17252a;
-            transform: translateY(-2px);
-            color: #fff;
-        }
-
-        .card-footer-note {
-            background-color: rgba(102, 126, 234, 0.05);
-            border-top: 1px solid rgba(102, 126, 234, 0.1);
-            padding: 20px 30px;
-        }
-
-        .note-icon {
-            background: #fff;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            color: #1f4f78;
-        }
-
-        /* Datepicker custom styling */
-        .datepicker {
-            border-radius: 12px !important;
-            padding: 10px !important;
-        }
-
-        .leave-form-card { max-width: 980px; border-radius: 18px; border: 1px solid #e6ebf1; box-shadow: 0 1px 2px rgba(16,38,66,.05), 0 12px 32px rgba(16,38,66,.08); }
-        .card-header-premium { display: flex; align-items: center; gap: 1rem; padding: 1.4rem 1.8rem;
-            background: radial-gradient(circle at 92% 0%, rgba(20,184,166,.28), transparent 45%), linear-gradient(120deg, #0f2f52 0%, #16406b 50%, #2b79b5 100%); }
-        .hdr-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
-            color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
-        .hdr-text h4 { color: #fff; font-weight: 700; font-size: 1.35rem; }
-        .hdr-text p { color: rgba(255,255,255,.78); font-size: .85rem; margin-top: .15rem; }
-        .leave-form-card .card-body { padding: 2rem 2.2rem; }
-        .form-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: #5b6b7d; font-weight: 700; }
-        .input-group { border: 1.5px solid #dde4ec; border-radius: 12px; background: #fff; box-shadow: none; }
-        .input-group:hover { border-color: #b9cbe0; }
-        .input-group:focus-within { border-color: #2b79b5; box-shadow: 0 0 0 4px rgba(43,121,181,.14); }
-        .input-group-text { background: #f4f7fb; color: #2b79b5; width: 46px; justify-content: center; border-right: 1px solid #e6ebf1; }
-        .info-tip { font-style: normal; color: #8593a3; font-size: .76rem; }
-        .btn-submit-leave { background: linear-gradient(120deg, #16406b, #2b79b5); border-radius: 12px; padding: .8rem 2.6rem; box-shadow: 0 8px 20px rgba(22,64,107,.28); }
-        .btn-submit-leave:hover { background: linear-gradient(120deg, #123659, #256ea6); box-shadow: 0 12px 26px rgba(22,64,107,.34); }
-        .card-footer-note { background: #f4f8fc; border-top: 1px solid #e6ebf1; }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/employee-leave-tour.css(v=20261217-1)}">
 </head>
 
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Apply Leave', 'Employee Corner', ~{::section})}">
         <section>
-            <div class="container-fluid pb-5">
-                <div class="card leave-form-card">
-                    <div class="card-header-premium">
-                        <div class="hdr-icon"><i class="fa fa-calendar-plus"></i></div>
-                        <div class="hdr-text">
-                            <h4 class="mb-0">Apply for Leave</h4>
-                            <p class="mb-0">Submit a request; it goes to your reporting manager and HOD for approval.</p>
+            <div class="lt-page is-form">
+                <div class="lt-card">
+                    <header class="lt-head">
+                        <span class="lt-head-icon" aria-hidden="true"><i class="fa fa-calendar-plus"></i></span>
+                        <div class="lt-head-copy">
+                            <h1>Apply for Leave</h1>
+                            <p>Submit a request; it goes to your reporting manager and HOD for approval.</p>
                         </div>
-                    </div>
+                        <a class="lt-head-action" th:href="@{/employee/viewLeave}"><i class="fa fa-history" aria-hidden="true"></i> Leave History</a>
+                    </header>
 
-                    <div class="card-body">
-                        <!-- Messages -->
-                        <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-left: 5px solid #2ecc71 !important;">
-                            <i class="fa fa-check-circle me-2"></i><span th:text="${success}"></span>
+                    <div class="lt-body">
+                        <div th:if="${success}" class="lt-alert is-ok alert alert-dismissible fade show" role="alert">
+                            <i class="fa fa-check-circle"></i><span th:text="${success}"></span>
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         </div>
-                        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-left: 5px solid #e74c3c !important;">
-                            <i class="fa fa-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+                        <div th:if="${error}" class="lt-alert is-bad alert alert-dismissible fade show" role="alert">
+                            <i class="fa fa-exclamation-triangle"></i><span th:text="${error}"></span>
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         </div>
 
                         <form autocomplete="off" th:action="@{/employee/submitLeave}" th:object="${leaveApplication}" method="post">
                             <input autocomplete="off" type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            
-                            <div class="row g-4">
-                                <!-- Leave Type -->
-                                <div class="col-md-6">
-                                    <label for="leaveType" class="form-label">Leave Type <span class="required-star">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-tag"></i></span>
+
+                            <div class="lt-form-grid">
+                                <div class="lt-field">
+                                    <label for="leaveType" class="lt-label">Leave Type <span class="required-star">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-tag"></i></span>
                                         <select autocomplete="off" class="form-select" th:field="*{leaveType}" id="leaveType" required>
                                             <option value="">- Select Leave Type -</option>
                                             <option th:each="leave : ${leaveTypes}" th:value="${leave.leaveCode}" th:text="${leave.leaveName}"></option>
                                         </select>
                                     </div>
-                                    <div class="info-tip">Select the type of leave (CL, EL, etc.)</div>
-                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('leaveType')}" th:errors="*{leaveType}"></div>
+                                    <p class="lt-hint">Select the type of leave (CL, EL, etc.)</p>
+                                    <p class="lt-error" th:if="${#fields.hasErrors('leaveType')}" th:errors="*{leaveType}"></p>
                                 </div>
 
-                                <!-- Leave Category -->
-                                <div class="col-md-6">
-                                    <label for="leaveCategory" class="form-label">Leave Category <span class="required-star">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-layer-group"></i></span>
+                                <div class="lt-field">
+                                    <label for="leaveCategory" class="lt-label">Leave Category <span class="required-star">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-layer-group"></i></span>
                                         <select autocomplete="off" class="form-select" th:field="*{leaveCategory}" id="leaveCategory" required>
                                             <option value="">- Select Category -</option>
                                             <option value="Full Day">Full Day</option>
                                         </select>
                                     </div>
-                                    <div class="info-tip">Full day or half day application</div>
-                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('leaveCategory')}" th:errors="*{leaveCategory}"></div>
+                                    <p class="lt-hint">Full day or half day application</p>
+                                    <p class="lt-error" th:if="${#fields.hasErrors('leaveCategory')}" th:errors="*{leaveCategory}"></p>
                                 </div>
 
-                                <!-- Start Date -->
-                                <div class="col-md-6">
-                                    <label for="startDate" class="form-label">Start Date <span class="required-star">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-calendar-alt"></i></span>
-                                        <input type="text" class="form-control datepicker" th:field="*{startDate}" id="startDate" 
+                                <div class="lt-field">
+                                    <label for="startDate" class="lt-label">Start Date <span class="required-star">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-calendar-alt"></i></span>
+                                        <input type="text" class="form-control datepicker" th:field="*{startDate}" id="startDate"
                                                placeholder="DD-MM-YYYY" required autocomplete="off">
                                     </div>
-                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}"></div>
+                                    <p class="lt-error" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}"></p>
                                 </div>
 
-                                <!-- End Date -->
-                                <div class="col-md-6">
-                                    <label for="endDate" class="form-label">End Date <span class="required-star">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-calendar-check"></i></span>
-                                        <input type="text" class="form-control datepicker" th:field="*{endDate}" id="endDate" 
+                                <div class="lt-field">
+                                    <label for="endDate" class="lt-label">End Date <span class="required-star">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-calendar-check"></i></span>
+                                        <input type="text" class="form-control datepicker" th:field="*{endDate}" id="endDate"
                                                placeholder="DD-MM-YYYY" required autocomplete="off">
                                     </div>
-                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}"></div>
+                                    <p class="lt-error" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}"></p>
                                 </div>
 
-                                <!-- Comp-Off Worked Date -->
-                                <div class="col-md-6" id="compOffWorkDateBlock" style="display:none;">
-                                    <label for="compOffWorkDate" class="form-label">Worked Date for Comp-Off <span class="required-star">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-business-time"></i></span>
+                                <div class="lt-field" id="compOffWorkDateBlock" style="display:none;">
+                                    <label for="compOffWorkDate" class="lt-label">Worked Date for Comp-Off <span class="required-star">*</span></label>
+                                    <div class="lt-input">
+                                        <span class="lt-input-icon"><i class="fa fa-business-time"></i></span>
                                         <input type="text" class="form-control datepicker" th:field="*{compOffWorkDate}" id="compOffWorkDate"
                                                placeholder="DD-MM-YYYY" autocomplete="off">
                                     </div>
-                                    <div class="info-tip">Select the earlier date on which you worked extra.</div>
-                                    <div id="compOffWorkDateFeedback" class="small mt-1"></div>
+                                    <p class="lt-hint">Select the earlier date on which you worked extra.</p>
+                                    <div id="compOffWorkDateFeedback" class="small"></div>
                                 </div>
 
-                                <!-- Description -->
-                                <div class="col-12">
-                                    <label for="description" class="form-label">Reason / Description</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text pt-2 align-items-start"><i class="fa fa-comment-dots mt-1"></i></span>
-                                        <textarea autocomplete="off" class="form-control" th:field="*{description}" id="description" 
+                                <div class="lt-field is-wide">
+                                    <label for="description" class="lt-label">Reason / Description</label>
+                                    <div class="lt-input is-multiline">
+                                        <span class="lt-input-icon"><i class="fa fa-comment-dots"></i></span>
+                                        <textarea autocomplete="off" class="form-control" th:field="*{description}" id="description"
                                                   rows="4" placeholder="Briefly describe the reason for your leave..."></textarea>
                                     </div>
-                                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                                    <p class="lt-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
                                 </div>
 
-                                <div class="col-12 mt-5 text-center">
-                                    <button type="submit" class="btn btn-submit-leave">
-                                        <i class="fa fa-paper-plane me-2"></i>Send Leave Application
+                                <div class="lt-actions">
+                                    <button type="submit" class="lt-btn is-primary">
+                                        <i class="fa fa-paper-plane"></i>Send Leave Application
                                     </button>
                                 </div>
                             </div>
                         </form>
                     </div>
 
-                    <div class="card-footer-note">
-                        <div class="d-flex align-items-center">
-                            <div class="note-icon me-3">
-                                <i class="fa fa-info"></i>
-                            </div>
-                            <div class="text-muted" style="font-size: 0.85rem;">
-                                <span class="fw-bold text-dark">Important Note:</span> Approved leave records will be automatically reflected in your 
-                                attendance register. Ensure all details are correct before submitting.
-                            </div>
-                        </div>
+                    <div class="lt-footnote">
+                        <i class="fa fa-info" aria-hidden="true"></i>
+                        <span><strong>Important Note:</strong> Approved leave records will be automatically reflected in your
+                            attendance register. Ensure all details are correct before submitting.</span>
                     </div>
                 </div>
             </div>
