@@ -5,15 +5,19 @@
     <meta charset="UTF-8">
     <title>Employee Project Mapping</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
     <link rel="stylesheet" th:href="@{/css/employee-location-mapping.css}">
     <link rel="stylesheet" th:href="@{/css/employee-project-mapping.css}">
+    <script th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}" defer></script>
+    <script th:src="@{/assets/vendor/select2/select2.min.js}" defer></script>
     <script th:src="@{/js/employee-project-mapping.js}" defer></script>
 </head>
 
 <body class="hr-shell">
     <th:block th:replace="~{header/header :: var-sidebar-header('HR', 'Employee Project Mapping', ~{::section})}">
         <section>
-            <div class="card employee-location-card">
+            <div class="card employee-location-card project-assignment">
                 <div class="header employee-location-page-header">
                     <div class="employee-location-heading">
                         <h2>Employee Project Mapping</h2>
@@ -48,15 +52,15 @@
                                 <option value="">All projects</option>
                                 <option th:each="project : ${availableProjects}"
                                     th:value="${project.projectId}"
-                                    th:text="${project.displayName}"
-                                    th:attr="data-scope=${project.scope},data-department-id=${project.departmentId},data-sub-department-id=${project.subDepartmentId}"
+                                    th:text="${project.projectName}"
+                                    th:attr="data-scope=${project.scope},data-code=${project.projectCode},data-department-id=${project.departmentId},data-sub-department-id=${project.subDepartmentId}"
                                     th:selected="${selectedProjectId != null and selectedProjectId.equals(project.projectId)}">
                                     Project
                                 </option>
                             </select>
                         </div>
                         <div class="employee-location-filter-field">
-                            <label class="form-label mb-1" for="employeeProjectPageSize">Page Size</label>
+                            <label class="form-label mb-1" for="employeeProjectPageSize">Rows</label>
                             <select autocomplete="off" id="employeeProjectPageSize" name="size" class="form-select form-select-sm">
                                 <option value="10" th:selected="${pageSize == 10}">10 per page</option>
                                 <option value="25" th:selected="${pageSize == 25}">25 per page</option>
@@ -64,7 +68,7 @@
                             </select>
                         </div>
                         <div class="employee-location-filter-field employee-location-filter-search employee-project-filter-search">
-                            <label class="form-label mb-1" for="employeeProjectSearch">Search</label>
+                            <label class="form-label mb-1" for="employeeProjectSearch">Employee</label>
                             <input autocomplete="off" id="employeeProjectSearch" type="search" name="search"
                                 class="form-control form-control-sm" th:value="${searchTerm}"
                                 placeholder="Name, employee code or email">
@@ -110,7 +114,7 @@
                             <div class="employee-project-target">
                                 <div class="employee-project-selected-project">
                                     <span>Target Project</span>
-                                    <strong id="employeeProjectTarget" th:text="${selectedProject != null ? selectedProject.displayName : 'Select a project from filter'}">
+                                    <strong id="employeeProjectTarget" th:text="${selectedProject != null ? selectedProject.projectName : 'Select a project from filter'}">
                                         Select a project from filter
                                     </strong>
                                 </div>
