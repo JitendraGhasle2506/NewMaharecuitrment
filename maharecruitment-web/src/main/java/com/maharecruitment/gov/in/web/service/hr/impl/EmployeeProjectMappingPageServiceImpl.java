@@ -10,7 +10,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,29 +77,39 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
                 project == null ? null : project.departmentId(),
                 project == null ? null : project.subDepartmentId(),
                 buildSearchPattern(searchText),
-                pageable).map(row -> new EmployeeProjectMappingEmployeeView(
+                pageable).map(row -> assignmentView(row, null));
+    }
+
+    private EmployeeProjectMappingEmployeeView assignmentView(EmployeeRepository.AssignmentRow row,
+            EmployeeProjectMappingEntity mapping) {
+        return new EmployeeProjectMappingEmployeeView(
                         row.getEmployeeId(), row.getFullName(), row.getEmail(),
                         defaultIfBlank(row.getDesignationName(), "-"),
                         departmentDisplay(row.getDepartmentName(), row.getSubDepartmentName()),
                         row.getDepartmentId(), row.getSubDepartmentId(),
-                        defaultIfBlank(row.getRecruitmentType(), "-"), null));
+                        defaultIfBlank(row.getRecruitmentType(), "-"), mapping == null ? null : toProjectOption(mapping.getProject()));
+    }
+
+    @Override
+    public long countMappedEmployees(String recruitmentType, Long projectId, String searchText) {
+        return employeeRepository.countMappedEmployees(normalizeRecruitmentType(recruitmentType),
+                projectId, buildSearchPattern(searchText));
     }
 
     @Override
     public Page<EmployeeProjectMappingEmployeeView> searchMappedEmployees(
+            Long projectId,
             String recruitmentType,
             String searchText,
             Pageable pageable) {
-        Page<EmployeeEntity> employeePage = employeeRepository.findActiveOnboardedWithProjectMapping(
+        Page<EmployeeRepository.AssignmentRow> employeePage = employeeRepository.findActiveOnboardedWithProjectMapping(
                 normalizeRecruitmentType(recruitmentType),
+                projectId,
                 buildSearchPattern(searchText),
                 pageable);
         Map<Long, EmployeeProjectMappingEntity> mappings = mappingsByEmployeeId(
-                employeePage.getContent().stream().map(EmployeeEntity::getEmployeeId).toList());
-        List<EmployeeProjectMappingEmployeeView> content = employeePage.getContent().stream()
-                .map(employee -> toEmployeeView(employee, mappings.get(employee.getEmployeeId())))
-                .toList();
-        return new PageImpl<>(content, pageable, employeePage.getTotalElements());
+                employeePage.getContent().stream().map(EmployeeRepository.AssignmentRow::getEmployeeId).toList());
+        return employeePage.map(row -> assignmentView(row, mappings.get(row.getEmployeeId())));
     }
 
     @Override

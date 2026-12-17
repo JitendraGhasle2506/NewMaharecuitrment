@@ -115,6 +115,38 @@ class EmployeeRepositoryEmployeeListIntegrationTest {
                 .satisfies(option -> assertThat(option.getProjectId()).isEqualTo(10L));
     }
 
+    @Test
+    void projectCountIncludesAllActiveMappingsAcrossPagesButExcludesUnassignedAndInactiveEmployees() {
+        manager.getTransaction().begin();
+        try {
+            manager.createNativeQuery("""
+                    insert into employee_master(employee_id, employee_code, full_name, recruitment_type, status)
+                    select x, concat('EMP', x), concat('Sample ', x), 'EXTERNAL', 'ACTIVE'
+                    from system_range(1001, 1649)
+                    """).executeUpdate();
+            manager.createNativeQuery("""
+                    insert into employee_project_mapping(employee_project_mapping_id, employee_id, project_id)
+                    select x, x, 10 from system_range(1001, 1649)
+                    """).executeUpdate();
+            manager.createNativeQuery("insert into employee_project_mapping values (2, 4, 10), (3, 3, 11)")
+                    .executeUpdate();
+            assertThat(repository.countMappedEmployees("EXTERNAL", 10L, null)).isEqualTo(649);
+            var first = repository.findActiveOnboardedWithProjectMapping("EXTERNAL", 10L, null,
+                    PageRequest.of(0, 10, Sort.by("fullName", "employeeId")));
+            assertThat(first.getTotalElements()).isEqualTo(649);
+            assertThat(first.getTotalPages()).isEqualTo(65);
+            assertThat(first.getNumberOfElements()).isEqualTo(10);
+            assertThat(repository.findActiveOnboardedWithProjectMapping("EXTERNAL", 10L, null,
+                    PageRequest.of(64, 10, Sort.by("fullName", "employeeId"))).getNumberOfElements()).isEqualTo(9);
+            assertThat(repository.countMappedEmployees("EXTERNAL", 10L, "%EMP1001%")).isEqualTo(1);
+            assertThat(repository.countMappedEmployees("EXTERNAL", 11L, null)).isEqualTo(1);
+            assertThat(repository.findActiveOnboardedWithoutProjectMapping("EXTERNAL", "EXTERNAL", 5L,
+                    null, "%SAMPLE%", PageRequest.of(0, 10))).isEmpty();
+        } finally {
+            manager.getTransaction().rollback();
+        }
+    }
+
     @AfterAll
     void tearDown() {
         if (manager != null) manager.close();

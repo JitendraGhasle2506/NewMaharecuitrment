@@ -31,8 +31,8 @@
                         </div>
                     </div>
 
-                    <form autocomplete="off" method="get" class="employee-location-filter-form employee-project-filter-form"
-                        th:action="@{/hr/employee-project-mappings}">
+                    <form th:fragment="assignmentFilters" autocomplete="off" method="get" class="employee-location-filter-form employee-project-filter-form"
+                        th:action="${mappedView == true} ? @{/hr/employee-project-mappings/mapped} : @{/hr/employee-project-mappings}">
                         <input autocomplete="off" type="hidden" name="page" value="0">
                         <div class="employee-location-filter-field">
                             <label class="form-label mb-1" for="employeeProjectType">Type</label>
@@ -71,23 +71,25 @@
                             <label class="form-label mb-1" for="employeeProjectSearch">Employee</label>
                             <input autocomplete="off" id="employeeProjectSearch" type="search" name="search"
                                 class="form-control form-control-sm" th:value="${searchTerm}"
-                                placeholder="Name, employee code or email">
+                                th:placeholder="${mappedView == true ? 'Employee, email, project name or code' : 'Name, employee code or email'}">
                         </div>
                         <div class="employee-location-filter-actions">
                             <button type="submit" class="btn btn-primary btn-sm">
                                 <i class="fa-solid fa-magnifying-glass me-1"></i> Search
                             </button>
-                            <a class="btn btn-outline-secondary btn-sm" th:href="@{/hr/employee-project-mappings}">Clear</a>
+                            <a class="btn btn-outline-secondary btn-sm" th:href="${mappedView == true} ? @{/hr/employee-project-mappings/mapped} : @{/hr/employee-project-mappings}">Clear</a>
                         </div>
                     </form>
                 </div>
 
                 <nav class="employee-project-view-tabs" aria-label="Employee project mapping views">
-                    <a class="active" th:href="@{/hr/employee-project-mappings}">
+                    <a class="active" aria-current="page" th:href="@{/hr/employee-project-mappings(type=${currentType},size=${pageSize},search=${searchTerm},projectId=${selectedProjectId})}">
                         <i class="fa-solid fa-users-gear"></i> Assign Employees
+                        <span th:if="${selectedProjectId != null}" class="badge bg-secondary" th:text="${employeePage.totalElements}"></span>
                     </a>
-                    <a th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm})}">
+                    <a th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm},projectId=${selectedProjectId})}">
                         <i class="fa-solid fa-list-check"></i> Mapped Employees
+                        <span th:if="${mappedCount != null}" class="badge bg-primary" th:text="${mappedCount}"></span>
                     </a>
                 </nav>
 
@@ -95,7 +97,7 @@
                     <div th:if="${successMessage}" class="alert alert-success m-3" th:text="${successMessage}"></div>
                     <div th:if="${errorMessage}" class="alert alert-danger m-3" th:text="${errorMessage}"></div>
                     <div class="employee-location-result-strip"
-                        th:text="${employeePage.totalElements > 0 ? 'Showing ' + (employeePage.number * employeePage.size + 1) + ' to ' + (employeePage.number * employeePage.size + employeePage.numberOfElements) + ' of ' + employeePage.totalElements + ' employees' : 'No employees found'}">
+                        th:text="${employeePage.totalElements > 0 ? 'Showing ' + (employeePage.number * employeePage.size + 1) + ' to ' + (employeePage.number * employeePage.size + employeePage.numberOfElements) + ' of ' + employeePage.totalElements + ' unassigned employees' : 'No unassigned employees found'}">
                         No employees found
                     </div>
 
@@ -139,18 +141,18 @@
                         </div>
 
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                        <table class="table table-hover align-middle mb-0 assignment-table" aria-label="Unassigned employees">
+                            <thead>
                                 <tr>
-                                    <th class="ps-4 employee-project-selection-col">
+                                    <th scope="col" class="ps-4 employee-project-selection-col">
                                         <input autocomplete="off" type="checkbox" id="employeeProjectSelectAll"
                                             class="form-check-input" aria-label="Select all compatible employees on this page">
                                     </th>
-                                    <th>Employee</th>
-                                    <th>Designation</th>
-                                    <th>Type</th>
-                                    <th>Eligible Project Scope</th>
-                                    <th class="text-end pe-4">Action</th>
+                                    <th scope="col">Employee</th>
+                                    <th scope="col">Designation</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Eligible Project Scope</th>
+                                    <th scope="col" class="text-end pe-4">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -165,7 +167,7 @@
                                     </td>
                                     <td>
                                         <div class="employee-location-person">
-                                            <div class="employee-location-avatar"
+                                            <div class="employee-location-avatar" aria-hidden="true"
                                                 th:text="${#strings.isEmpty(employee.fullName) ? 'E' : #strings.substring(employee.fullName, 0, 1)}">E</div>
                                             <div>
                                                 <a class="employee-location-name"
@@ -179,13 +181,14 @@
                                         <div class="employee-location-strong-text" th:text="${employee.designation}">Designation</div>
                                         <small class="text-muted" th:text="${employee.department}">Department</small>
                                     </td>
-                                    <td><span class="badge bg-secondary" th:text="${employee.recruitmentType}">Type</span></td>
+                                    <td><span class="assignment-type" th:text="${employee.recruitmentType}">Type</span></td>
                                     <td>
-                                        <span class="badge bg-light text-dark border"
+                                        <span class="assignment-scope"
                                             th:text="${employee.recruitmentType == 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL'}">Scope</span>
                                     </td>
                                     <td class="text-end pe-4">
-                                        <a class="btn btn-outline-primary btn-sm"
+                                        <a class="btn btn-outline-primary btn-sm assignment-action"
+                                            th:attr="aria-label=${'Assign project to ' + employee.fullName}"
                                             th:href="@{/hr/employee-project-mappings/{employeeId}(employeeId=${employee.employeeId},type=${currentType},search=${searchTerm},filterProjectId=${selectedProjectId},page=${employeePage.number},size=${employeePage.size})}">
                                             <i class="fa-solid fa-diagram-project me-1"></i> Assign
                                         </a>
@@ -196,7 +199,7 @@
                                         <div class="employee-location-empty-state">
                                             <span>No unassigned employees match these filters.</span>
                                             <a th:if="${!#strings.isEmpty(searchTerm)}"
-                                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm})}">Search mapped employees</a>
+                                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm},projectId=${selectedProjectId})}">Search mapped employees</a>
                                             <a th:if="${selectedProjectId != null}"
                                                 th:href="@{/hr/employee-project-mappings(type=${currentType},size=${pageSize},search=${searchTerm})}">Remove project filter</a>
                                         </div>

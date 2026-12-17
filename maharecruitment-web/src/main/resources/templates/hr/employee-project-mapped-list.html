@@ -5,14 +5,19 @@
     <meta charset="UTF-8">
     <title>Mapped Employee Projects</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
     <link rel="stylesheet" th:href="@{/css/employee-location-mapping.css}">
     <link rel="stylesheet" th:href="@{/css/employee-project-mapping.css}">
+    <script th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}" defer></script>
+    <script th:src="@{/assets/vendor/select2/select2.min.js}" defer></script>
+    <script th:src="@{/js/employee-project-mapping.js}" defer></script>
 </head>
 
 <body class="hr-shell">
     <th:block th:replace="~{header/header :: var-sidebar-header('HR', 'Employee Project Mapping', ~{::section})}">
         <section>
-            <div class="card employee-location-card">
+            <div class="card employee-location-card project-assignment">
                 <div class="header employee-location-page-header">
                     <div class="employee-location-heading">
                         <h2>Mapped Employee Projects</h2>
@@ -26,47 +31,14 @@
                         </div>
                     </div>
 
-                    <form autocomplete="off" method="get" class="employee-location-filter-form"
-                        th:action="@{/hr/employee-project-mappings/mapped}">
-                        <input autocomplete="off" type="hidden" name="page" value="0">
-                        <div class="employee-location-filter-field employee-location-filter-search">
-                            <label class="form-label mb-1" for="mappedEmployeeProjectSearch">Search</label>
-                            <input autocomplete="off" id="mappedEmployeeProjectSearch" type="search" name="search"
-                                class="form-control form-control-sm" th:value="${searchTerm}"
-                                placeholder="Employee, email, project name or code">
-                        </div>
-                        <div class="employee-location-filter-field">
-                            <label class="form-label mb-1" for="mappedEmployeeProjectType">Type</label>
-                            <select autocomplete="off" id="mappedEmployeeProjectType" name="type" class="form-select form-select-sm">
-                                <option value="ALL" th:selected="${currentType == 'ALL'}">All Types</option>
-                                <option value="INTERNAL" th:selected="${currentType == 'INTERNAL'}">Internal</option>
-                                <option value="EXTERNAL" th:selected="${currentType == 'EXTERNAL'}">External</option>
-                                <option value="MAHAIT" th:selected="${currentType == 'MAHAIT'}">MAHAIT</option>
-                            </select>
-                        </div>
-                        <div class="employee-location-filter-field">
-                            <label class="form-label mb-1" for="mappedEmployeeProjectPageSize">Page Size</label>
-                            <select autocomplete="off" id="mappedEmployeeProjectPageSize" name="size" class="form-select form-select-sm">
-                                <option value="10" th:selected="${pageSize == 10}">10 per page</option>
-                                <option value="25" th:selected="${pageSize == 25}">25 per page</option>
-                                <option value="50" th:selected="${pageSize == 50}">50 per page</option>
-                            </select>
-                        </div>
-                        <div class="employee-location-filter-actions">
-                            <button type="submit" class="btn btn-primary btn-sm">
-                                <i class="fa-solid fa-magnifying-glass me-1"></i> Search
-                            </button>
-                            <a class="btn btn-outline-secondary btn-sm"
-                                th:href="@{/hr/employee-project-mappings/mapped}">Clear</a>
-                        </div>
-                    </form>
+                    <th:block th:replace="~{hr/employee-project-mapping-list :: assignmentFilters}"></th:block>
                 </div>
 
                 <nav class="employee-project-view-tabs" aria-label="Employee project mapping views">
-                    <a th:href="@{/hr/employee-project-mappings(type=${currentType},size=${pageSize},search=${searchTerm})}">
+                    <a th:href="@{/hr/employee-project-mappings(type=${currentType},size=${pageSize},search=${searchTerm},projectId=${selectedProjectId})}">
                         <i class="fa-solid fa-users-gear"></i> Assign Employees
                     </a>
-                    <a class="active" th:href="@{/hr/employee-project-mappings/mapped}">
+                    <a class="active" aria-current="page" th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm},projectId=${selectedProjectId})}">
                         <i class="fa-solid fa-list-check"></i> Mapped Employees
                     </a>
                 </nav>
@@ -116,7 +88,7 @@
                                         th:text="${employee.mappedProject.scope}">Scope</span></td>
                                     <td class="text-end pe-4">
                                         <a class="btn btn-outline-primary btn-sm"
-                                            th:href="@{/hr/employee-project-mappings/{employeeId}(employeeId=${employee.employeeId},source='mapped',type=${currentType},search=${searchTerm},page=${employeePage.number},size=${employeePage.size})}">
+                                            th:href="@{/hr/employee-project-mappings/{employeeId}(employeeId=${employee.employeeId},source='mapped',filterProjectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.number},size=${employeePage.size})}">
                                             <i class="fa-solid fa-pen-to-square me-1"></i> Change
                                         </a>
                                     </td>
@@ -140,22 +112,22 @@
                         <div class="btn-group btn-group-sm">
                             <a class="btn btn-outline-secondary" title="First page"
                                 th:classappend="${employeePage.first} ? ' disabled'"
-                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},search=${searchTerm},page=0,size=${employeePage.size})}">
+                                th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=0,size=${employeePage.size})}">
                                 <i class="fa-solid fa-angles-left"></i><span class="visually-hidden">First page</span>
                             </a>
                             <a class="btn btn-outline-secondary" th:classappend="${employeePage.first} ? ' disabled'"
                                 title="Previous page"
-                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},search=${searchTerm},page=${employeePage.number - 1},size=${employeePage.size})}">
+                                th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.number - 1},size=${employeePage.size})}">
                                 <i class="fa-solid fa-chevron-left"></i><span class="visually-hidden">Previous</span>
                             </a>
                             <a class="btn btn-outline-secondary" th:classappend="${employeePage.last} ? ' disabled'"
                                 title="Next page"
-                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},search=${searchTerm},page=${employeePage.number + 1},size=${employeePage.size})}">
+                                th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.number + 1},size=${employeePage.size})}">
                                 <i class="fa-solid fa-chevron-right"></i><span class="visually-hidden">Next</span>
                             </a>
                             <a class="btn btn-outline-secondary" title="Last page"
                                 th:classappend="${employeePage.last} ? ' disabled'"
-                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},search=${searchTerm},page=${employeePage.totalPages - 1},size=${employeePage.size})}">
+                                th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.totalPages - 1},size=${employeePage.size})}">
                                 <i class="fa-solid fa-angles-right"></i><span class="visually-hidden">Last page</span>
                             </a>
                         </div>

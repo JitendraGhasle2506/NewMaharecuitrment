@@ -163,13 +163,16 @@ class EmployeeProjectMappingPageServiceImplTest {
         EmployeeProjectMappingEntity mapping = new EmployeeProjectMappingEntity();
         mapping.setEmployee(employee);
         mapping.setProject(project);
+        var row = mock(EmployeeRepository.AssignmentRow.class);
+        when(row.getEmployeeId()).thenReturn(7L);
         when(employeeRepository.findActiveOnboardedWithProjectMapping(
                 null,
+                21L,
                 "%EXTERNAL%PROJECT%",
-                pageable)).thenReturn(new PageImpl<>(List.of(employee), pageable, 1));
+                pageable)).thenReturn(new PageImpl<>(List.of(row), pageable, 1));
         when(mappingRepository.findByEmployeeEmployeeIdIn(List.of(7L))).thenReturn(List.of(mapping));
 
-        var result = service.searchMappedEmployees("ALL", "External Project", pageable);
+        var result = service.searchMappedEmployees(21L, "ALL", "External Project", pageable);
 
         assertThat(result.getContent()).singleElement()
                 .satisfies(view -> assertThat(view.mappedProject().projectId()).isEqualTo(21L));

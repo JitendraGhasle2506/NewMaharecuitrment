@@ -11,23 +11,50 @@
         const selectedCount = document.getElementById("employeeProjectSelectedCount");
         const scopeHint = document.getElementById("employeeProjectScopeHint");
 
-        if (!form || !projectPicker) {
+        if (!projectPicker) return;
+        const picker = window.jQuery?.fn?.select2 ? window.jQuery(projectPicker) : null;
+        if (picker) {
+            picker.select2({
+                theme: "bootstrap-5",
+                width: "100%",
+                minimumResultsForSearch: 0,
+                matcher: function (params, option) {
+                    const term = (params.term || "").trim().toLowerCase();
+                    const code = option.element?.dataset.code || "";
+                    return option.text.toLowerCase().includes(term) || code.toLowerCase().includes(term)
+                        ? option : null;
+                },
+                dropdownCssClass: "assignment-project-menu",
+                language: { noResults: () => "No projects match this name or code." }
+            }).on("change", changeProject).on("select2:open", function () {
+                const search = document.querySelector(".assignment-project-menu .select2-search__field");
+                if (search) {
+                    search.placeholder = "Search by project name or code";
+                    search.setAttribute("aria-label", search.placeholder);
+                    search.focus();
+                }
+            });
+        } else {
+            projectPicker.addEventListener("change", changeProject);
+        }
+
+        const type = document.getElementById("employeeProjectType");
+        type.addEventListener("change", function () {
+            projectPicker.value = "";
+            if (picker) picker.trigger("change.select2");
+            projectPicker.form.requestSubmit();
+        });
+        projectPicker.form.addEventListener("formdata", function (event) {
+            if (!projectPicker.value) event.formData.delete("projectId");
+        });
+
+        if (!form) {
             return;
         }
 
         const rows = Array.from(form.querySelectorAll(".employee-project-row-check"));
         const target = document.getElementById("employeeProjectTarget");
         const assign = form.querySelector('button[type="submit"]');
-        const type = document.getElementById("employeeProjectType");
-        type.addEventListener("change", function () {
-            projectPicker.value = "";
-            if (picker) picker.trigger("change.select2");
-            applyScope();
-        });
-        projectPicker.form.addEventListener("formdata", function (event) {
-            if (!projectPicker.value) event.formData.delete("projectId");
-        });
-
         function selectedProject() {
             const option = projectPicker.options[projectPicker.selectedIndex];
             if (!option || !option.value) {
@@ -99,7 +126,7 @@
             });
             if (scopeHint) {
                 scopeHint.textContent = project
-                    ? "Only employees from the matching department or subdepartment can be selected for this project."
+                    ? "Only unassigned employees appear here. Open Mapped Employees to see current assignments."
                     : "Select a project to enable compatible employees.";
             }
             updateSelectionState();
@@ -109,34 +136,11 @@
             checkbox.addEventListener("change", updateSelectionState);
         });
         function changeProject() {
-            rows.forEach(function (checkbox) { checkbox.checked = false; });
-            applyScope();
-        }
-
-        const picker = window.jQuery?.fn?.select2 ? window.jQuery(projectPicker) : null;
-        if (picker) {
-            picker.select2({
-                theme: "bootstrap-5",
-                width: "100%",
-                minimumResultsForSearch: 0,
-                matcher: function (params, option) {
-                    const term = (params.term || "").trim().toLowerCase();
-                    const code = option.element?.dataset.code || "";
-                    return option.text.toLowerCase().includes(term) || code.toLowerCase().includes(term)
-                        ? option : null;
-                },
-                dropdownCssClass: "assignment-project-menu",
-                language: { noResults: () => "No projects match this name or code." }
-            }).on("change", changeProject).on("select2:open", function () {
-                const search = document.querySelector(".assignment-project-menu .select2-search__field");
-                if (search) {
-                    search.placeholder = "Search by project name or code";
-                    search.setAttribute("aria-label", search.placeholder);
-                    search.focus();
-                }
-            });
-        } else {
-            projectPicker.addEventListener("change", changeProject);
+            if (form) {
+                rows.forEach(function (checkbox) { checkbox.checked = false; });
+                applyScope();
+            }
+            projectPicker.form.requestSubmit();
         }
 
         if (selectAll) {

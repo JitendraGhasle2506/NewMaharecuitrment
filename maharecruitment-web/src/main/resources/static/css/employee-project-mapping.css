@@ -252,6 +252,122 @@
     width: 52px;
 }
 
+.project-assignment .assignment-table {
+    --bs-table-hover-bg: #f2f8fc;
+    --bs-table-border-color: #e3ebf1;
+    min-width: 760px;
+    line-height: 1.45;
+}
+
+.project-assignment .assignment-table thead th {
+    background: #eaf1f8;
+    color: #294965;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: middle;
+    padding-block: 10px;
+}
+
+.assignment-table .employee-location-person {
+    gap: 10px;
+    min-width: 190px;
+}
+
+.assignment-table .employee-location-avatar {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    background: #eaf2fd;
+    border: 0;
+    color: #22558c;
+    font-weight: 600;
+}
+
+.assignment-table .employee-location-person > div:last-child,
+.assignment-table td:nth-child(3) {
+    overflow-wrap: anywhere;
+    min-width: 140px;
+}
+
+.assignment-table .employee-location-name,
+.assignment-table .employee-location-strong-text {
+    font-weight: 600;
+}
+
+.assignment-table .text-muted {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    --bs-secondary-color: #546c80;
+}
+
+.assignment-table .form-check-input {
+    margin: 0;
+    width: 15px;
+    height: 15px;
+    vertical-align: middle;
+}
+
+.assignment-table .form-check-input:enabled {
+    cursor: pointer;
+}
+
+.assignment-table .form-check-input:checked {
+    background-color: #146e75;
+    border-color: #146e75;
+}
+
+.assignment-table .employee-project-row:has(input:checked) {
+    --bs-table-bg: #eaf8f6;
+    --bs-table-hover-bg: #def3ef;
+}
+
+.assignment-type,
+.assignment-scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: #405775;
+}
+
+.assignment-type {
+    padding: 4px 9px;
+    border-radius: 12px;
+    background: #edf2fb;
+}
+
+[data-employee-scope="EXTERNAL"] .assignment-type {
+    background: #e2f5f1;
+    color: #11645e;
+}
+
+.assignment-scope::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #557bb0;
+}
+
+[data-employee-scope="EXTERNAL"] .assignment-scope::before {
+    background: #16847c;
+}
+
+.project-assignment .assignment-action {
+    --bs-btn-color: #19598b;
+    --bs-btn-border-color: #b6cee1;
+    --bs-btn-hover-bg: #19598b;
+    --bs-btn-hover-border-color: #19598b;
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 6px 11px;
+}
+
 .employee-project-row.is-incompatible {
     background: #f7f8fa;
     color: #7b8792;

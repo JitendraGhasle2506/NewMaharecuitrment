@@ -231,7 +231,7 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
               and (:projectSubDepartmentId is null
                    or subDepartment.subDeptId = :projectSubDepartmentId)
               and (:projectSubDepartmentId is not null
-                   or :projectDepartmentId is null
+                   or :projectScope is null
                    or coalesce(department.departmentId, subDepartmentParent.departmentId) = :projectDepartmentId)
               and (:searchPattern is null
                    or upper(employee.employeeCode) like :searchPattern escape '!'
@@ -243,7 +243,7 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
                    or upper(coalesce(designation.designationName, '')) like :searchPattern escape '!')
             """;
 
-    @Query(value = """
+    String ASSIGNMENT_COLUMNS = """
             select employee.employeeId as employeeId, employee.fullName as fullName,
                    employee.email as email, designation.designationName as designationName,
                    coalesce(department.departmentName, subDepartmentParent.departmentName) as departmentName,
@@ -251,7 +251,9 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
                    coalesce(department.departmentId, subDepartmentParent.departmentId) as departmentId,
                    subDepartment.subDeptId as subDepartmentId,
                    upper(trim(employee.recruitmentType)) as recruitmentType
-            """ + UNMAPPED_EMPLOYEE_FILTER,
+            """;
+
+    @Query(value = ASSIGNMENT_COLUMNS + UNMAPPED_EMPLOYEE_FILTER,
             countQuery = "select count(employee) " + UNMAPPED_EMPLOYEE_FILTER)
     Page<AssignmentRow> findActiveOnboardedWithoutProjectMapping(
             @Param("recruitmentType") String recruitmentType,
@@ -261,18 +263,18 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
             @Param("searchPattern") String searchPattern,
             Pageable pageable);
 
-    @EntityGraph(attributePaths = { "department", "subDepartment", "subDepartment.department", "designation" })
-    @Query(value = """
-            select employee
+    String MAPPED_EMPLOYEE_FILTER = """
             from EmployeeEntity employee
             left join employee.department department
             left join employee.subDepartment subDepartment
+            left join subDepartment.department subDepartmentParent
             left join employee.designation designation
             where upper(trim(coalesce(employee.status, ''))) = 'ACTIVE'
               and exists (
                     select mapping.employeeProjectMappingId
                     from EmployeeProjectMappingEntity mapping
                     where mapping.employee = employee
+                      and (:projectId is null or mapping.project.projectId = :projectId)
               )
               and (:recruitmentType is null
                    or upper(trim(coalesce(employee.recruitmentType, ''))) = :recruitmentType)
@@ -292,40 +294,17 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
                           and (upper(coalesce(project.projectName, '')) like :searchPattern escape '!'
                                or upper(coalesce(project.projectCode, '')) like :searchPattern escape '!')
                    ))
-            """,
-            countQuery = """
-                    select count(employee)
-                    from EmployeeEntity employee
-                    left join employee.department department
-                    left join employee.subDepartment subDepartment
-                    left join employee.designation designation
-                    where upper(trim(coalesce(employee.status, ''))) = 'ACTIVE'
-                      and exists (
-                            select mapping.employeeProjectMappingId
-                            from EmployeeProjectMappingEntity mapping
-                            where mapping.employee = employee
-                      )
-                      and (:recruitmentType is null
-                           or upper(trim(coalesce(employee.recruitmentType, ''))) = :recruitmentType)
-                      and (:searchPattern is null
-                           or upper(employee.employeeCode) like :searchPattern escape '!'
-                           or upper(coalesce(employee.fullName, '')) like :searchPattern escape '!'
-                            or upper(coalesce(employee.email, '')) like :searchPattern escape '!'
-                            or upper(coalesce(employee.mobile, '')) like :searchPattern escape '!'
-                            or upper(coalesce(department.departmentName, '')) like :searchPattern escape '!'
-                            or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern escape '!'
-                            or upper(coalesce(designation.designationName, '')) like :searchPattern escape '!'
-                            or exists (
-                                select projectMapping.employeeProjectMappingId
-                                from EmployeeProjectMappingEntity projectMapping
-                                join projectMapping.project project
-                                where projectMapping.employee = employee
-                                  and (upper(coalesce(project.projectName, '')) like :searchPattern escape '!'
-                                       or upper(coalesce(project.projectCode, '')) like :searchPattern escape '!')
-                           ))
-                    """)
-    Page<EmployeeEntity> findActiveOnboardedWithProjectMapping(
+            """;
+
+    @Query("select count(employee) " + MAPPED_EMPLOYEE_FILTER)
+    long countMappedEmployees(@Param("recruitmentType") String recruitmentType,
+            @Param("projectId") Long projectId, @Param("searchPattern") String searchPattern);
+
+    @Query(value = ASSIGNMENT_COLUMNS + MAPPED_EMPLOYEE_FILTER,
+            countQuery = "select count(employee) " + MAPPED_EMPLOYEE_FILTER)
+    Page<AssignmentRow> findActiveOnboardedWithProjectMapping(
             @Param("recruitmentType") String recruitmentType,
+            @Param("projectId") Long projectId,
             @Param("searchPattern") String searchPattern,
             Pageable pageable);
 

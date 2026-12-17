@@ -19,7 +19,7 @@ class EmployeeProjectMappingTemplateTest {
                 .contains("Employee Project Mapping")
                 .contains("Assign Employees")
                 .contains("Mapped Employees")
-                .contains("Eligible Project Scope")
+                .contains("Eligible Project Scope", "mappedCount", "Employee, email, project name or code")
                 .contains("/hr/employee-project-mappings/{employeeId}")
                 .contains("employeeProjectBulkMappingForm")
                 .contains("/hr/employee-project-mappings/bulk")
@@ -34,7 +34,7 @@ class EmployeeProjectMappingTemplateTest {
         String html = Files.readString(TEMPLATE_ROOT.resolve("employee-project-mapped-list.html"));
         assertThat(html)
                 .contains("Mapped Employee Projects")
-                .contains("Employee, email, project name or code")
+                .contains(":: assignmentFilters", "projectId=${selectedProjectId}")
                 .contains("Mapped Project")
                 .contains("Project Scope")
                 .contains("source='mapped'")

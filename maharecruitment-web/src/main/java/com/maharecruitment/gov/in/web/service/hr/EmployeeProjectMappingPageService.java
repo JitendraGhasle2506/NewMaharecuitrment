@@ -18,7 +18,10 @@ public interface EmployeeProjectMappingPageService {
             EmployeeProjectOptionView project,
             Pageable pageable);
 
+    long countMappedEmployees(String recruitmentType, Long projectId, String searchText);
+
     Page<EmployeeProjectMappingEmployeeView> searchMappedEmployees(
+            Long projectId,
             String recruitmentType,
             String searchText,
             Pageable pageable);

@@ -90,6 +90,10 @@ public class EmployeeProjectMappingController {
         model.addAttribute("availableProjects", availableProjects);
         model.addAttribute("selectedProjectId", selectedProjectId);
         model.addAttribute("selectedProject", selectedProject);
+        if (selectedProjectId != null) {
+            model.addAttribute("mappedCount", mappingService.countMappedEmployees(
+                    normalizedType, selectedProjectId, normalizedSearch));
+        }
         if (!model.containsAttribute("bulkMappingForm")) {
             model.addAttribute("bulkMappingForm", new EmployeeProjectBulkMappingForm());
         }
@@ -98,6 +102,7 @@ public class EmployeeProjectMappingController {
 
     @GetMapping("/mapped")
     public String mapped(
+            @RequestParam(required = false) Long projectId,
             @RequestParam(defaultValue = "ALL") String type,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -111,13 +116,19 @@ public class EmployeeProjectMappingController {
                 resolvedPage,
                 resolvedSize,
                 Sort.by(Sort.Order.asc("fullName"), Sort.Order.asc("employeeId")));
+        List<EmployeeProjectOptionView> availableProjects = mappingService.availableActiveProjects(normalizedType);
+        Long selectedProjectId = availableProjects.stream().map(EmployeeProjectOptionView::projectId)
+                .filter(id -> id.equals(projectId)).findFirst().orElse(null);
+        model.addAttribute("availableProjects", availableProjects);
+        model.addAttribute("selectedProjectId", selectedProjectId);
+        model.addAttribute("mappedView", true);
         Page<EmployeeProjectMappingEmployeeView> employeePage = mappingService.searchMappedEmployees(
-                normalizedType,
+                selectedProjectId, normalizedType,
                 normalizedSearch,
                 pageable);
         if (employeePage.getTotalPages() > 0 && resolvedPage >= employeePage.getTotalPages()) {
             pageable = PageRequest.of(employeePage.getTotalPages() - 1, resolvedSize, pageable.getSort());
-            employeePage = mappingService.searchMappedEmployees(normalizedType, normalizedSearch, pageable);
+            employeePage = mappingService.searchMappedEmployees(selectedProjectId, normalizedType, normalizedSearch, pageable);
         }
 
         model.addAttribute("employees", employeePage.getContent());
