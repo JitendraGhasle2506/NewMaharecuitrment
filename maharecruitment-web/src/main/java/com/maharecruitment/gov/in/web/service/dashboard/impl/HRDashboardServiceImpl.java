@@ -129,10 +129,10 @@ public class HRDashboardServiceImpl implements HRDashboardService {
         int totalWings = toInt(wingMasterRepository.countByActiveFlagIgnoreCase(ACTIVE_FLAG));
         int totalCells = toInt(cellMasterRepository
                 .countByActiveFlagIgnoreCaseAndWing_ActiveFlagIgnoreCase(ACTIVE_FLAG, ACTIVE_FLAG));
-        long internalEmployees = employeeRepository.countByRecruitmentType(INTERNAL);
-        long externalEmployees = employeeRepository.countByRecruitmentType(EXTERNAL);
-        long mahaitEmployees = employeeRepository.countByRecruitmentType(MAHAIT);
-        long totalEmployees = employeeRepository.count();
+        long internalEmployees = employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(INTERNAL, ACTIVE_EMPLOYEE_STATUS);
+        long externalEmployees = employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(EXTERNAL, ACTIVE_EMPLOYEE_STATUS);
+        long mahaitEmployees = employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(MAHAIT, ACTIVE_EMPLOYEE_STATUS);
+        long totalEmployees = employeeRepository.countByStatusIgnoreCase(ACTIVE_EMPLOYEE_STATUS);
 
         LocalDate today = LocalDate.now();
         AttendanceSnapshot attendance = loadAttendanceSnapshot(today, totalEmployees);
@@ -152,14 +152,13 @@ public class HRDashboardServiceImpl implements HRDashboardService {
                 .summarizeEmployeeCountsByDepartment()
                 .stream()
                 .filter(summary -> hasText(summary.getDepartment()))
-                .sorted(Comparator.comparing(
-                        EmployeeDepartmentCountProjection::getDepartment,
-                        String.CASE_INSENSITIVE_ORDER))
                 .map(summary -> {
                     int count = toInt(projectionCount(summary.getEmployeeCount()));
-                    return new DepartmentOnboardingView(summary.getDepartment().trim(), count, count + 10);
+                    return new DepartmentOnboardingView(summary.getDepartment().trim(), count, count);
                 })
-                .limit(5)
+                .sorted(Comparator.comparingInt(DepartmentOnboardingView::count).reversed()
+                        .thenComparing(DepartmentOnboardingView::department, String.CASE_INSENSITIVE_ORDER))
+                .limit(8)
                 .toList();
 
         if (departmentOnboarding.isEmpty()) {
@@ -192,6 +191,12 @@ public class HRDashboardServiceImpl implements HRDashboardService {
                 externalProjectList,
                 calendarHighlights
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectScopeListItemView> getExternalProjects() {
+        return buildProjectList(ProjectScopeType.EXTERNAL);
     }
 
     private HRCalendarHighlightsView loadCalendarHighlights(LocalDate today) {

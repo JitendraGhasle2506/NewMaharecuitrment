@@ -1,6 +1,7 @@
 package com.maharecruitment.gov.in.web.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.maharecruitment.gov.in.web.service.dashboard.HRDashboardInsightsService;
 import com.maharecruitment.gov.in.web.service.dashboard.HRDashboardService;
 import com.maharecruitment.gov.in.web.service.dashboard.model.HRWingReportView;
 
@@ -15,14 +17,18 @@ import com.maharecruitment.gov.in.web.service.dashboard.model.HRWingReportView;
 public class HRController {
 
     private final HRDashboardService hrDashboardService;
+    private final HRDashboardInsightsService insightsService;
 
-    public HRController(HRDashboardService hrDashboardService) {
+    public HRController(HRDashboardService hrDashboardService, HRDashboardInsightsService insightsService) {
         this.hrDashboardService = hrDashboardService;
+        this.insightsService = insightsService;
     }
 
     @GetMapping("/hr/dashboard")
-    public String hrDashboard(Model model) {
+    public String hrDashboard(Model model, Authentication authentication) {
         model.addAttribute("dashboard", hrDashboardService.getDashboard());
+        model.addAttribute("insights", insightsService.getInsights(authentication));
+        model.addAttribute("wings", hrDashboardService.getWingReports().wings());
         return "hr/hr_dashboard";
     }
 
@@ -63,6 +69,12 @@ public class HRController {
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
         }
+    }
+
+    @GetMapping("/hr/external-projects")
+    public String externalProjects(Model model) {
+        model.addAttribute("projects", hrDashboardService.getExternalProjects());
+        return "hr/hr_external_projects";
     }
 
     @GetMapping("/hr/wing-reports")

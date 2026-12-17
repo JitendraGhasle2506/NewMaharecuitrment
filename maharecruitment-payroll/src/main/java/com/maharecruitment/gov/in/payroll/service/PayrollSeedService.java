@@ -309,7 +309,12 @@ public class PayrollSeedService implements ApplicationRunner {
 
         menu("Payroll Dashboard", "fa-solid fa-chart-line", "/payroll/dashboard", roles);
         menu("Payroll Masters", "fa-solid fa-database", MASTERS_MENU, roles);
-        menu("Employee Payroll Setup", "fa-solid fa-user-gear", SETUP_MENU, roles);
+        // the menu was first seeded as "Employee Payroll Setup"; rename that row once, keeping any other name
+        jdbcTemplate.update("""
+                update mst_menu set menu_name_english = ?, menu_name_marathi = ?
+                where upper(url) = upper(?) and menu_name_english = ?
+                """, "Payroll Employee Setup", "Payroll Employee Setup", SETUP_MENU, "Employee Payroll Setup");
+        menu("Payroll Employee Setup", "fa-solid fa-user-gear", SETUP_MENU, roles);
         menu("Payroll Transactions", "fa-solid fa-money-check-dollar", TRANSACTIONS_MENU, roles);
         menu("Payroll Reports", "fa-solid fa-file-lines", REPORTS_MENU, roles);
         menu("Payroll Administration", "fa-solid fa-user-shield", ADMIN_MENU, roles);

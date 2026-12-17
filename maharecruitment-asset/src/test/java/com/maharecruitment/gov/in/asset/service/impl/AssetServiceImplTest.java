@@ -62,6 +62,40 @@ class AssetServiceImplTest {
     }
 
     @Test
+    void listsAnEmployeesAssetsSplitIntoCurrentAndReturned() {
+        AssetCategoryEntity category = new AssetCategoryEntity();
+        category.setCategoryName("Laptop");
+        AssetEntity asset = new AssetEntity();
+        asset.setAssetCategory(category);
+        asset.setAssetCode("AST-1");
+        asset.setAssetName("Dell Latitude");
+        asset.setOwnershipType(AssetOwnershipType.OWNED);
+
+        AssetAllocationEntity assigned = new AssetAllocationEntity();
+        assigned.setId(2L);
+        assigned.setAsset(asset);
+        assigned.setAllocatedDate(LocalDate.of(2026, 6, 1));
+        assigned.setAllocationStatus("ASSIGNED");
+        AssetAllocationEntity returned = new AssetAllocationEntity();
+        returned.setId(1L);
+        returned.setAsset(asset);
+        returned.setAllocatedDate(LocalDate.of(2025, 1, 1));
+        returned.setReturnedDate(LocalDate.of(2025, 12, 1));
+        returned.setAllocationStatus("RETURNED");
+        when(allocationRepository.findByEmployee_EmployeeIdOrderByAllocatedDateDescIdDesc(7L))
+                .thenReturn(java.util.List.of(assigned, returned));
+
+        var views = service.getAssetsForEmployee(7L);
+
+        assertThat(views).hasSize(2);
+        assertThat(views.get(0).current()).isTrue();
+        assertThat(views.get(0).categoryName()).isEqualTo("Laptop");
+        assertThat(views.get(0).icon()).isEqualTo("fa-solid fa-laptop");
+        assertThat(views.get(1).current()).isFalse();
+        assertThat(service.getAssetsForEmployee(null)).isEmpty();
+    }
+
+    @Test
     void searchesActiveAllocationsUsingANormalizedTerm() {
         PageRequest pageable = PageRequest.of(0, 20);
         when(allocationRepository.searchActiveAllocations("finance", pageable))

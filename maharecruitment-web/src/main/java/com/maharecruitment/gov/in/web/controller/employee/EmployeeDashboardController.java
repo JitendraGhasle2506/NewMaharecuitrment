@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.security.Principal;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.core.io.Resource;
@@ -30,9 +31,12 @@ import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationE
 import com.maharecruitment.gov.in.common.dto.SessionUserDTO;
 import com.maharecruitment.gov.in.web.dto.employee.EmployeeProfileDTO;
 import com.maharecruitment.gov.in.web.dto.employee.EmployeeProfileUpdateResponse;
+import com.maharecruitment.gov.in.web.dto.employee.RequestStatusSummary;
 import com.maharecruitment.gov.in.web.service.employee.EmployeeDashboardContentService;
 import com.maharecruitment.gov.in.web.service.employee.EmployeeProfileService;
 import com.maharecruitment.gov.in.recruitment.service.AdditionalChargeService;
+import com.maharecruitment.gov.in.asset.service.AssetService;
+import com.maharecruitment.gov.in.asset.service.model.EmployeeAssetView;
 import com.maharecruitment.gov.in.attendance.dto.AttendanceRegisterDTO;
 import com.maharecruitment.gov.in.attendance.service.AttendanceRegisterService;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
@@ -53,6 +57,14 @@ public class EmployeeDashboardController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EmployeeRepository employeeRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AssetService assetService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.maharecruitment.gov.in.attendance.service.LeaveApplicationService leaveApplicationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.maharecruitment.gov.in.attendance.service.TourApplicationService tourApplicationService;
 
     private static final String SESSION_USER_KEY = "SESSION_USER";
     private static final String EMPLOYEE_PROFILE_REFRESHED_KEY = "employeeProfileSessionRefreshed";
@@ -83,8 +95,77 @@ public class EmployeeDashboardController {
         model.addAttribute("personalAdditionalCharges",
                 additionalChargeService.personalActiveCharges(resolveLoginEmail(principal)));
         model.addAttribute("todayAttendance", resolveTodayAttendance(sessionUser));
+        List<EmployeeAssetView> assets = resolveAssets(sessionUser);
+        model.addAttribute("currentAssets", assets.stream().filter(EmployeeAssetView::current).toList());
+        model.addAttribute("pastAssets", assets.stream().filter(asset -> !asset.current()).toList());
+        EmployeeLeaveTour leaveTour = resolveLeaveTour(sessionUser);
+        model.addAttribute("leaveSummary", leaveTour.leave());
+        model.addAttribute("tourSummary", leaveTour.tour());
         addHierarchyAttributes(model);
         return "employee/dashboard";
+    }
+
+    private record EmployeeLeaveTour(RequestStatusSummary leave, RequestStatusSummary tour) {
+    }
+
+    /** Leave and tour status for the signed-in employee; a failure here must not break the dashboard. */
+    private EmployeeLeaveTour resolveLeaveTour(SessionUserDTO sessionUser) {
+        EmployeeLeaveTour empty = new EmployeeLeaveTour(RequestStatusSummary.EMPTY, RequestStatusSummary.EMPTY);
+        if (employeeRepository == null || sessionUser == null || sessionUser.id() == null) {
+            return empty;
+        }
+        try {
+            return employeeRepository.findByUser_Id(sessionUser.id()).map(employee -> {
+                Long employeeId = employee.getEmployeeId();
+                RequestStatusSummary leave = leaveApplicationService == null ? RequestStatusSummary.EMPTY
+                        : summarise(leaveApplicationService.getLeaveApplicationsByEmployee(employeeId),
+                                l -> new RequestStatusSummary.Item(l.getLeaveType(), l.getStartDate(), l.getEndDate(),
+                                        RequestStatusSummary.normalise(l.getStatus())));
+                RequestStatusSummary tour = tourApplicationService == null ? RequestStatusSummary.EMPTY
+                        : summarise(tourApplicationService.getTourApplicationsByEmployee(employeeId),
+                                t -> new RequestStatusSummary.Item(
+                                        t.getTourCategory() == null ? "Tour" : t.getTourCategory() + " tour",
+                                        t.getStartDate(), t.getEndDate(),
+                                        RequestStatusSummary.normalise(t.getStatus())));
+                return new EmployeeLeaveTour(leave, tour);
+            }).orElse(empty);
+        } catch (RuntimeException ex) {
+            log.warn("Unable to load leave and tour status for the employee dashboard", ex);
+            return empty;
+        }
+    }
+
+    private static <T> RequestStatusSummary summarise(List<T> source,
+            java.util.function.Function<T, RequestStatusSummary.Item> mapper) {
+        if (source == null || source.isEmpty()) {
+            return RequestStatusSummary.EMPTY;
+        }
+        List<RequestStatusSummary.Item> items = source.stream().map(mapper).toList();
+        List<RequestStatusSummary.Item> recent = items.stream()
+                .sorted(java.util.Comparator.comparing(RequestStatusSummary.Item::startDate,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .limit(3).toList();
+        return new RequestStatusSummary(items.size(),
+                count(items, "PENDING"), count(items, "APPROVED"), count(items, "REJECTED"), recent);
+    }
+
+    private static int count(List<RequestStatusSummary.Item> items, String status) {
+        return (int) items.stream().filter(item -> status.equals(item.status())).count();
+    }
+
+    /** Assets issued to the signed-in employee by the infra team; a failure here must not break the dashboard. */
+    private List<EmployeeAssetView> resolveAssets(SessionUserDTO sessionUser) {
+        if (assetService == null || employeeRepository == null || sessionUser == null || sessionUser.id() == null) {
+            return List.of();
+        }
+        try {
+            return employeeRepository.findByUser_Id(sessionUser.id())
+                    .map(employee -> assetService.getAssetsForEmployee(employee.getEmployeeId()))
+                    .orElse(List.of());
+        } catch (RuntimeException ex) {
+            log.warn("Unable to load assets for the employee dashboard", ex);
+            return List.of();
+        }
     }
 
     private AttendanceRegisterDTO resolveTodayAttendance(SessionUserDTO sessionUser) {

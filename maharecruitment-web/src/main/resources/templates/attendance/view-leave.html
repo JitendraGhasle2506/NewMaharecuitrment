@@ -7,307 +7,133 @@
     <title>My Leave Applications | Attendance System</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link th:href="@{/assets/css/fonts/inter.css}" rel="stylesheet">
-    <style>
-        :root {
-            --primary-dark: linear-gradient(180deg, #1f4f78, #163a59);
-            --button-bg: #1f4f78;
-            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-            --glass-bg: rgba(255, 255, 255, 0.95);
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f7f6;
-            color: #2d3436;
-        }
-
-        .history-card {
-            max-width: 98%;
-            margin: 20px auto;
-            border-radius: 12px;
-            box-shadow: var(--card-shadow);
-            border: none;
-            overflow: hidden;
-            background: var(--glass-bg);
-        }
-
-        .card-header-premium {
-            background: var(--primary-dark);
-            padding: 20px 30px;
-            position: relative;
-        }
-
-        .card-header-premium h4 {
-            color: #fff;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            display: flex;
-            align-items: center;
-        }
-
-
-
-        .table thead th {
-            background-color: #f8f9fa;
-            color: #636e72;
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 1px;
-            border-top: none;
-            padding: 15px 20px;
-        }
-
-        .table tbody td {
-            padding: 18px 20px;
-            font-size: 0.9rem;
-            color: #2d3436;
-            border-bottom: 1px solid #f1f2f6;
-        }
-
-        .table-hover tbody tr:hover {
-            background-color: rgba(102, 126, 234, 0.03);
-        }
-
-        .status-badge {
-            font-size: 0.75rem;
-            padding: 6px 14px;
-            border-radius: 30px;
-            font-weight: 600;
-            display: inline-block;
-            text-align: center;
-            min-width: 90px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        }
-
-        .badge-pending {
-            background-color: #fff9db;
-            color: #f08c00;
-            border: 1px solid #ffe066;
-        }
-
-        .badge-approved {
-            background-color: #ebfbee;
-            color: #37b24d;
-            border: 1px solid #b2f2bb;
-        }
-
-        .badge-rejected {
-            background-color: #fff5f5;
-            color: #f03e3e;
-            border: 1px solid #ffc9c9;
-        }
-
-        .badge-cancelled {
-            background-color: #f1f3f5;
-            color: #6c757d;
-            border: 1px solid #dee2e6;
-        }
-
-        .sl-no-circle {
-            width: 28px;
-            height: 28px;
-            background: #f1f2f6;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            font-weight: 600;
-            font-size: 0.8rem;
-            color: #1f4f78;
-        }
-
-        .description-text {
-            max-width: 250px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            color: #636e72;
-        }
-
-        .decided-by-name { font-weight: 600; color: #2d3436; }
-        .decided-by-designation { display: block; color: #1f4f78; }
-        .decided-by-remarks {
-            display: block;
-            max-width: 220px;
-            margin-top: 2px;
-            overflow: hidden;
-            color: #636e72;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .history-card { max-width: 98%; border-radius: 18px; border: 1px solid #e6ebf1; box-shadow: 0 1px 2px rgba(16,38,66,.05), 0 12px 32px rgba(16,38,66,.08); }
-        .card-header-premium { display: flex; align-items: center; gap: 1rem; padding: 1.4rem 1.8rem;
-            background: radial-gradient(circle at 92% 0%, rgba(20,184,166,.28), transparent 45%), linear-gradient(120deg, #0f2f52 0%, #16406b 50%, #2b79b5 100%); }
-        .hdr-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
-            color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
-        .hdr-text h4 { color: #fff; font-weight: 700; font-size: 1.35rem; }
-        .hdr-text p { color: rgba(255,255,255,.78); font-size: .85rem; margin-top: .15rem; }
-        .sum-row { display: flex; flex-wrap: wrap; gap: .8rem; padding: 1.1rem 1.8rem; background: #fff; border-bottom: 1px solid #eef1f5; }
-        .sum-chip { display: flex; align-items: baseline; gap: .55rem; padding: .5rem 1rem; border-radius: 12px; background: #f4f7fb; border: 1px solid #e6ebf1; }
-        .sum-chip .n { font-size: 1.25rem; font-weight: 800; color: #14263a; }
-        .sum-chip .l { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #6b7a8c; }
-        .sum-chip.c-pending { background: #fff9e6; border-color: #ffe9a8; } .sum-chip.c-pending .n { color: #c77700; }
-        .sum-chip.c-approved { background: #eaf8ef; border-color: #bfe8cd; } .sum-chip.c-approved .n { color: #1f9d6a; }
-        .sum-chip.c-rejected { background: #fdeeee; border-color: #f6c9c9; } .sum-chip.c-rejected .n { color: #d9534f; }
-        .table thead th { background: #f7f9fc; color: #6b7a8c; font-size: .7rem; letter-spacing: .08em; border-bottom: 1px solid #e6ebf1; white-space: nowrap; }
-        .table tbody tr { transition: background .15s; }
-        .table-hover tbody tr:hover { background: #f5f9fd; }
-        .table tbody td { border-bottom: 1px solid #eef1f5; }
-        .cat-text { color: #14263a; font-weight: 600; }
-        .type-pill { display: inline-block; padding: .22rem .7rem; border-radius: 999px; font-weight: 700; font-size: .75rem; color: #16406b; background: #e6f0fa; border: 1px solid #cfe1f3; }
-        .date-range { font-weight: 600; color: #14263a; white-space: nowrap; }
-        .date-range i { color: #9aa7b6; margin: 0 .35rem; }
-        .days-count { font-size: .74rem; color: #6b7a8c; margin-top: .1rem; }
-        .pw { display: flex; align-items: center; gap: .55rem; }
-        .pw-av { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem;
-            color: #fff; background: linear-gradient(135deg, #2b79b5, #16406b); flex: none; }
-        .status-badge { box-shadow: none; }
-        .btn-outline-danger.btn-sm { border-radius: 9px; font-weight: 600; }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/employee-leave-tour.css(v=20261217-1)}">
 </head>
 
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Leave History', 'Employee Corner', ~{::section})}">
         <section>
-            <div class="container-fluid pb-5">
-                <div class="card history-card">
-                    <div class="card-header-premium">
-                        <div class="hdr-icon"><i class="fa fa-history"></i></div>
-                        <div class="hdr-text">
-                            <h4 class="mb-0">My Leave Applications</h4>
-                            <p class="mb-0">Track every request, who it is waiting for and its final decision.</p>
+            <div class="lt-page">
+                <div class="lt-card">
+                    <header class="lt-head">
+                        <span class="lt-head-icon" aria-hidden="true"><i class="fa fa-history"></i></span>
+                        <div class="lt-head-copy">
+                            <h1>My Leave Applications</h1>
+                            <p>Track every request, who it is waiting for and its final decision.</p>
                         </div>
-                    </div>
-                    <div class="sum-row" th:if="${leaveHistory != null and !leaveHistory.isEmpty()}">
-                        <div class="sum-chip c-total"><span class="n" th:text="${leaveHistory.size()}">0</span><span class="l">Total</span></div>
-                        <div class="sum-chip c-pending"><span class="n" th:text="${leaveHistory.?[status == 'PENDING'].size()}">0</span><span class="l">Pending</span></div>
-                        <div class="sum-chip c-approved"><span class="n" th:text="${leaveHistory.?[status == 'APPROVED' or status == 'ACCEPTED'].size()}">0</span><span class="l">Approved</span></div>
-                        <div class="sum-chip c-rejected"><span class="n" th:text="${leaveHistory.?[status == 'REJECTED'].size()}">0</span><span class="l">Rejected</span></div>
+                        <a class="lt-head-action" th:href="@{/employee/applyLeave}"><i class="fa fa-plus" aria-hidden="true"></i> Apply for Leave</a>
+                    </header>
+
+                    <div class="lt-stats" th:if="${leaveHistory != null and !leaveHistory.isEmpty()}">
+                        <div class="lt-stat"><strong th:text="${leaveHistory.size()}">0</strong><span>Total</span></div>
+                        <div class="lt-stat is-pending"><strong th:text="${leaveHistory.?[status == 'PENDING'].size()}">0</strong><span>Pending</span></div>
+                        <div class="lt-stat is-approved"><strong th:text="${leaveHistory.?[status == 'APPROVED' or status == 'ACCEPTED'].size()}">0</strong><span>Approved</span></div>
+                        <div class="lt-stat is-rejected"><strong th:text="${leaveHistory.?[status == 'REJECTED'].size()}">0</strong><span>Rejected</span></div>
                     </div>
 
-                    <div class="card-body p-0">
-                        <div th:if="${success}" class="alert alert-success alert-dismissible fade show m-4 mb-0 border-0 shadow-sm" role="alert">
-                            <i class="fa fa-check-circle me-2"></i><span th:text="${success}"></span>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show m-4 mb-0 border-0 shadow-sm" role="alert">
-                            <i class="fa fa-exclamation-triangle me-2"></i><span th:text="${error}"></span>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th class="ps-4">Sl.no.</th>
-                                        <th>Leave Category</th>
-                                        <th>Leave Type</th>
-                                        <th>Dates</th>
-                                        <th>Comp-Off Worked Date</th>
-                                        <th>Description</th>
-                                        <th>Approved / Rejected By</th>
-                                        <th>Pending With</th>
-                                        <th class="pe-4 text-center">Status</th>
-                                        <th class="pe-4 text-center">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr th:if="${leaveHistory == null || leaveHistory.isEmpty()}">
-                                        <td colspan="10" class="text-center text-muted p-5">
-                                            <div class="py-4">
-                                                <i class="fa fa-folder-open fa-3x mb-3 d-block text-light-grey" style="color: #dee2e6;"></i>
-                                                <p class="mb-0 fw-medium">No leave applications found in your history.</p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr th:each="leave, iterStat : ${leaveHistory}">
-                                        <td class="ps-4">
-                                            <div class="sl-no-circle" th:text="${iterStat.count}"></div>
-                                        </td>
-                                        <td><span class="cat-text" th:text="${leave.leaveCategory}"></span></td>
-                                        <td>
-                                            <span class="type-pill" th:text="${leave.leaveType}"></span>
-                                        </td>
-                                        <td>
-                                            <div class="date-range">
-                                                <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}"></span>
-                                                <th:block th:if="${leave.endDate != leave.startDate}">
-                                                    <i class="fa fa-long-arrow-alt-right"></i>
-                                                    <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}"></span>
-                                                </th:block>
-                                            </div>
-                                            <div class="days-count"
-                                                 th:text="${(T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) + 1) + (T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) == 0 ? ' day' : ' days')}"></div>
-                                        </td>
-                                        <td>
-                                            <span th:if="${leave.compOffWorkDate != null}" th:text="${#temporals.format(leave.compOffWorkDate, 'dd-MM-yyyy')}"></span>
-                                            <span th:if="${leave.compOffWorkDate == null}" class="text-muted">-</span>
-                                        </td>
-                                        <td>
-                                            <div class="description-text" th:title="${leave.description}" th:text="${leave.description ?: '-'}"></div>
-                                        </td>
-                                        <td>
-                                            <div th:if="${leave.decidedByName != null}"
-                                                 th:with="decisionRemarks=${leave.approvalStage == 'MANAGER' ? leave.managerRemarks : leave.hodRemarks}">
-                                                <div class="decided-by-name" th:text="${leave.decidedByName}"></div>
-                                                <small class="decided-by-designation" th:text="${leave.decidedByDesignation ?: '-'}"></small>
-                                                <small class="decided-by-remarks" th:if="${not #strings.isEmpty(decisionRemarks)}"
-                                                       th:title="${decisionRemarks}" th:text="${'Remarks: ' + decisionRemarks}"></small>
-                                            </div>
-                                            <span class="small text-muted"
-                                                  th:if="${leave.decidedByName == null and leave.status == 'PENDING'}">Awaiting approval</span>
-                                            <span class="small text-muted"
-                                                  th:if="${leave.decidedByName == null and (leave.status == 'APPROVED' or leave.status == 'ACCEPTED' or leave.status == 'REJECTED')}"
-                                                  title="This leave was decided before approver details were recorded.">Approver not recorded</span>
-                                            <span class="small text-muted"
-                                                  th:if="${leave.decidedByName == null and leave.status == 'CANCELLED'}">-</span>
-                                        </td>
-                                        <td>
-                                            <div th:if="${leave.status == 'PENDING'}">
-                                                <div th:if="${leave.pendingWithName != null}">
-                                                    <div class="pw">
-                                                        <span class="pw-av" th:text="${#strings.substring(leave.pendingWithName, 0, 1).toUpperCase()}">A</span>
-                                                        <span class="decided-by-name" th:text="${leave.pendingWithName}"></span>
-                                                    </div>
-                                                    <small class="decided-by-remarks" th:if="${leave.nextApproverName != null}"
-                                                           th:text="${'Then HOD: ' + leave.nextApproverName}"></small>
+                    <div th:if="${success}" class="lt-alert is-ok alert alert-dismissible fade show m-3 mb-0" role="alert">
+                        <i class="fa fa-check-circle"></i><span th:text="${success}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    <div th:if="${error}" class="lt-alert is-bad alert alert-dismissible fade show m-3 mb-0" role="alert">
+                        <i class="fa fa-exclamation-triangle"></i><span th:text="${error}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div class="lt-table-wrap">
+                        <table class="lt-table">
+                            <thead>
+                                <tr>
+                                    <th class="lt-col-min">Sl.no.</th>
+                                    <th>Leave</th>
+                                    <th>Dates</th>
+                                    <th>Description</th>
+                                    <th>Approved / Rejected By</th>
+                                    <th>Pending With</th>
+                                    <th class="is-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="lt-empty-row" th:if="${leaveHistory == null || leaveHistory.isEmpty()}">
+                                    <td colspan="7">
+                                        <div class="lt-empty">
+                                            <i class="fa fa-folder-open" aria-hidden="true"></i>
+                                            <strong>No leave applications found in your history.</strong>
+                                            <span>Applications you submit will appear here with their approval status.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:each="leave, iterStat : ${leaveHistory}">
+                                    <td class="lt-col-min" data-label="Sl.no."><span class="lt-serial" th:text="${iterStat.count}"></span></td>
+                                    <td data-label="Leave">
+                                        <span class="lt-pill" th:text="${leave.leaveType}"></span>
+                                        <span class="lt-sub" th:text="${leave.leaveCategory}"></span>
+                                    </td>
+                                    <td data-label="Dates">
+                                        <div class="lt-dates">
+                                            <span th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}"></span>
+                                            <th:block th:if="${leave.endDate != leave.startDate}">
+                                                <i class="fa fa-long-arrow-alt-right" aria-hidden="true"></i>
+                                                <span th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}"></span>
+                                            </th:block>
+                                        </div>
+                                        <span class="lt-sub"
+                                              th:text="${(T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) + 1) + (T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) == 0 ? ' day' : ' days')}"></span>
+                                        <span class="lt-sub" th:if="${leave.compOffWorkDate != null}"
+                                              th:text="${'Comp-off worked on ' + #temporals.format(leave.compOffWorkDate, 'dd-MM-yyyy')}"></span>
+                                    </td>
+                                    <td data-label="Description">
+                                        <div class="lt-clamp" th:title="${leave.description}" th:text="${leave.description ?: '-'}"></div>
+                                    </td>
+                                    <td data-label="Approved / Rejected By">
+                                        <div th:if="${leave.decidedByName != null}"
+                                             th:with="decisionRemarks=${leave.approvalStage == 'MANAGER' ? leave.managerRemarks : leave.hodRemarks}">
+                                            <div class="lt-strong" th:text="${leave.decidedByName}"></div>
+                                            <small class="lt-sub" th:text="${leave.decidedByDesignation ?: '-'}"></small>
+                                            <small class="lt-sub" th:if="${not #strings.isEmpty(decisionRemarks)}"
+                                                   th:title="${decisionRemarks}" th:text="${'Remarks: ' + decisionRemarks}"></small>
+                                        </div>
+                                        <span class="small lt-muted"
+                                              th:if="${leave.decidedByName == null and leave.status == 'PENDING'}">Awaiting approval</span>
+                                        <span class="small lt-muted"
+                                              th:if="${leave.decidedByName == null and (leave.status == 'APPROVED' or leave.status == 'ACCEPTED' or leave.status == 'REJECTED')}"
+                                              title="This leave was decided before approver details were recorded.">Approver not recorded</span>
+                                        <span class="small lt-muted"
+                                              th:if="${leave.decidedByName == null and leave.status == 'CANCELLED'}">-</span>
+                                    </td>
+                                    <td data-label="Pending With">
+                                        <div th:if="${leave.status == 'PENDING'}">
+                                            <div th:if="${leave.pendingWithName != null}">
+                                                <div class="lt-person">
+                                                    <span class="lt-avatar" th:text="${#strings.substring(leave.pendingWithName, 0, 1).toUpperCase()}">A</span>
+                                                    <span class="lt-strong" th:text="${leave.pendingWithName}"></span>
                                                 </div>
-                                                <span class="small text-muted" th:if="${leave.pendingWithName == null}"
-                                                      title="No reporting manager or HOD is configured for this employee.">Approver not configured</span>
+                                                <small class="lt-sub" th:if="${leave.nextApproverName != null}"
+                                                       th:text="${'Then HOD: ' + leave.nextApproverName}"></small>
                                             </div>
-                                            <span class="text-muted" th:if="${leave.status != 'PENDING'}">-</span>
-                                        </td>
-                                        <td class="pe-4 text-center">
-                                            <span class="status-badge badge-pending" th:if="${leave.status == 'PENDING'}">
-                                                <i class="fa fa-clock me-1"></i> Pending
-                                            </span>
-                                            <span class="status-badge badge-approved" th:if="${leave.status == 'APPROVED' or leave.status == 'ACCEPTED'}">
-                                                <i class="fa fa-check-circle me-1"></i> Approved
-                                            </span>
-                                            <span class="status-badge badge-rejected" th:if="${leave.status == 'REJECTED'}">
-                                                <i class="fa fa-times-circle me-1"></i> Rejected
-                                            </span>
-                                            <span class="status-badge badge-cancelled" th:if="${leave.status == 'CANCELLED'}">
-                                                <i class="fa fa-ban me-1"></i> Cancelled
-                                            </span>
-                                        </td>
-                                        <td class="pe-4 text-center">
+                                            <span class="small lt-muted" th:if="${leave.pendingWithName == null}"
+                                                  title="No reporting manager or HOD is configured for this employee.">Approver not configured</span>
+                                        </div>
+                                        <span class="lt-muted" th:if="${leave.status != 'PENDING'}">-</span>
+                                    </td>
+                                    <td class="is-center" data-label="Status">
+                                        <div class="lt-status-cell">
+                                            <span class="lt-status is-pending" th:if="${leave.status == 'PENDING'}"><i class="fa fa-clock"></i> Pending</span>
+                                            <span class="lt-status is-approved" th:if="${leave.status == 'APPROVED' or leave.status == 'ACCEPTED'}"><i class="fa fa-check-circle"></i> Approved</span>
+                                            <span class="lt-status is-rejected" th:if="${leave.status == 'REJECTED'}"><i class="fa fa-times-circle"></i> Rejected</span>
+                                            <span class="lt-status is-cancelled" th:if="${leave.status == 'CANCELLED'}"><i class="fa fa-ban"></i> Cancelled</span>
                                             <form autocomplete="off" th:if="${leave.status == 'PENDING'}"
                                                   th:action="@{/employee/cancelLeave}" method="post"
                                                   onsubmit="return confirm('Are you sure you want to cancel this leave request?');">
                                                 <input autocomplete="off" type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                                 <input autocomplete="off" type="hidden" name="leaveId" th:value="${leave.leaveId}">
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                    <i class="fa fa-times me-1"></i>Cancel
-                                                </button>
+                                                <button type="submit" class="lt-btn is-small is-danger"><i class="fa fa-times"></i>Cancel request</button>
                                             </form>
-                                            <span th:if="${leave.status != 'PENDING'}" class="text-muted">-</span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

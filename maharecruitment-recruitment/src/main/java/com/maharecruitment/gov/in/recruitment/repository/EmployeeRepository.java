@@ -807,6 +807,10 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
 
     long countByRecruitmentType(String recruitmentType);
 
+    long countByRecruitmentTypeAndStatusIgnoreCase(String recruitmentType, String status);
+
+    long countByStatusIgnoreCase(String status);
+
     @Query("select count(employee.employeeId) from EmployeeEntity employee "
             + "where upper(trim(coalesce(employee.status, ''))) = 'ACTIVE' "
             + "and trim(coalesce(employee.employeeCode, '')) <> '' "
@@ -822,6 +826,7 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
             from EmployeeEntity employee
             join employee.departmentRegistration department
             where trim(coalesce(department.departmentName, '')) <> ''
+              and upper(trim(coalesce(employee.status, ''))) = 'ACTIVE'
             group by trim(department.departmentName)
             """)
     List<EmployeeDepartmentCountProjection> summarizeEmployeeCountsByDepartment();

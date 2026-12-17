@@ -143,10 +143,10 @@ class HRDashboardServiceImplTest {
         when(cellMasterRepository.countByActiveFlagIgnoreCaseAndWing_ActiveFlagIgnoreCase("Y", "Y"))
                 .thenReturn(12L);
         when(employeeRepository.summarizeEmployeeCountsByDepartment()).thenReturn(List.of());
-        when(employeeRepository.countByRecruitmentType("INTERNAL")).thenReturn(10L);
-        when(employeeRepository.countByRecruitmentType("EXTERNAL")).thenReturn(6L);
-        when(employeeRepository.countByRecruitmentType("MAHAIT")).thenReturn(4L);
-        when(employeeRepository.count()).thenReturn(20L);
+        when(employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase("INTERNAL", "ACTIVE")).thenReturn(10L);
+        when(employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase("EXTERNAL", "ACTIVE")).thenReturn(6L);
+        when(employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase("MAHAIT", "ACTIVE")).thenReturn(4L);
+        when(employeeRepository.countByStatusIgnoreCase("ACTIVE")).thenReturn(20L);
         when(dailyAttendanceInternalRepository.summarizeAttendanceByDate(
                 any(LocalDate.class),
                 eq(LocalTime.of(9, 45)),

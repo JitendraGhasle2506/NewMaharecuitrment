@@ -120,7 +120,7 @@ class EmployeeAdditionalChargeDashboardTest {
     @Test void noticeRendersScopeDatesEscapedDutiesAndLinksAndHidesWhenUnassigned() throws Exception {
         String page = Files.readString(Path.of("src/main/resources/templates/employee/dashboard.html"));
         String section = page.substring(page.indexOf("<section class=\"employee-charge-notice\""),
-                page.indexOf("            <div class=\"profile-grid\">"));
+                page.indexOf("            <nav class=\"dashboard-overview\""));
         var servlet = new MockServletContext();
         try (var application = new StaticWebApplicationContext()) {
             application.setServletContext(servlet);

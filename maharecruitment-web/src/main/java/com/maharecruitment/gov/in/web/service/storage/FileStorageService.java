@@ -122,11 +122,47 @@ public class FileStorageService {
             if (candidate.startsWith(baseDir) && Files.exists(candidate) && Files.isRegularFile(candidate)) {
                 return Optional.of(candidate);
             }
-            return Optional.empty();
+            return resolveRelocatedPath(baseDir, fullPath);
         } catch (RuntimeException ex) {
             log.warn("Invalid managed file path check for {}", fullPath, ex);
             return Optional.empty();
         }
+    }
+
+    /**
+     * Stored paths are absolute, so a path saved under another upload root (another server, another OS user, a
+     * Windows drive path read on Linux) no longer matches. Re-root such a path onto the current upload folder by
+     * keeping what follows the upload folder name, e.g. ".../uploaded-files/employee-profile-photo/2026/07/a.jpg".
+     * The result must still be a regular file inside the current upload folder.
+     */
+    private Optional<Path> resolveRelocatedPath(Path baseDir, String storedPath) {
+        String normalized = storedPath.trim().replace('\\', '/');
+        for (String marker : relocationMarkers(baseDir)) {
+            String token = "/" + marker + "/";
+            int index = normalized.indexOf(token);
+            if (index < 0) {
+                continue;
+            }
+            String tail = normalized.substring(index + token.length());
+            if (tail.isBlank()) {
+                continue;
+            }
+            Path candidate = baseDir.resolve(tail).normalize();
+            if (candidate.startsWith(baseDir) && Files.isRegularFile(candidate)) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Set<String> relocationMarkers(Path baseDir) {
+        Set<String> markers = new java.util.LinkedHashSet<>();
+        Path folderName = baseDir.getFileName();
+        if (folderName != null && !folderName.toString().isBlank()) {
+            markers.add(folderName.toString());
+        }
+        markers.add("uploaded-files");
+        return markers;
     }
 
     public boolean isManagedFileAllowed(String fullPath, String module) {
