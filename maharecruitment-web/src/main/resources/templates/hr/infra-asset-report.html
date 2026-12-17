@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Infra Asset Report</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/infra-asset-report.css(v=20261217-1)}">
+</head>
+<body>
+    <th:block th:replace="~{header/header :: var-sidebar-header('Reports & MIS', 'Infra Asset Report', ~{::section})}">
+        <section class="iar">
+            <div class="iar-head">
+                <div>
+                    <span class="iar-kicker">REPORTS &amp; MIS</span>
+                    <h2>Infra Asset Report</h2>
+                    <p>Equipment managed by the infra team: stock, who holds what, and warranty or rental alerts.
+                        <strong th:text="${total}">0</strong> asset(s) match the current filters.</p>
+                </div>
+                <a class="iar-export"
+                   th:href="@{/hr/reports/infra-assets/export(status=${selectedStatus},category=${selectedCategory},ownership=${selectedOwnership},warranty=${selectedWarranty},search=${search})}">
+                    <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export to Excel (CSV)
+                </a>
+            </div>
+
+            <div class="iar-kpis">
+                <a class="iar-kpi" th:classappend="${selectedStatus == 'ALL' and selectedWarranty == 'ALL' and selectedOwnership == 'ALL'} ? 'is-active'" th:href="@{/hr/reports/infra-assets}">
+                    <span class="iar-kpi-label">Total assets</span><strong th:text="${stats.total}">0</strong><small>in the register</small>
+                </a>
+                <a class="iar-kpi is-blue" th:classappend="${selectedStatus == 'ALLOCATED'} ? 'is-active'" th:href="@{/hr/reports/infra-assets(status='ALLOCATED')}">
+                    <span class="iar-kpi-label">Issued</span><strong th:text="${stats.allocated}">0</strong><small>with employees</small>
+                </a>
+                <a class="iar-kpi is-green" th:classappend="${selectedStatus == 'AVAILABLE'} ? 'is-active'" th:href="@{/hr/reports/infra-assets(status='AVAILABLE')}">
+                    <span class="iar-kpi-label">Available</span><strong th:text="${stats.available}">0</strong><small>ready to issue</small>
+                </a>
+                <a class="iar-kpi is-red" th:classappend="${selectedStatus == 'DAMAGED'} ? 'is-active'" th:href="@{/hr/reports/infra-assets(status='DAMAGED')}">
+                    <span class="iar-kpi-label">Damaged / lost / retired</span><strong th:text="${stats.unusable}">0</strong><small>not usable</small>
+                </a>
+                <a class="iar-kpi is-amber" th:classappend="${selectedWarranty == 'EXPIRING'} ? 'is-active'" th:href="@{/hr/reports/infra-assets(warranty='EXPIRING')}">
+                    <span class="iar-kpi-label">Warranty ending</span><strong th:text="${stats.warranty_expiring}">0</strong><small th:text="'within ' + ${alertDays} + ' days'">within 60 days</small>
+                </a>
+                <a class="iar-kpi is-red" th:classappend="${selectedWarranty == 'EXPIRED'} ? 'is-active'" th:href="@{/hr/reports/infra-assets(warranty='EXPIRED')}">
+                    <span class="iar-kpi-label">Warranty expired</span><strong th:text="${stats.warranty_expired}">0</strong><small>needs attention</small>
+                </a>
+                <a class="iar-kpi is-purple" th:classappend="${selectedOwnership == 'RENTED'} ? 'is-active'" th:href="@{/hr/reports/infra-assets(ownership='RENTED')}">
+                    <span class="iar-kpi-label">Rented</span><strong th:text="${stats.rented}">0</strong><small>rental assets</small>
+                </a>
+            </div>
+
+            <div class="iar-card" th:if="${!#lists.isEmpty(categorySummary)}">
+                <h3>By category</h3>
+                <div class="iar-cats">
+                    <a class="iar-cat" th:each="cat : ${categorySummary}" th:href="@{/hr/reports/infra-assets(search=${cat.category_name})}">
+                        <strong th:text="${cat.category_name}">Laptop</strong>
+                        <span class="iar-cat-total" th:text="${cat.total} + ' total'">10 total</span>
+                        <span class="iar-cat-bar" aria-hidden="true">
+                            <i class="is-blue" th:style="'width:' + ${cat.total > 0 ? cat.allocated * 100 / cat.total : 0} + '%'"></i><i class="is-green" th:style="'width:' + ${cat.total > 0 ? cat.available * 100 / cat.total : 0} + '%'"></i><i class="is-red" th:style="'width:' + ${cat.total > 0 ? cat.unusable * 100 / cat.total : 0} + '%'"></i>
+                        </span>
+                        <small><b class="t-blue" th:text="${cat.allocated}">0</b> issued · <b class="t-green" th:text="${cat.available}">0</b> available · <b class="t-red" th:text="${cat.unusable}">0</b> unusable</small>
+                    </a>
+                </div>
+            </div>
+
+            <div class="iar-card">
+                <form class="iar-filters" method="get" th:action="@{/hr/reports/infra-assets}" data-app-loader="off">
+                    <label>Search
+                        <input type="search" name="search" th:value="${search}" placeholder="Asset code, name, model or employee">
+                    </label>
+                    <label>Category
+                        <select name="category">
+                            <option value="ALL">All categories</option>
+                            <option th:each="c : ${categories}" th:value="${c.category_id}" th:text="${c.category_name}"
+                                    th:selected="${selectedCategory == #strings.toString(c.category_id)}">Laptop</option>
+                        </select>
+                    </label>
+                    <label>Status
+                        <select name="status">
+                            <option value="ALL">All</option>
+                            <option th:each="s : ${ {'AVAILABLE','ALLOCATED','DAMAGED','RETIRED','LOST'} }" th:value="${s}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(s))}" th:selected="${selectedStatus == s}">Available</option>
+                        </select>
+                    </label>
+                    <label>Ownership
+                        <select name="ownership">
+                            <option value="ALL">All</option>
+                            <option value="OWNED" th:selected="${selectedOwnership == 'OWNED'}">Owned</option>
+                            <option value="RENTED" th:selected="${selectedOwnership == 'RENTED'}">Rented</option>
+                        </select>
+                    </label>
+                    <label>Warranty
+                        <select name="warranty">
+                            <option value="ALL">All</option>
+                            <option value="EXPIRING" th:selected="${selectedWarranty == 'EXPIRING'}">Ending soon</option>
+                            <option value="EXPIRED" th:selected="${selectedWarranty == 'EXPIRED'}">Expired</option>
+                        </select>
+                    </label>
+                    <div class="iar-filter-actions">
+                        <button type="submit" class="iar-btn"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Apply</button>
+                        <a class="iar-btn is-ghost" th:href="@{/hr/reports/infra-assets}">Clear</a>
+                    </div>
+                </form>
+
+                <div class="iar-table-wrap">
+                    <table class="iar-table">
+                        <thead>
+                        <tr>
+                            <th>#</th><th>Asset</th><th>Category</th><th>Status</th><th>Issued to</th>
+                            <th>Issued on</th><th>Ownership</th><th>Warranty</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row, stat : ${rows}">
+                            <td th:text="${page * pageSize + stat.count}">1</td>
+                            <td>
+                                <strong th:text="${row.asset_name}">MAHAIT laptop</strong>
+                                <small th:text="${row.asset_code} + (${row.make_model != null} ? ' · ' + ${row.make_model} : '')">AST-1</small>
+                            </td>
+                            <td th:text="${row.category_name}">Laptop</td>
+                            <td><span class="iar-pill" th:classappend="'is-' + ${#strings.toLowerCase(row.status)}" th:text="${#strings.capitalize(#strings.toLowerCase(row.status))}">Allocated</span></td>
+                            <td>
+                                <th:block th:if="${row.holder_name != null}">
+                                    <strong th:text="${row.holder_name}">Employee</strong>
+                                    <small th:text="${(row.employee_code ?: '-') + (row.department_name != null ? ' · ' + row.department_name : '')}">Code</small>
+                                </th:block>
+                                <span class="iar-muted" th:if="${row.holder_name == null}">—</span>
+                            </td>
+                            <td th:text="${row.allocated_date != null and row.holder_name != null ? #temporals.format(row.allocated_date, 'dd MMM yyyy') : '—'}">—</td>
+                            <td>
+                                <span th:text="${#strings.capitalize(#strings.toLowerCase(row.ownership_type))}">Owned</span>
+                                <small th:if="${row.rent_end_date != null}" th:text="'till ' + ${#temporals.format(row.rent_end_date, 'dd MMM yyyy')}">till</small>
+                            </td>
+                            <td>
+                                <span class="iar-muted" th:if="${row.warranty_state == 'NONE'}">—</span>
+                                <th:block th:if="${row.warranty_state != 'NONE'}">
+                                    <span th:text="${#temporals.format(row.warranty_expiry_date, 'dd MMM yyyy')}">01 Jan 2027</span>
+                                    <small class="iar-warn" th:if="${row.warranty_state == 'EXPIRING'}">Ending soon</small>
+                                    <small class="iar-bad" th:if="${row.warranty_state == 'EXPIRED'}">Expired</small>
+                                </th:block>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="iar-empty">No assets match the selected filters.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="iar-pager">
+                    <a th:if="${hasPrevious}" class="iar-btn is-ghost"
+                       th:href="@{/hr/reports/infra-assets(page=${page - 1},status=${selectedStatus},category=${selectedCategory},ownership=${selectedOwnership},warranty=${selectedWarranty},search=${search})}">Previous</a>
+                    <span th:unless="${hasPrevious}"></span>
+                    <span class="iar-muted" th:text="'Page ' + ${page + 1}">Page 1</span>
+                    <a th:if="${hasNext}" class="iar-btn is-ghost"
+                       th:href="@{/hr/reports/infra-assets(page=${page + 1},status=${selectedStatus},category=${selectedCategory},ownership=${selectedOwnership},warranty=${selectedWarranty},search=${search})}">Next</a>
+                    <span th:unless="${hasNext}"></span>
+                </div>
+            </div>
+        </section>
+    </th:block>
+</body>
+</html>
