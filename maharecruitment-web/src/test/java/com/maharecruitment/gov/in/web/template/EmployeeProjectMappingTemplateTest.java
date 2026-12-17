@@ -36,7 +36,9 @@ class EmployeeProjectMappingTemplateTest {
                 .contains("Mapped Employee Projects")
                 .contains(":: assignmentFilters", "projectId=${selectedProjectId}")
                 .contains("Mapped Project")
-                .contains("Project Scope")
+                .contains("mapped-employee-table", "Department", "Email", "row.count", "colspan=\"7\"")
+                .contains("mappedPager", "#numbers.sequence(start, end)", "page=${index}", "aria-current")
+                .doesNotContain("employee.mappedProject.projectCode", "Employee Type", "Project Scope", "employee.mappedProject.scope", "employee.recruitmentType")
                 .contains("source='mapped'")
                 .contains("employeePage.totalPages > 1")
                 .doesNotContain("employee.employeeCode");

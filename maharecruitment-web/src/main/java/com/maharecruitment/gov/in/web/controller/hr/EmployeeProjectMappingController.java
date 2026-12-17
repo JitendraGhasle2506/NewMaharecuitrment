@@ -1,5 +1,6 @@
 package com.maharecruitment.gov.in.web.controller.hr;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -31,6 +32,9 @@ import com.maharecruitment.gov.in.web.service.hr.model.EmployeeProjectMappingEdi
 import com.maharecruitment.gov.in.web.service.hr.model.EmployeeProjectMappingEmployeeView;
 import com.maharecruitment.gov.in.web.service.hr.model.EmployeeProjectOptionView;
 
+import com.maharecruitment.gov.in.web.service.hr.EmployeeProjectMappingExcelExporter;
+
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 @Controller
@@ -43,8 +47,12 @@ public class EmployeeProjectMappingController {
 
     private final EmployeeProjectMappingPageService mappingService;
 
-    public EmployeeProjectMappingController(EmployeeProjectMappingPageService mappingService) {
+    private final EmployeeProjectMappingExcelExporter exporter;
+
+    public EmployeeProjectMappingController(EmployeeProjectMappingPageService mappingService,
+            EmployeeProjectMappingExcelExporter exporter) {
         this.mappingService = mappingService;
+        this.exporter = exporter;
     }
 
     @GetMapping
@@ -139,6 +147,18 @@ public class EmployeeProjectMappingController {
         return "hr/employee-project-mapped-list";
     }
 
+    @GetMapping("/mapped/export/excel")
+    public void exportMapped(@RequestParam(required = false) Long projectId,
+            @RequestParam(defaultValue = "ALL") String type,
+            @RequestParam(required = false) String search, HttpServletResponse response) throws IOException {
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=\"mapped-employees.xlsx\"");
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        exporter.write(normalizeProjectId(projectId), normalizeType(type), normalizeSearch(search),
+                response.getOutputStream());
+    }
+
     @PostMapping("/bulk")
     public String bulkUpdate(
             @Valid @ModelAttribute("bulkMappingForm") EmployeeProjectBulkMappingForm form,
@@ -193,7 +213,8 @@ public class EmployeeProjectMappingController {
             return "hr/employee-project-mapping-form";
         } catch (RecruitmentNotificationException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return "redirect:/hr/employee-project-mappings";
+            return "redirect:" + buildListUrl(source, type, page, size, search,
+                    filterProjectId == null ? projectId : filterProjectId);
         }
     }
 

@@ -248,6 +248,248 @@
     font-weight: 700;
 }
 
+.project-assignment .mapped-grid {
+    --ui-table-header-font-size: 12px;
+    --ui-table-body-font-size: 12px;
+    --ui-table-cell-padding-y: 9px;
+    --ui-table-cell-padding-x: 12px;
+}
+
+.mapped-employee-table {
+    table-layout: fixed;
+    min-width: 950px;
+    line-height: 1.45;
+    --bs-table-color: #25384a;
+}
+
+.mapped-grid .mapped-employee-table thead th {
+    color: #34495b;
+    background: #f0f4f7;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mapped-employee-table :is(th, td):not(:last-child) {
+    border-right: 1px solid #e7edf1;
+}
+
+.mapped-employee-table th:first-child {
+    width: 54px;
+}
+
+.mapped-employee-table th:nth-child(3) {
+    width: 21%;
+}
+
+.mapped-employee-table th:last-child {
+    width: 72px;
+}
+
+.mapped-employee-table :is(th, td):is(:first-child, :last-child) {
+    text-align: center;
+}
+
+.mapped-employee-table td {
+    overflow-wrap: anywhere;
+}
+
+.mapped-employee-table tbody tr:nth-child(even) {
+    --bs-table-bg: #f8fbfc;
+}
+
+.mapped-employee-table tbody tr:is(:hover, :focus-within) {
+    --bs-table-bg: #edf6fc;
+}
+
+.mapped-employee-table .mapped-name {
+    font-weight: 600;
+}
+
+.mapped-results {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 14px;
+}
+
+.project-assignment .mapped-results .employee-location-result-strip {
+    padding: 0;
+    border: 0;
+}
+
+.mapped-pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.project-assignment .mapped-pager .btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 29px;
+    min-height: 30px;
+    padding: 3px 5px;
+    font-size: 12px;
+    --bs-btn-color: #34516a;
+    --bs-btn-border-color: #d6e2ec;
+    --bs-btn-active-bg: #146e75;
+    --bs-btn-active-border-color: #146e75;
+    --bs-btn-hover-bg: #215573;
+}
+
+.mapped-edit {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: #086bad;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.mapped-edit:is(:hover, :focus-visible) {
+    background: #d8edff;
+    color: #124972;
+}
+
+.mapping-editor {
+    --form-control-font-size: 13px;
+    --form-label-font-size: 13px;
+    --ui-control-radius: 6px;
+    container-type: inline-size;
+}
+
+.mapping-editor > .header {
+    align-items: center;
+    padding: 16px 22px;
+}
+
+.mapping-editor > .header h2 {
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.mapping-editor .card-body {
+    padding: 22px;
+}
+
+.mapping-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+    gap: 26px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #304962;
+}
+
+.mapping-layout h3 {
+    font-size: 16px;
+    color: #163a59;
+    font-weight: 600;
+    margin: 0 0 14px;
+}
+
+.mapping-summary {
+    background: #f5f9fc;
+    border: 1px solid #d9e6ef;
+    padding: 18px;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.mapping-person {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border-bottom: 1px solid #d9e6ef;
+    padding-bottom: 14px;
+    color: #52677c;
+}
+
+.mapping-person i {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #dcecf7;
+    color: #255b82;
+}
+
+.mapping-person strong {
+    color: #183b5b;
+    font-size: 14px;
+}
+
+.mapping-summary :is(dl, dd) {
+    margin: 0;
+}
+
+.mapping-summary dt {
+    margin-top: 14px;
+    color: #50687c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mapping-fields {
+    padding-block: 12px;
+    min-width: 0;
+}
+
+.mapping-help {
+    color: #52687d;
+    margin-bottom: 18px;
+}
+
+.mapping-fields .select2-container .select2-selection--single {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    border-color: #bfcedb;
+}
+
+.mapping-fields .select2-selection--single .select2-selection__rendered {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.mapping-actions {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #dce6ee;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.mapping-editor .btn {
+    font-size: 13px;
+    padding: 8px 14px;
+}
+
+@container (max-width: 760px) {
+    .mapping-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .mapping-editor .card-body {
+        padding: 14px;
+    }
+
+    .mapping-fields .col-md-6 {
+        width: 100%;
+    }
+}
+
 .employee-project-selection-col {
     width: 52px;
 }

@@ -21,6 +21,11 @@
                 <div class="header employee-location-page-header">
                     <div class="employee-location-heading">
                         <h2>Mapped Employee Projects</h2>
+                        <a class="btn btn-success btn-sm ms-auto" download="mapped-employees.xlsx"
+                            th:href="@{/hr/employee-project-mappings/mapped/export/excel(type=${currentType},projectId=${selectedProjectId},search=${searchTerm})}"
+                            title="Download all rows matching the current filters">
+                            <i class="fa-solid fa-file-excel me-1" aria-hidden="true"></i> Download Excel
+                        </a>
                         <div class="employee-location-page-meta">
                             <span><i class="fa-solid fa-list-check"></i>
                                 <span th:text="${employeePage.totalElements + ' mapped employees'}">0 mapped employees</span>
@@ -46,55 +51,47 @@
                 <div class="card-body p-0">
                     <div th:if="${successMessage}" class="alert alert-success m-3" th:text="${successMessage}"></div>
                     <div th:if="${errorMessage}" class="alert alert-danger m-3" th:text="${errorMessage}"></div>
-                    <div class="employee-location-result-strip"
+                    <div class="mapped-results">
+                        <div class="employee-location-result-strip"
                         th:text="${employeePage.totalElements > 0 ? 'Showing ' + (employeePage.number * employeePage.size + 1) + ' to ' + (employeePage.number * employeePage.size + employeePage.numberOfElements) + ' of ' + employeePage.totalElements + ' mapped employees' : 'No mapped employees found'}">
-                        No mapped employees found
+                            No mapped employees found
+                        </div>
+                        <th:block th:if="${employeePage.totalPages > 1}">
+                            <nav th:replace="~{hr/employee-project-mapped-list :: mappedPager}"></nav>
+                        </th:block>
                     </div>
 
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                    <div class="table-responsive mapped-grid" role="region" aria-label="Mapped employees" tabindex="0">
+                        <table class="table align-middle mb-0 mapped-employee-table">
+                            <thead>
                                 <tr>
-                                    <th class="ps-4">Employee</th>
-                                    <th>Designation</th>
-                                    <th>Employee Type</th>
-                                    <th>Mapped Project</th>
-                                    <th>Project Scope</th>
-                                    <th class="text-end pe-4">Action</th>
+                                    <th scope="col">No.</th>
+                                    <th scope="col">Employee</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col">Designation</th>
+                                    <th scope="col">Department</th>
+                                    <th scope="col">Mapped Project</th>
+                                    <th scope="col">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="employee : ${employees}">
-                                    <td class="ps-4">
-                                        <div class="employee-location-person">
-                                            <div class="employee-location-avatar"
-                                                th:text="${#strings.isEmpty(employee.fullName) ? 'E' : #strings.substring(employee.fullName, 0, 1)}">E</div>
-                                            <div>
-                                                <strong class="employee-location-name" th:text="${employee.fullName}">Employee</strong>
-                                                <div class="small text-muted" th:text="${employee.email}">email@example.com</div>
-                                            </div>
-                                        </div>
-                                    </td>
+                                <tr th:each="employee, row : ${employees}">
+                                    <td th:text="${employeePage.number * employeePage.size + row.count}">1</td>
+                                    <td class="mapped-name" th:text="${employee.fullName}">Employee</td>
+                                    <td th:text="${employee.email}">Email</td>
+                                    <td th:text="${employee.designation}">Designation</td>
+                                    <td th:text="${employee.department}">Department</td>
+                                    <td th:text="${employee.mappedProject.projectName}">Project</td>
                                     <td>
-                                        <div class="employee-location-strong-text" th:text="${employee.designation}">Designation</div>
-                                        <small class="text-muted" th:text="${employee.department}">Department</small>
-                                    </td>
-                                    <td><span class="badge bg-secondary" th:text="${employee.recruitmentType}">Type</span></td>
-                                    <td>
-                                        <div class="employee-location-strong-text" th:text="${employee.mappedProject.projectName}">Project</div>
-                                        <small class="text-muted" th:text="${employee.mappedProject.projectCode}">Code</small>
-                                    </td>
-                                    <td><span class="badge bg-light text-dark border"
-                                        th:text="${employee.mappedProject.scope}">Scope</span></td>
-                                    <td class="text-end pe-4">
-                                        <a class="btn btn-outline-primary btn-sm"
+                                        <a class="mapped-edit" title="Change project mapping"
+                                            th:attr="aria-label=${'Change project mapping for ' + employee.fullName}"
                                             th:href="@{/hr/employee-project-mappings/{employeeId}(employeeId=${employee.employeeId},source='mapped',filterProjectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.number},size=${employeePage.size})}">
-                                            <i class="fa-solid fa-pen-to-square me-1"></i> Change
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                         </a>
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(employees)}">
-                                    <td colspan="6" class="text-center py-5">
+                                    <td colspan="7" class="text-center py-5">
                                         <div class="employee-location-empty-state">
                                             <i class="fa-regular fa-folder-open"></i><span>No mapped employees match the current search.</span>
                                         </div>
@@ -106,10 +103,11 @@
                 </div>
 
                 <div class="card-footer bg-white border-top px-4 py-3" th:if="${employeePage.totalPages > 1}">
-                    <div class="d-flex align-items-center justify-content-between gap-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <span class="text-muted small">Page <span th:text="${employeePage.number + 1}">1</span> of
                             <span th:text="${employeePage.totalPages}">1</span></span>
-                        <div class="btn-group btn-group-sm">
+                        <nav th:fragment="mappedPager" class="mapped-pager" aria-label="Mapped employee pages"
+                            th:with="last=${employeePage.totalPages - 1},start=${last lt 5 ? 0 : (employeePage.number lt 2 ? 0 : (employeePage.number gt last - 2 ? last - 4 : employeePage.number - 2))},end=${last lt 5 ? last : start + 4}">
                             <a class="btn btn-outline-secondary" title="First page"
                                 th:classappend="${employeePage.first} ? ' disabled'"
                                 th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=0,size=${employeePage.size})}">
@@ -120,6 +118,11 @@
                                 th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.number - 1},size=${employeePage.size})}">
                                 <i class="fa-solid fa-chevron-left"></i><span class="visually-hidden">Previous</span>
                             </a>
+                            <a th:each="index : ${#numbers.sequence(start, end)}" class="btn btn-outline-secondary"
+                                th:classappend="${index == employeePage.number} ? 'active'"
+                                th:attr="aria-current=${index == employeePage.number ? 'page' : null},aria-label=${'Page ' + (index + 1)}"
+                                th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${index},size=${employeePage.size})}"
+                                th:text="${index + 1}">1</a>
                             <a class="btn btn-outline-secondary" th:classappend="${employeePage.last} ? ' disabled'"
                                 title="Next page"
                                 th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.number + 1},size=${employeePage.size})}">
@@ -130,7 +133,7 @@
                                 th:href="@{/hr/employee-project-mappings/mapped(projectId=${selectedProjectId},type=${currentType},search=${searchTerm},page=${employeePage.totalPages - 1},size=${employeePage.size})}">
                                 <i class="fa-solid fa-angles-right"></i><span class="visually-hidden">Last page</span>
                             </a>
-                        </div>
+                        </nav>
                     </div>
                 </div>
             </div>
