@@ -1,9 +1,11 @@
 package com.maharecruitment.gov.in.web.interceptor;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -86,7 +88,7 @@ public class MenuInterceptor implements HandlerInterceptor {
 
         session.setAttribute(HOMEPAGE_URL_KEY, navigationService.resolveHomeUrl(roles));
 
-        String roleSignature = String.join("|", roles);
+        String roleSignature = String.join("|", roles) + "|payroll-last-v1";
         if (roles.contains("ROLE_AGENCY")) {
             roleSignature += "|preboarding-v1";
         }
@@ -116,17 +118,19 @@ public class MenuInterceptor implements HandlerInterceptor {
         if (roles.contains("ROLE_AGENCY") && navigationService.canAccessUrl(PREBOARDING_URL, roles)) {
             subMenus = withPreboarding(menus, subMenus);
         }
-        Set<Long> visibleParentMenuIds = subMenus.stream()
-                .map(MstSubMenu::getMenu)
-                .filter(Objects::nonNull)
-                .map(MstMenu::getMenuId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        // Stable sorting preserves the configured display order within each group.
+        subMenus = subMenus.stream().sorted(Comparator.comparing(MenuInterceptor::isPayrollSubMenu)).toList();
+        Map<Long, Boolean> payrollOnlyParents = subMenus.stream()
+                .filter(sub -> sub.getMenu() != null && sub.getMenu().getMenuId() != null)
+                .collect(Collectors.toMap(sub -> sub.getMenu().getMenuId(),
+                        MenuInterceptor::isPayrollSubMenu, Boolean::logicalAnd));
 
         boolean mahaitEmployee = isMahaitEmployee(session);
         List<MstMenu> visibleMenus = menus.stream()
-                .filter(menu -> !isParentMenu(menu) || visibleParentMenuIds.contains(menu.getMenuId()))
+                .filter(menu -> !isParentMenu(menu) || payrollOnlyParents.containsKey(menu.getMenuId()))
                 .filter(menu -> mahaitEmployee || !MY_PAYSLIPS_URL.equalsIgnoreCase(menu.getUrl()))
+                .sorted(Comparator.comparing(menu -> isPayroll(menu.getUrl(), menu.getMenuNameEnglish())
+                        || payrollOnlyParents.getOrDefault(menu.getMenuId(), false)))
                 .toList();
 
         session.setAttribute(MENUS_KEY, visibleMenus);
@@ -135,6 +139,16 @@ public class MenuInterceptor implements HandlerInterceptor {
 
         applyBreadcrumb(request, session);
         return true;
+    }
+
+    private static boolean isPayrollSubMenu(MstSubMenu sub) {
+        return isPayroll(sub.getUrl(), sub.getSubMenuNameEnglish());
+    }
+
+    private static boolean isPayroll(String url, String name) {
+        String path = Objects.toString(url, "").trim().toLowerCase(Locale.ROOT);
+        return path.equals("/payroll") || path.startsWith("/payroll/")
+                || Objects.toString(name, "").toLowerCase(Locale.ROOT).contains("payroll");
     }
 
     /**
