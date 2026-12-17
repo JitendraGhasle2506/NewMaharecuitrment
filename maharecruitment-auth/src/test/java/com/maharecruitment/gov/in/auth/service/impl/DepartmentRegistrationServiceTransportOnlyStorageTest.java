@@ -37,6 +37,20 @@ class DepartmentRegistrationServiceTransportOnlyStorageTest {
     }
 
     @Test
+    void skipsPanLookupAndStoresNullWhenPanIsAbsent() {
+        DepartmentRegistrationRepository repository = mock(DepartmentRegistrationRepository.class);
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        DepartmentRegistrationRequest request = request();
+        request.setPanNo(null);
+
+        DepartmentRegistrationEntity saved = new DepartmentRegistrationServiceImpl(repository)
+                .registerDepartment(request);
+
+        assertThat(saved.getPanNo()).isNull();
+        verify(repository, org.mockito.Mockito.never()).existsByPanNoIgnoreCase(any());
+    }
+
+    @Test
     void rejectsInvalidSensitiveIdentityBeforePersistence() {
         DepartmentRegistrationRepository repository = mock(DepartmentRegistrationRepository.class);
         DepartmentRegistrationServiceImpl service = new DepartmentRegistrationServiceImpl(repository);

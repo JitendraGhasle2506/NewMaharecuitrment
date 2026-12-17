@@ -60,7 +60,7 @@
 								<span class="hero-point-icon"><i class="fa-solid fa-file-shield"></i></span>
 								<div>
 									<h2>Compliance Ready</h2>
-									<p>Attach PAN, GST, and TAN documents so approval can move without rework.</p>
+									<p>Attach GST and TAN documents. The PAN document is optional.</p>
 								</div>
 							</article>
 						</div>
@@ -332,11 +332,10 @@
 											th:errors="*{gstNumberEncrypted}"></div>
 									</div>
 									<div class="col-md-6">
-										<label class="form-label" for="panNo">PAN Number</label> <span
-											class="required-asterisk">*</span>
+										<label class="form-label" for="panNo">PAN Number (optional)</label>
 										<input type="text" class="form-control text-uppercase" id="panNo"
 											data-sensitive-encrypted-name="panNumberEncrypted" data-sensitive-field="panNumber" maxlength="10"
-											pattern="[A-Z]{5}[0-9]{4}[A-Z]" autocomplete="off" autocapitalize="characters" spellcheck="false" required
+											pattern="[A-Z]{5}[0-9]{4}[A-Z]" autocomplete="off" autocapitalize="characters" spellcheck="false"
 											placeholder="Enter PAN number">
 										<div class="text-danger small" data-field-error="panNumberEncrypted"
 											th:if="${#fields.hasErrors('panNumberEncrypted')}"
@@ -345,7 +344,7 @@
 									<div class="col-md-6">
 										<label class="form-label" for="tanNo">TAN Number</label> <span
 											class="required-asterisk">*</span>
-										<input autocomplete="off" type="password" class="form-control text-uppercase" id="tanNo"
+										<input autocomplete="off" type="text" class="form-control text-uppercase" id="tanNo"
 											data-sensitive-encrypted-name="tanNumberEncrypted" data-sensitive-field="tanNumber"
 											maxlength="10" pattern="[A-Z]{4}[0-9]{5}[A-Z]" autocapitalize="characters" spellcheck="false"
 											required placeholder="Enter TAN number">
@@ -370,10 +369,9 @@
 											th:errors="*{gstFile}"></div>
 									</div>
 									<div class="col-md-4">
-										<label class="form-label" for="panFile">PAN Document</label> <span
-											class="required-asterisk">*</span>
+										<label class="form-label" for="panFile">PAN Document (optional)</label>
 										<input autocomplete="off" type="file" class="form-control" id="panFile" th:field="*{panFile}"
-											accept=".pdf,application/pdf" required>
+											accept=".pdf,application/pdf">
 										<div class="small text-muted mt-1" data-selected-file-name="panFile" aria-live="polite"></div>
 										<div class="text-danger small" data-field-error="panFile" th:if="${#fields.hasErrors('panFile')}"
 											th:errors="*{panFile}"></div>
@@ -389,7 +387,7 @@
 									</div>
 									<div class="col-12">
 										<p class="document-note mb-0">
-											Accepted format: PDF only. PAN document is mandatory for submission.
+											Accepted format: PDF only.
 										</p>
 									</div>
 								</div>

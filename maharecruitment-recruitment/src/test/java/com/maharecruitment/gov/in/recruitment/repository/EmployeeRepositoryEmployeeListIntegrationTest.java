@@ -23,6 +23,8 @@ import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import com.maharecruitment.gov.in.recruitment.repository.projection.EmployeeCellAuthorityProjection;
 import com.maharecruitment.gov.in.recruitment.repository.projection.EmployeeListProjection;
 
+import com.maharecruitment.gov.in.master.entity.ProjectScopeType;
+import com.maharecruitment.gov.in.master.repository.ProjectMstRepository;
 import jakarta.persistence.EntityManager;
 
 /** Runs the real repository/projections against an isolated, synthetic in-memory database. */
@@ -71,6 +73,17 @@ class EmployeeRepositoryEmployeeListIntegrationTest {
         jdbc.update("insert into employee_reporting_mapping values (1, 1, null, 101), (2, 1, 10, 104)");
         jdbc.update("insert into cell_reporting_authority_mapping values (1, 1, 101, 1), (2, 1, 102, 2), (3, 1, 103, 2), (4, 2, 102, 2), (5, 2, 103, 2)");
 
+        jdbc.execute("alter table employee_master add column department_id bigint");
+        jdbc.execute("alter table employee_master add column sub_department_id bigint");
+        jdbc.execute("alter table employee_master add column mobile varchar");
+        jdbc.execute("create table department_mst (department_id bigint primary key, department_name varchar)");
+        jdbc.execute("create table sub_department (sub_dept_id bigint primary key, sub_dept_name varchar, department_id bigint)");
+        jdbc.execute("create table employee_project_mapping (employee_project_mapping_id bigint primary key, employee_id bigint unique, project_id bigint)");
+        jdbc.update("insert into employee_project_mapping values (1, 2, 10)");
+        jdbc.execute("create table project_mst (project_id bigint primary key, project_name varchar, project_code varchar, "
+                + "department_id bigint, sub_department_id bigint, project_scope_type varchar, active_flag varchar)");
+        jdbc.update("insert into project_mst values (10, 'First', 'A', 5, null, 'EXTERNAL', 'Y'), "
+                + "(11, 'Second', 'B', 5, null, 'INTERNAL', 'Y'), (12, 'Old', 'C', 5, null, 'EXTERNAL', 'N')");
         factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
         factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
@@ -81,6 +94,25 @@ class EmployeeRepositoryEmployeeListIntegrationTest {
         factory.afterPropertiesSet();
         manager = factory.getObject().createEntityManager();
         repository = new JpaRepositoryFactory(manager).getRepository(EmployeeRepository.class);
+    }
+
+    @Test
+    void assignmentSearchPaginatesWithoutLoadingEmployeeEntitiesAndExcludesMappedRows() {
+        var page = PageRequest.of(0, 1, Sort.by("fullName", "employeeId"));
+        var result = repository.findActiveOnboardedWithoutProjectMapping(null, null, null, null,
+                "%TEST%DUPLICATION%", page);
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent().getFirst().getEmployeeId()).isEqualTo(1L);
+        assertThat(repository.findActiveOnboardedWithoutProjectMapping(null, null, null, null, "%EMP003%", page)
+                .getContent().getFirst().getRecruitmentType()).isEqualTo("EXTERNAL");
+    }
+
+    @Test
+    void projectPickerLoadsOnlyActiveOptionsForSelectedScope() {
+        var projects = new JpaRepositoryFactory(manager).getRepository(ProjectMstRepository.class);
+        assertThat(projects.findAssignmentOptions(null)).hasSize(2);
+        assertThat(projects.findAssignmentOptions(ProjectScopeType.EXTERNAL)).singleElement()
+                .satisfies(option -> assertThat(option.getProjectId()).isEqualTo(10L));
     }
 
     @AfterAll

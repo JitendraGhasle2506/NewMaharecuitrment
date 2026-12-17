@@ -15,9 +15,17 @@
             return;
         }
 
-        function checks() {
-            return Array.from(form.querySelectorAll(".employee-project-row-check"));
-        }
+        const rows = Array.from(form.querySelectorAll(".employee-project-row-check"));
+        const target = document.getElementById("employeeProjectTarget");
+        const assign = form.querySelector('button[type="submit"]');
+        const type = document.getElementById("employeeProjectType");
+        type.addEventListener("change", function () {
+            projectPicker.value = "";
+            applyScope();
+        });
+        projectPicker.form.addEventListener("formdata", function (event) {
+            if (!projectPicker.value) event.formData.delete("projectId");
+        });
 
         function selectedProject() {
             const option = projectPicker.options[projectPicker.selectedIndex];
@@ -47,7 +55,7 @@
 
         function compatibleChecks() {
             const project = selectedProject();
-            return checks().filter(function (checkbox) {
+            return rows.filter(function (checkbox) {
                 const row = checkbox.closest(".employee-project-row");
                 return isCompatible(row, project);
             });
@@ -55,7 +63,10 @@
 
         function updateSelectionState() {
             const compatible = compatibleChecks();
-            const selected = checks().filter(function (checkbox) { return checkbox.checked; });
+            const selected = rows.filter(function (checkbox) { return checkbox.checked; });
+            if (assign) assign.disabled = selected.length === 0;
+            if (selectCompatible) selectCompatible.disabled = compatible.length === 0;
+            if (clearSelection) clearSelection.disabled = selected.length === 0;
             if (selectedCount) {
                 selectedCount.textContent = selected.length + " selected";
             }
@@ -68,10 +79,13 @@
 
         function applyScope() {
             const project = selectedProject();
+            if (target) target.textContent = project
+                ? projectPicker.options[projectPicker.selectedIndex].text.trim()
+                : "Select a project for bulk assignment";
             if (bulkProjectId) {
                 bulkProjectId.value = projectPicker.value || "";
             }
-            checks().forEach(function (checkbox) {
+            rows.forEach(function (checkbox) {
                 const row = checkbox.closest(".employee-project-row");
                 const compatible = isCompatible(row, project);
                 checkbox.disabled = !compatible;
@@ -90,10 +104,13 @@
             updateSelectionState();
         }
 
-        checks().forEach(function (checkbox) {
+        rows.forEach(function (checkbox) {
             checkbox.addEventListener("change", updateSelectionState);
         });
-        projectPicker.addEventListener("change", applyScope);
+        projectPicker.addEventListener("change", function () {
+            rows.forEach(function (checkbox) { checkbox.checked = false; });
+            applyScope();
+        });
 
         if (selectAll) {
             selectAll.addEventListener("change", function () {
@@ -111,13 +128,13 @@
         }
         if (clearSelection) {
             clearSelection.addEventListener("click", function () {
-                checks().forEach(function (checkbox) { checkbox.checked = false; });
+                rows.forEach(function (checkbox) { checkbox.checked = false; });
                 updateSelectionState();
             });
         }
 
         form.addEventListener("submit", function (event) {
-            if (!projectPicker.value || checks().every(function (checkbox) { return !checkbox.checked; })) {
+            if (!projectPicker.value || rows.every(function (checkbox) { return !checkbox.checked; })) {
                 event.preventDefault();
                 if (!projectPicker.value) {
                     scopeHint.textContent = "Select a project before assigning employees.";

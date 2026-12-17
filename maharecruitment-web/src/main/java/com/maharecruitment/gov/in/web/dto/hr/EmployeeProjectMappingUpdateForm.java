@@ -8,6 +8,9 @@ import lombok.Setter;
 @Setter
 public class EmployeeProjectMappingUpdateForm {
 
+    private Long departmentId;
+    private Long subDepartmentId;
+
     @NotNull(message = "Select a project.")
     private Long projectId;
 }

@@ -17,6 +17,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
+import com.maharecruitment.gov.in.auth.repository.DepartmentRegistrationRepository;
+import com.maharecruitment.gov.in.master.repository.DepartmentMstRepository;
+import com.maharecruitment.gov.in.master.repository.SubDepartmentRepository;
 import com.maharecruitment.gov.in.master.entity.DepartmentMst;
 import com.maharecruitment.gov.in.master.entity.ProjectMst;
 import com.maharecruitment.gov.in.master.entity.ProjectScopeType;
@@ -30,6 +33,9 @@ import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 
 class EmployeeProjectMappingPageServiceImplTest {
 
+    private final DepartmentMstRepository departments = mock(DepartmentMstRepository.class);
+    private final SubDepartmentRepository subDepartments = mock(SubDepartmentRepository.class);
+    private final DepartmentRegistrationRepository registrations = mock(DepartmentRegistrationRepository.class);
     private EmployeeRepository employeeRepository;
     private ProjectMstRepository projectRepository;
     private EmployeeProjectMappingRepository mappingRepository;
@@ -43,7 +49,36 @@ class EmployeeProjectMappingPageServiceImplTest {
         service = new EmployeeProjectMappingPageServiceImpl(
                 employeeRepository,
                 projectRepository,
-                mappingRepository);
+                mappingRepository, departments, subDepartments, registrations);
+    }
+
+    @Test
+    void transfersExternalEmployeeAndMapsProjectTogether() {
+        EmployeeEntity employee = employee(7L, "EXTERNAL");
+        DepartmentMst destination = new DepartmentMst();
+        destination.setDepartmentId(20L);
+        ProjectMst project = project(21L, ProjectScopeType.EXTERNAL);
+        project.setDepartmentId(20L);
+        when(employeeRepository.findDetailedByEmployeeId(7L)).thenReturn(Optional.of(employee));
+        when(projectRepository.findById(21L)).thenReturn(Optional.of(project));
+        when(departments.findById(20L)).thenReturn(Optional.of(destination));
+
+        assertThat(service.updateExternalAssignment(7L, 20L, null, 21L)).isTrue();
+        assertThat(employee.getDepartment()).isSameAs(destination);
+        verify(employeeRepository).save(employee);
+        verify(mappingRepository).save(any());
+    }
+
+    @Test
+    void rejectsTransferWithWrongProjectBeforeChangingEmployee() {
+        EmployeeEntity employee = employee(7L, "EXTERNAL");
+        when(employeeRepository.findDetailedByEmployeeId(7L)).thenReturn(Optional.of(employee));
+        when(projectRepository.findById(21L)).thenReturn(Optional.of(project(21L, ProjectScopeType.EXTERNAL)));
+        when(departments.findById(20L)).thenReturn(Optional.of(new DepartmentMst()));
+        assertThatThrownBy(() -> service.updateExternalAssignment(7L, 20L, null, 21L))
+                .isInstanceOf(RecruitmentNotificationException.class);
+        assertThat(employee.getDepartment().getDepartmentId()).isEqualTo(10L);
+        verify(mappingRepository, never()).save(any());
     }
 
     @Test
@@ -102,16 +137,17 @@ class EmployeeProjectMappingPageServiceImplTest {
     @Test
     void assignmentSearchUsesDatabasePaginationWithoutLoadingMappings() {
         var pageable = PageRequest.of(1, 25);
-        EmployeeEntity employee = employee(7L, "EXTERNAL");
+        var employee = mock(EmployeeRepository.AssignmentRow.class);
+        when(employee.getEmployeeId()).thenReturn(7L);
         when(employeeRepository.findActiveOnboardedWithoutProjectMapping(
                 "EXTERNAL",
                 null,
                 null,
                 null,
-                "%TEST%",
+                "%FIRST%MIDDLE%LAST%",
                 pageable)).thenReturn(new PageImpl<>(List.of(employee), pageable, 26));
 
-        var result = service.searchUnmappedEmployees("external", " test ", null, pageable);
+        var result = service.searchUnmappedEmployees("external", " First   Middle Last ", null, pageable);
 
         assertThat(result.getTotalElements()).isEqualTo(26);
         assertThat(result.getContent()).singleElement()
@@ -129,7 +165,7 @@ class EmployeeProjectMappingPageServiceImplTest {
         mapping.setProject(project);
         when(employeeRepository.findActiveOnboardedWithProjectMapping(
                 null,
-                "%EXTERNAL PROJECT%",
+                "%EXTERNAL%PROJECT%",
                 pageable)).thenReturn(new PageImpl<>(List.of(employee), pageable, 1));
         when(mappingRepository.findByEmployeeEmployeeIdIn(List.of(7L))).thenReturn(List.of(mapping));
 

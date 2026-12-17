@@ -40,8 +40,7 @@ public class DepartmentRegistrationRequest {
     private String gstNo;
 
     @JsonIgnore
-    @NotBlank(message = "PAN number is required")
-    @Pattern(regexp = "^[A-Z]{5}[0-9]{4}[A-Z]$", message = "PAN number must be valid")
+    @Pattern(regexp = "^(?:[A-Z]{5}[0-9]{4}[A-Z])?$", message = "PAN number must be valid")
     private String panNo;
 
     @NotBlank(message = "TAN number is required")

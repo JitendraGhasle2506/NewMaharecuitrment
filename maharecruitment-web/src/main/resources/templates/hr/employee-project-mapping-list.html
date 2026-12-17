@@ -41,11 +41,11 @@
                         </div>
                         <div class="employee-location-filter-field employee-project-filter-project">
                             <label class="form-label mb-1" for="bulkEmployeeProjectPicker">
-                                Project <span class="text-danger">*</span>
+                                Project (optional)
                             </label>
                             <select autocomplete="off" id="bulkEmployeeProjectPicker" name="projectId"
                                 class="form-select form-select-sm">
-                                <option value="">Select project</option>
+                                <option value="">All projects</option>
                                 <option th:each="project : ${availableProjects}"
                                     th:value="${project.projectId}"
                                     th:text="${project.displayName}"
@@ -67,7 +67,7 @@
                             <label class="form-label mb-1" for="employeeProjectSearch">Search</label>
                             <input autocomplete="off" id="employeeProjectSearch" type="search" name="search"
                                 class="form-control form-control-sm" th:value="${searchTerm}"
-                                placeholder="Employee name or email">
+                                placeholder="Name, employee code or email">
                         </div>
                         <div class="employee-location-filter-actions">
                             <button type="submit" class="btn btn-primary btn-sm">
@@ -82,7 +82,7 @@
                     <a class="active" th:href="@{/hr/employee-project-mappings}">
                         <i class="fa-solid fa-users-gear"></i> Assign Employees
                     </a>
-                    <a th:href="@{/hr/employee-project-mappings/mapped}">
+                    <a th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm})}">
                         <i class="fa-solid fa-list-check"></i> Mapped Employees
                     </a>
                 </nav>
@@ -110,7 +110,7 @@
                             <div class="employee-project-target">
                                 <div class="employee-project-selected-project">
                                     <span>Target Project</span>
-                                    <strong th:text="${selectedProject != null ? selectedProject.displayName : 'Select a project from filter'}">
+                                    <strong id="employeeProjectTarget" th:text="${selectedProject != null ? selectedProject.displayName : 'Select a project from filter'}">
                                         Select a project from filter
                                     </strong>
                                 </div>
@@ -119,7 +119,7 @@
                                 </div>
                             </div>
                             <div class="employee-project-bulk-actions">
-                                <span id="employeeProjectSelectedCount" class="employee-project-selected-count">0 selected</span>
+                                <span aria-live="polite" id="employeeProjectSelectedCount" class="employee-project-selected-count">0 selected</span>
                                 <button type="button" id="employeeProjectSelectCompatible"
                                     class="btn btn-outline-secondary btn-sm">
                                     <i class="fa-solid fa-check-double me-1"></i> Select Compatible
@@ -190,7 +190,11 @@
                                 <tr th:if="${#lists.isEmpty(employees)}">
                                     <td colspan="6" class="text-center py-5">
                                         <div class="employee-location-empty-state">
-                                            <i class="fa-solid fa-circle-check"></i><span>No unmapped employees found.</span>
+                                            <span>No unassigned employees match these filters.</span>
+                                            <a th:if="${!#strings.isEmpty(searchTerm)}"
+                                                th:href="@{/hr/employee-project-mappings/mapped(type=${currentType},size=${pageSize},search=${searchTerm})}">Search mapped employees</a>
+                                            <a th:if="${selectedProjectId != null}"
+                                                th:href="@{/hr/employee-project-mappings(type=${currentType},size=${pageSize},search=${searchTerm})}">Remove project filter</a>
                                         </div>
                                     </td>
                                 </tr>

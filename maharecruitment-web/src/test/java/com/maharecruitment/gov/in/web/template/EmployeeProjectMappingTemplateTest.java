@@ -46,7 +46,8 @@ class EmployeeProjectMappingTemplateTest {
     void formExplainsAndEnforcesScopeAndDepartmentSpecificChoices() throws IOException {
         String html = Files.readString(TEMPLATE_ROOT.resolve("employee-project-mapping-form.html"));
         assertThat(html)
-                .contains("Only external projects from the employee department or subdepartment are available.")
+                .contains("external-employee-assignment.js")
+                .contains("*{departmentId}", "*{subDepartmentId}", "editView.externalProjects")
                 .contains("Only internal projects from the employee department or subdepartment are available.")
                 .contains("editView.availableProjects")
                 .contains("Save Project Mapping")

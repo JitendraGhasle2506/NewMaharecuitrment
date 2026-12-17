@@ -58,8 +58,8 @@ public class DepartmentRegistrationServiceImpl implements DepartmentRegistration
     private void validateSensitiveIdentity(DepartmentRegistrationRequest request) {
         String pan = request == null ? null : normalizeUpper(request.getPanNo());
         String gst = request == null ? null : normalizeUpper(request.getGstNo());
-        if (pan == null || gst == null
-                || !PAN_PATTERN.matcher(pan).matches()
+        if (gst == null
+                || (pan != null && !PAN_PATTERN.matcher(pan).matches())
                 || !GST_PATTERN.matcher(gst).matches()) {
             throw new IllegalArgumentException("Unable to process the submitted identity information.");
         }
@@ -75,7 +75,8 @@ public class DepartmentRegistrationServiceImpl implements DepartmentRegistration
         if (departmentRegistrationRepository.existsByGstNoIgnoreCase(normalizeUpper(request.getGstNo()))) {
             throw new IllegalArgumentException("A registration already exists for the provided GST number.");
         }
-        if (departmentRegistrationRepository.existsByPanNoIgnoreCase(normalizeUpper(request.getPanNo()))) {
+        String pan = normalizeUpper(request.getPanNo());
+        if (pan != null && departmentRegistrationRepository.existsByPanNoIgnoreCase(pan)) {
             throw new IllegalArgumentException("A registration already exists for the provided PAN number.");
         }
         if (departmentRegistrationRepository.existsByTanNoIgnoreCase(normalizeUpper(request.getTanNo()))) {
@@ -98,6 +99,6 @@ public class DepartmentRegistrationServiceImpl implements DepartmentRegistration
     }
 
     private String normalizeUpper(String value) {
-        return value == null ? null : value.trim().toUpperCase(Locale.ROOT);
+        return value == null || value.isBlank() ? null : value.trim().toUpperCase(Locale.ROOT);
     }
 }

@@ -1,6 +1,7 @@
 package com.maharecruitment.gov.in.web.service.registration.impl;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -94,7 +95,7 @@ public class DepartmentRegistrationPageServiceImpl implements DepartmentRegistra
             String panPath = storeDocument(
                     "department-registration/pan",
                     form.getPanFile(),
-                    true,
+                    false,
                     storedFiles);
             String tanPath = storeDocument(
                     "department-registration/tan",
@@ -159,11 +160,14 @@ public class DepartmentRegistrationPageServiceImpl implements DepartmentRegistra
 
         try {
             // Replay metadata is validated and consumed once for the entire form request.
+            Map<String, String> encrypted = new HashMap<>();
+            encrypted.put("gstNumber", form.getGstNumberEncrypted());
+            encrypted.put("tanNumber", form.getTanNumberEncrypted());
+            if (StringUtils.hasText(form.getPanNumberEncrypted())) {
+                encrypted.put("panNumber", form.getPanNumberEncrypted());
+            }
             Map<String, String> decrypted = credentialEncryptionService.decryptSensitivePayloads(
-                    Map.of(
-                            "panNumber", form.getPanNumberEncrypted(),
-                            "gstNumber", form.getGstNumberEncrypted(),
-                            "tanNumber", form.getTanNumberEncrypted()),
+                    encrypted,
                     form.getEncryptionKeyId(),
                     form.getTimestamp(),
                     form.getNonce(),
@@ -172,10 +176,10 @@ public class DepartmentRegistrationPageServiceImpl implements DepartmentRegistra
             String gst = decrypted.get("gstNumber");
             String tan = decrypted.get("tanNumber");
 
-            String panNormalized = pan.trim().toUpperCase(Locale.ROOT);
+            String panNormalized = pan == null ? null : pan.trim().toUpperCase(Locale.ROOT);
             String gstNormalized = gst.trim().toUpperCase(Locale.ROOT);
             String tanNormalized = tan.trim().toUpperCase(Locale.ROOT);
-            if (!PAN_PATTERN.matcher(panNormalized).matches()
+            if ((panNormalized != null && !PAN_PATTERN.matcher(panNormalized).matches())
                     || !GST_PATTERN.matcher(gstNormalized).matches()
                     || !TAN_PATTERN.matcher(tanNormalized).matches()) {
                 throw sensitiveIdentityFailure();

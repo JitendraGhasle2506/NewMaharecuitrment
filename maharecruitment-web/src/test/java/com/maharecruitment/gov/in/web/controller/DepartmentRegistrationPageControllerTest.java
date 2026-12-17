@@ -49,6 +49,7 @@ class DepartmentRegistrationPageControllerTest {
                 true);
 
         DepartmentRegistrationForm form = validForm();
+        form.setPanFile(null);
         BindingResult bindingResult = new BeanPropertyBindingResult(form, "registrationForm");
         Model model = mock(Model.class);
         RedirectAttributes redirectAttributes = mock(RedirectAttributes.class);
@@ -85,6 +86,7 @@ class DepartmentRegistrationPageControllerTest {
                 true);
 
         DepartmentRegistrationForm form = validForm();
+        form.setPanFile(null);
         BindingResult bindingResult = new BeanPropertyBindingResult(form, "registrationForm");
         HttpSession session = mock(HttpSession.class);
         HttpServletRequest request = mock(HttpServletRequest.class);
@@ -125,6 +127,7 @@ class DepartmentRegistrationPageControllerTest {
                 new OtpVerificationProperties(),
                 true);
         DepartmentRegistrationForm form = validForm();
+        form.setPanFile(null);
         BindingResult bindingResult = new BeanPropertyBindingResult(form, "registrationForm");
         bindingResult.rejectValue("address", "registration.address", "Office address is required");
         HttpServletRequest request = mock(HttpServletRequest.class);

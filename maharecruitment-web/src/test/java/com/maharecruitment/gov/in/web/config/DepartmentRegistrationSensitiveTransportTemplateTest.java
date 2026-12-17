@@ -23,7 +23,7 @@ class DepartmentRegistrationSensitiveTransportTemplateTest {
                 .contains("data-sensitive-encrypted-name=\"tanNumberEncrypted\"")
                 .contains("type=\"text\" class=\"form-control text-uppercase\" id=\"gstNo\"")
                 .contains("type=\"text\" class=\"form-control text-uppercase\" id=\"panNo\"")
-                .contains("type=\"password\" class=\"form-control text-uppercase\" id=\"tanNo\"")
+                .contains("type=\"text\" class=\"form-control text-uppercase\" id=\"tanNo\"")
                 .contains("data-sensitive-field=\"gstNumber\"")
                 .contains("data-sensitive-field=\"panNumber\"")
                 .contains("data-sensitive-field=\"tanNumber\"")

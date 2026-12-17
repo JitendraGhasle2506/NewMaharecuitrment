@@ -194,9 +194,19 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
     @Query("select employee from EmployeeEntity employee where employee.employeeId in :employeeIds")
     List<EmployeeEntity> findDetailedByEmployeeIdIn(@Param("employeeIds") Collection<Long> employeeIds);
 
-    @EntityGraph(attributePaths = { "department", "subDepartment", "subDepartment.department", "designation" })
-    @Query(value = """
-            select employee
+    interface AssignmentRow {
+        Long getEmployeeId();
+        String getFullName();
+        String getEmail();
+        String getDesignationName();
+        String getDepartmentName();
+        String getSubDepartmentName();
+        Long getDepartmentId();
+        Long getSubDepartmentId();
+        String getRecruitmentType();
+    }
+
+    String UNMAPPED_EMPLOYEE_FILTER = """
             from EmployeeEntity employee
             left join employee.department department
             left join employee.subDepartment subDepartment
@@ -222,54 +232,28 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
                    or subDepartment.subDeptId = :projectSubDepartmentId)
               and (:projectSubDepartmentId is not null
                    or :projectDepartmentId is null
-                   or department.departmentId = :projectDepartmentId
-                   or subDepartmentParent.departmentId = :projectDepartmentId)
+                   or coalesce(department.departmentId, subDepartmentParent.departmentId) = :projectDepartmentId)
               and (:searchPattern is null
-                   or upper(coalesce(employee.fullName, '')) like :searchPattern
-                   or upper(coalesce(employee.email, '')) like :searchPattern
-                   or upper(coalesce(employee.mobile, '')) like :searchPattern
-                   or upper(coalesce(department.departmentName, '')) like :searchPattern
-                   or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern
-                   or upper(coalesce(designation.designationName, '')) like :searchPattern)
-            """,
-            countQuery = """
-                    select count(employee)
-                    from EmployeeEntity employee
-                    left join employee.department department
-                    left join employee.subDepartment subDepartment
-                    left join subDepartment.department subDepartmentParent
-                    left join employee.designation designation
-                    where upper(trim(coalesce(employee.status, ''))) = 'ACTIVE'
-                      and trim(coalesce(employee.employeeCode, '')) <> ''
-                      and upper(trim(coalesce(employee.employeeCode, ''))) <> 'PENDING'
-                      and upper(trim(coalesce(employee.employeeCode, ''))) not like 'TMP-%'
-                      and not exists (
-                            select mapping.employeeProjectMappingId
-                            from EmployeeProjectMappingEntity mapping
-                            where mapping.employee = employee
-                      )
-                      and (:recruitmentType is null
-                           or upper(trim(coalesce(employee.recruitmentType, ''))) = :recruitmentType)
-                      and (:projectScope is null
-                           or (:projectScope = 'EXTERNAL'
-                               and upper(trim(coalesce(employee.recruitmentType, ''))) = 'EXTERNAL')
-                           or (:projectScope = 'INTERNAL'
-                               and upper(trim(coalesce(employee.recruitmentType, ''))) <> 'EXTERNAL'))
-                      and (:projectSubDepartmentId is null
-                           or subDepartment.subDeptId = :projectSubDepartmentId)
-                      and (:projectSubDepartmentId is not null
-                           or :projectDepartmentId is null
-                           or department.departmentId = :projectDepartmentId
-                           or subDepartmentParent.departmentId = :projectDepartmentId)
-                      and (:searchPattern is null
-                           or upper(coalesce(employee.fullName, '')) like :searchPattern
-                            or upper(coalesce(employee.email, '')) like :searchPattern
-                            or upper(coalesce(employee.mobile, '')) like :searchPattern
-                            or upper(coalesce(department.departmentName, '')) like :searchPattern
-                            or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern
-                            or upper(coalesce(designation.designationName, '')) like :searchPattern)
-                    """)
-    Page<EmployeeEntity> findActiveOnboardedWithoutProjectMapping(
+                   or upper(employee.employeeCode) like :searchPattern escape '!'
+                   or upper(coalesce(employee.fullName, '')) like :searchPattern escape '!'
+                   or upper(coalesce(employee.email, '')) like :searchPattern escape '!'
+                   or upper(coalesce(employee.mobile, '')) like :searchPattern escape '!'
+                   or upper(coalesce(department.departmentName, '')) like :searchPattern escape '!'
+                   or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern escape '!'
+                   or upper(coalesce(designation.designationName, '')) like :searchPattern escape '!')
+            """;
+
+    @Query(value = """
+            select employee.employeeId as employeeId, employee.fullName as fullName,
+                   employee.email as email, designation.designationName as designationName,
+                   coalesce(department.departmentName, subDepartmentParent.departmentName) as departmentName,
+                   subDepartment.subDeptName as subDepartmentName,
+                   coalesce(department.departmentId, subDepartmentParent.departmentId) as departmentId,
+                   subDepartment.subDeptId as subDepartmentId,
+                   upper(trim(employee.recruitmentType)) as recruitmentType
+            """ + UNMAPPED_EMPLOYEE_FILTER,
+            countQuery = "select count(employee) " + UNMAPPED_EMPLOYEE_FILTER)
+    Page<AssignmentRow> findActiveOnboardedWithoutProjectMapping(
             @Param("recruitmentType") String recruitmentType,
             @Param("projectScope") String projectScope,
             @Param("projectDepartmentId") Long projectDepartmentId,
@@ -277,7 +261,7 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
             @Param("searchPattern") String searchPattern,
             Pageable pageable);
 
-    @EntityGraph(attributePaths = { "department", "subDepartment", "designation" })
+    @EntityGraph(attributePaths = { "department", "subDepartment", "subDepartment.department", "designation" })
     @Query(value = """
             select employee
             from EmployeeEntity employee
@@ -293,19 +277,20 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
               and (:recruitmentType is null
                    or upper(trim(coalesce(employee.recruitmentType, ''))) = :recruitmentType)
               and (:searchPattern is null
-                   or upper(coalesce(employee.fullName, '')) like :searchPattern
-                   or upper(coalesce(employee.email, '')) like :searchPattern
-                   or upper(coalesce(employee.mobile, '')) like :searchPattern
-                   or upper(coalesce(department.departmentName, '')) like :searchPattern
-                   or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern
-                   or upper(coalesce(designation.designationName, '')) like :searchPattern
+                   or upper(employee.employeeCode) like :searchPattern escape '!'
+                   or upper(coalesce(employee.fullName, '')) like :searchPattern escape '!'
+                   or upper(coalesce(employee.email, '')) like :searchPattern escape '!'
+                   or upper(coalesce(employee.mobile, '')) like :searchPattern escape '!'
+                   or upper(coalesce(department.departmentName, '')) like :searchPattern escape '!'
+                   or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern escape '!'
+                   or upper(coalesce(designation.designationName, '')) like :searchPattern escape '!'
                    or exists (
                         select projectMapping.employeeProjectMappingId
                         from EmployeeProjectMappingEntity projectMapping
                         join projectMapping.project project
                         where projectMapping.employee = employee
-                          and (upper(coalesce(project.projectName, '')) like :searchPattern
-                               or upper(coalesce(project.projectCode, '')) like :searchPattern)
+                          and (upper(coalesce(project.projectName, '')) like :searchPattern escape '!'
+                               or upper(coalesce(project.projectCode, '')) like :searchPattern escape '!')
                    ))
             """,
             countQuery = """
@@ -323,19 +308,20 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
                       and (:recruitmentType is null
                            or upper(trim(coalesce(employee.recruitmentType, ''))) = :recruitmentType)
                       and (:searchPattern is null
-                           or upper(coalesce(employee.fullName, '')) like :searchPattern
-                            or upper(coalesce(employee.email, '')) like :searchPattern
-                            or upper(coalesce(employee.mobile, '')) like :searchPattern
-                            or upper(coalesce(department.departmentName, '')) like :searchPattern
-                            or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern
-                            or upper(coalesce(designation.designationName, '')) like :searchPattern
+                           or upper(employee.employeeCode) like :searchPattern escape '!'
+                           or upper(coalesce(employee.fullName, '')) like :searchPattern escape '!'
+                            or upper(coalesce(employee.email, '')) like :searchPattern escape '!'
+                            or upper(coalesce(employee.mobile, '')) like :searchPattern escape '!'
+                            or upper(coalesce(department.departmentName, '')) like :searchPattern escape '!'
+                            or upper(coalesce(subDepartment.subDeptName, '')) like :searchPattern escape '!'
+                            or upper(coalesce(designation.designationName, '')) like :searchPattern escape '!'
                             or exists (
                                 select projectMapping.employeeProjectMappingId
                                 from EmployeeProjectMappingEntity projectMapping
                                 join projectMapping.project project
                                 where projectMapping.employee = employee
-                                  and (upper(coalesce(project.projectName, '')) like :searchPattern
-                                       or upper(coalesce(project.projectCode, '')) like :searchPattern)
+                                  and (upper(coalesce(project.projectName, '')) like :searchPattern escape '!'
+                                       or upper(coalesce(project.projectCode, '')) like :searchPattern escape '!')
                            ))
                     """)
     Page<EmployeeEntity> findActiveOnboardedWithProjectMapping(

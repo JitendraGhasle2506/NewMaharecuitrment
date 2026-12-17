@@ -18,6 +18,25 @@ import com.maharecruitment.gov.in.master.entity.ProjectScopeType;
 @Repository
 public interface ProjectMstRepository extends JpaRepository<ProjectMst, Long> {
 
+    interface AssignmentOption {
+        Long getProjectId();
+        String getProjectName();
+        String getProjectCode();
+        Long getDepartmentId();
+        Long getSubDepartmentId();
+        ProjectScopeType getProjectScopeType();
+    }
+
+    @Query("""
+            select p.projectId as projectId, p.projectName as projectName, p.projectCode as projectCode,
+                   p.departmentId as departmentId, p.subDepartmentId as subDepartmentId,
+                   p.projectScopeType as projectScopeType
+            from ProjectMst p
+            where upper(p.activeFlag) = 'Y' and (:scope is null or p.projectScopeType = :scope)
+            order by p.projectName, p.projectId
+            """)
+    List<AssignmentOption> findAssignmentOptions(@Param("scope") ProjectScopeType scope);
+
     @Override
     @EntityGraph(attributePaths = { "cell", "cell.wing", "department", "subDepartment" })
     List<ProjectMst> findAll();

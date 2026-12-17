@@ -63,7 +63,7 @@
                 </div>
 
                 <nav class="employee-project-view-tabs" aria-label="Employee project mapping views">
-                    <a th:href="@{/hr/employee-project-mappings}">
+                    <a th:href="@{/hr/employee-project-mappings(type=${currentType},size=${pageSize},search=${searchTerm})}">
                         <i class="fa-solid fa-users-gear"></i> Assign Employees
                     </a>
                     <a class="active" th:href="@{/hr/employee-project-mappings/mapped}">

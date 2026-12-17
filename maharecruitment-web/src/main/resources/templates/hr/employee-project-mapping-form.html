@@ -6,6 +6,7 @@
     <title>Map Employee to Project</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/css/employee-location-mapping.css}">
+    <script th:if="${editView.requiredScope == 'EXTERNAL'}" th:src="@{/js/external-employee-assignment.js}" defer></script>
 </head>
 
 <body class="hr-shell">
@@ -14,7 +15,7 @@
             <div class="card employee-location-card">
                 <div class="header employee-location-page-header">
                     <div class="employee-location-heading">
-                        <h2>Map Employee to Project</h2>
+                        <h2 th:text="${editView.requiredScope == 'EXTERNAL' ? 'Change Department and Project' : 'Map Employee to Project'}">Map Employee to Project</h2>
                         <div class="employee-location-page-meta">
                             <span><i class="fa-solid fa-user"></i><span th:text="${editView.employee.fullName}">Employee</span></span>
                             <span><i class="fa-solid fa-envelope"></i><span th:text="${editView.employee.email}">Email</span></span>
@@ -53,19 +54,38 @@
 
                                 <div class="alert alert-info py-2">
                                     <i class="fa-solid fa-circle-info me-1"></i>
-                                    <span th:text="${editView.requiredScope == 'EXTERNAL' ? 'Only external projects from the employee department or subdepartment are available.' : 'Only internal projects from the employee department or subdepartment are available.'}">
+                                    <span th:text="${editView.requiredScope == 'EXTERNAL' ? 'Select a department and, if applicable, a sub-department. Saving updates both the employee and project assignment.' : 'Only internal projects from the employee department or subdepartment are available.'}">
                                         Project scope rule
                                     </span>
                                 </div>
 
+                                <div class="row g-3 mb-3" th:if="${editView.requiredScope == 'EXTERNAL'}">
+                                    <div class="col-md-6">
+                                        <label for="departmentId" class="form-label">Department <span class="text-danger">*</span></label>
+                                        <select class="form-select" th:field="*{departmentId}" required>
+                                            <option value="">Select Department</option>
+                                            <option th:each="d : ${editView.departments}" th:value="${d.id}" th:text="${d.name}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="subDepartmentId" class="form-label">Sub-department</label>
+                                        <select class="form-select" th:field="*{subDepartmentId}">
+                                            <option value="">No sub-department</option>
+                                            <option th:each="s : ${editView.subDepartments}" th:value="${s.id}"
+                                                th:attr="data-department=${s.departmentId}" th:text="${s.name}"></option>
+                                        </select>
+                                    </div>
+                                </div>
                                 <label class="form-label" for="employeeProjectId">Project <span class="text-danger">*</span></label>
                                 <select autocomplete="off" id="employeeProjectId" class="form-select" th:field="*{projectId}" required>
                                     <option value="">Select Project</option>
-                                    <option th:each="project : ${editView.availableProjects}"
+                                    <option th:each="project : ${editView.requiredScope == 'EXTERNAL' ? editView.externalProjects : editView.availableProjects}"
+                                        th:attr="data-department=${project.departmentId},data-sub=${project.subDepartmentId}"
                                         th:value="${project.projectId}"
                                         th:text="${project.displayName}"
                                         th:disabled="${!project.active}">Project</option>
                                 </select>
+                                <div class="form-text" id="projectAvailability" role="status"></div>
                                 <div class="text-danger small mt-1" th:if="${#fields.hasErrors('projectId')}" th:errors="*{projectId}"></div>
 
                                 <div class="mt-3" th:if="${editView.selectedProject != null}">

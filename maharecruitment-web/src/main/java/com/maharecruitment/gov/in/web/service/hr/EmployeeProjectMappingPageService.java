@@ -15,7 +15,7 @@ public interface EmployeeProjectMappingPageService {
     Page<EmployeeProjectMappingEmployeeView> searchUnmappedEmployees(
             String recruitmentType,
             String searchText,
-            Long projectId,
+            EmployeeProjectOptionView project,
             Pageable pageable);
 
     Page<EmployeeProjectMappingEmployeeView> searchMappedEmployees(
@@ -28,6 +28,8 @@ public interface EmployeeProjectMappingPageService {
     List<EmployeeProjectOptionView> availableActiveProjects(String recruitmentType);
 
     boolean updateMapping(Long employeeId, Long projectId);
+
+    boolean updateExternalAssignment(Long employeeId, Long departmentId, Long subDepartmentId, Long projectId);
 
     EmployeeProjectBulkMappingResult updateMappings(Long projectId, List<Long> employeeIds);
 }

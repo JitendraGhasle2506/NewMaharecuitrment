@@ -229,9 +229,6 @@ public class DepartmentRegistrationPageController {
             }
         }
 
-        if (!hasFile(form.getPanFile())) {
-            bindingResult.rejectValue("panFile", "registration.panFile", "PAN document is required.");
-        }
         if (!hasFile(form.getGstFile())) {
             bindingResult.rejectValue("gstFile", "registration.gstFile", "GST document is required.");
         }

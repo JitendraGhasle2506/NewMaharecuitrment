@@ -16,7 +16,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.maharecruitment.gov.in.auth.repository.DepartmentRegistrationRepository;
+import com.maharecruitment.gov.in.master.repository.DepartmentMstRepository;
+import com.maharecruitment.gov.in.master.repository.SubDepartmentRepository;
 import com.maharecruitment.gov.in.master.entity.ProjectMst;
+import com.maharecruitment.gov.in.web.service.hr.model.EmployeeProjectMappingEditView.DepartmentOption;
+import com.maharecruitment.gov.in.web.service.hr.model.EmployeeProjectMappingEditView.SubDepartmentOption;
 import com.maharecruitment.gov.in.master.entity.ProjectScopeType;
 import com.maharecruitment.gov.in.master.repository.ProjectMstRepository;
 import com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity;
@@ -42,10 +47,20 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
     private final ProjectMstRepository projectRepository;
     private final EmployeeProjectMappingRepository mappingRepository;
 
+    private final DepartmentMstRepository departments;
+    private final SubDepartmentRepository subDepartments;
+    private final DepartmentRegistrationRepository registrations;
+
     public EmployeeProjectMappingPageServiceImpl(
             EmployeeRepository employeeRepository,
             ProjectMstRepository projectRepository,
-            EmployeeProjectMappingRepository mappingRepository) {
+            EmployeeProjectMappingRepository mappingRepository,
+            DepartmentMstRepository departments,
+            SubDepartmentRepository subDepartments,
+            DepartmentRegistrationRepository registrations) {
+        this.departments = departments;
+        this.subDepartments = subDepartments;
+        this.registrations = registrations;
         this.employeeRepository = employeeRepository;
         this.projectRepository = projectRepository;
         this.mappingRepository = mappingRepository;
@@ -55,21 +70,20 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
     public Page<EmployeeProjectMappingEmployeeView> searchUnmappedEmployees(
             String recruitmentType,
             String searchText,
-            Long projectId,
+            EmployeeProjectOptionView project,
             Pageable pageable) {
-        ProjectMst project = resolveNullableActiveProject(projectId);
-        ProjectScopeType projectScope = project == null ? null : project.getProjectScopeType();
-        Page<EmployeeEntity> employeePage = employeeRepository.findActiveOnboardedWithoutProjectMapping(
+        return employeeRepository.findActiveOnboardedWithoutProjectMapping(
                 normalizeRecruitmentType(recruitmentType),
-                projectScope == null ? null : projectScope.name(),
-                project == null ? null : project.getDepartmentId(),
-                project == null ? null : project.getSubDepartmentId(),
+                project == null ? null : project.scope(),
+                project == null ? null : project.departmentId(),
+                project == null ? null : project.subDepartmentId(),
                 buildSearchPattern(searchText),
-                pageable);
-        List<EmployeeProjectMappingEmployeeView> content = employeePage.getContent().stream()
-                .map(employee -> toEmployeeView(employee, null))
-                .toList();
-        return new PageImpl<>(content, pageable, employeePage.getTotalElements());
+                pageable).map(row -> new EmployeeProjectMappingEmployeeView(
+                        row.getEmployeeId(), row.getFullName(), row.getEmail(),
+                        defaultIfBlank(row.getDesignationName(), "-"),
+                        departmentDisplay(row.getDepartmentName(), row.getSubDepartmentName()),
+                        row.getDepartmentId(), row.getSubDepartmentId(),
+                        defaultIfBlank(row.getRecruitmentType(), "-"), null));
     }
 
     @Override
@@ -95,9 +109,10 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
         EmployeeProjectMappingEntity mapping = mappingRepository.findByEmployeeEmployeeId(employeeId).orElse(null);
         EmployeeProjectOptionView selectedProject = mapping == null ? null : toProjectOption(mapping.getProject());
         ProjectScopeType requiredScope = requiredScope(employee);
-        List<EmployeeProjectOptionView> availableProjects = new ArrayList<>(projectRepository
-                .findByProjectScopeTypeAndActiveFlagIgnoreCaseOrderByProjectNameAsc(requiredScope, ACTIVE_FLAG)
-                .stream()
+        boolean external = requiredScope == ProjectScopeType.EXTERNAL;
+        List<ProjectMst> projects = projectRepository
+                .findByProjectScopeTypeAndActiveFlagIgnoreCaseOrderByProjectNameAsc(requiredScope, ACTIVE_FLAG);
+        List<EmployeeProjectOptionView> availableProjects = new ArrayList<>(projects.stream()
                 .filter(project -> matchesEmployeeDepartment(project, employee))
                 .map(this::toProjectOption)
                 .toList());
@@ -109,19 +124,22 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
                 toEmployeeView(employee, mapping),
                 List.copyOf(availableProjects),
                 selectedProject,
-                requiredScope.name());
+                requiredScope.name(),
+                external ? departments.findAllByOrderByDepartmentNameAsc().stream()
+                        .map(d -> new DepartmentOption(d.getDepartmentId(), d.getDepartmentName())).toList() : List.of(),
+                external ? subDepartments.findAllByOrderBySubDeptNameAsc().stream()
+                        .map(s -> new SubDepartmentOption(s.getSubDeptId(), s.getDepartment().getDepartmentId(),
+                                s.getSubDeptName())).toList() : List.of(),
+                external ? projects.stream().map(this::toProjectOption).toList() : List.of());
     }
 
     @Override
     public List<EmployeeProjectOptionView> availableActiveProjects(String recruitmentType) {
         ProjectScopeType projectScope = projectScopeForFilter(recruitmentType);
-        List<ProjectMst> projects = projectScope == null
-                ? projectRepository.findByActiveFlagIgnoreCaseOrderByProjectNameAsc(ACTIVE_FLAG)
-                : projectRepository.findByProjectScopeTypeAndActiveFlagIgnoreCaseOrderByProjectNameAsc(
-                        projectScope,
-                        ACTIVE_FLAG);
-        return projects.stream()
-                .map(this::toProjectOption)
+        return projectRepository.findAssignmentOptions(projectScope).stream()
+                .map(p -> new EmployeeProjectOptionView(p.getProjectId(), defaultIfBlank(p.getProjectName(), "-"),
+                        p.getProjectCode(), p.getDepartmentId(), p.getSubDepartmentId(),
+                        p.getProjectScopeType() == null ? "-" : p.getProjectScopeType().name(), true))
                 .toList();
     }
 
@@ -135,7 +153,50 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
             throw new RecruitmentNotificationException(scopeMismatchMessage(requiredScope));
         }
         validateProjectDepartmentMatch(project, employee);
+        return saveMapping(employee, project);
+    }
 
+    @Override
+    @Transactional
+    public boolean updateExternalAssignment(Long employeeId, Long departmentId, Long subDepartmentId, Long projectId) {
+        EmployeeEntity employee = loadEligibleEmployee(employeeId);
+        ProjectMst project = resolveActiveProject(projectId);
+        if (requiredScope(employee) != ProjectScopeType.EXTERNAL
+                || project.getProjectScopeType() != ProjectScopeType.EXTERNAL) {
+            throw new RecruitmentNotificationException("Select an external employee and an external project.");
+        }
+        if (departmentId == null) {
+            throw new RecruitmentNotificationException("Select a department.");
+        }
+        var department = departments.findById(departmentId)
+                .orElseThrow(() -> new RecruitmentNotificationException("Department not found."));
+        var subDepartment = subDepartmentId == null ? null : subDepartments
+                .findBySubDeptIdAndDepartmentDepartmentId(subDepartmentId, departmentId)
+                .orElseThrow(() -> new RecruitmentNotificationException("Select a sub-department in this department."));
+        if (project.getSubDepartmentId() != null
+                ? !project.getSubDepartmentId().equals(subDepartmentId)
+                : !departmentId.equals(project.getDepartmentId())) {
+            throw new RecruitmentNotificationException("Select a project for the chosen department or sub-department.");
+        }
+        boolean moved = !departmentId.equals(resolveEmployeeDepartmentId(employee))
+                || !Objects.equals(subDepartmentId, resolveEmployeeSubDepartmentId(employee));
+        if (moved) {
+            var registration = registrations.findByDepartmentIdOrderByCreatedAtAsc(departmentId).stream()
+                    .filter(r -> Boolean.TRUE.equals(r.getActive()) && Objects.equals(r.getSubDeptId(), subDepartmentId))
+                    .findFirst().orElse(null);
+            if (registration == null && employee.getDepartmentRegistration() != null) {
+                throw new RecruitmentNotificationException("No active department registration matches this selection.");
+            }
+            employee.setDepartmentRegistration(registration);
+            employee.setDepartment(department);
+            employee.setSubDepartment(subDepartment);
+            employeeRepository.save(employee);
+        }
+        return saveMapping(employee, project) || moved;
+    }
+
+    private boolean saveMapping(EmployeeEntity employee, ProjectMst project) {
+        Long employeeId = employee.getEmployeeId();
         EmployeeProjectMappingEntity mapping = mappingRepository.findByEmployeeEmployeeId(employeeId).orElse(null);
         if (mapping != null && Objects.equals(mapping.getProject().getProjectId(), project.getProjectId())) {
             return false;
@@ -235,11 +296,13 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
         return project;
     }
 
-    private ProjectMst resolveNullableActiveProject(Long projectId) {
-        if (projectId == null || projectId < 1) {
+    private String buildSearchPattern(String text) {
+        if (!StringUtils.hasText(text)) {
             return null;
         }
-        return resolveActiveProject(projectId);
+        String literal = text.strip().toUpperCase(java.util.Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + literal.replaceAll("\\s+", "%") + "%";
     }
 
     private ProjectScopeType projectScopeForFilter(String recruitmentType) {
@@ -370,6 +433,10 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
                 ? null
                 : employee.getSubDepartment().getSubDeptName();
 
+        return departmentDisplay(departmentName, subDepartmentName);
+    }
+
+    private String departmentDisplay(String departmentName, String subDepartmentName) {
         String normalizedDepartment = defaultIfBlank(departmentName, null);
         String normalizedSubDepartment = defaultIfBlank(subDepartmentName, null);
         if (normalizedDepartment != null && normalizedSubDepartment != null) {
@@ -389,10 +456,6 @@ public class EmployeeProjectMappingPageServiceImpl implements EmployeeProjectMap
             return null;
         }
         return EmployeeRecruitmentType.normalizeOrNull(recruitmentType);
-    }
-
-    private String buildSearchPattern(String searchText) {
-        return StringUtils.hasText(searchText) ? "%" + searchText.trim().toUpperCase() + "%" : null;
     }
 
     private String defaultIfBlank(String value, String fallback) {

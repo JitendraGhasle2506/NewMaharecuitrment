@@ -60,13 +60,10 @@ public class EmployeeProjectMappingController {
         String normalizedType = normalizeType(type);
         String normalizedSearch = normalizeSearch(search);
         List<EmployeeProjectOptionView> availableProjects = mappingService.availableActiveProjects(normalizedType);
-        Long selectedProjectId = resolveSelectedProjectId(projectId, availableProjects);
-        EmployeeProjectOptionView selectedProject = selectedProjectId == null
-                ? null
-                : availableProjects.stream()
-                        .filter(project -> project.projectId().equals(selectedProjectId))
-                        .findFirst()
-                        .orElse(null);
+        EmployeeProjectOptionView selectedProject = projectId == null ? null : availableProjects.stream()
+                .filter(project -> project.projectId().equals(projectId))
+                .findFirst().orElse(null);
+        Long selectedProjectId = selectedProject == null ? null : selectedProject.projectId();
         Pageable pageable = PageRequest.of(
                 resolvedPage,
                 resolvedSize,
@@ -74,14 +71,14 @@ public class EmployeeProjectMappingController {
         Page<EmployeeProjectMappingEmployeeView> employeePage = mappingService.searchUnmappedEmployees(
                 normalizedType,
                 normalizedSearch,
-                selectedProjectId,
+                selectedProject,
                 pageable);
         if (employeePage.getTotalPages() > 0 && resolvedPage >= employeePage.getTotalPages()) {
             pageable = PageRequest.of(employeePage.getTotalPages() - 1, resolvedSize, pageable.getSort());
             employeePage = mappingService.searchUnmappedEmployees(
                     normalizedType,
                     normalizedSearch,
-                    selectedProjectId,
+                    selectedProject,
                     pageable);
         }
 
@@ -176,6 +173,10 @@ public class EmployeeProjectMappingController {
             Long resolvedFilterProjectId = filterProjectId == null ? projectId : filterProjectId;
             EmployeeProjectMappingEditView editView = mappingService.loadMapping(employeeId);
             EmployeeProjectMappingUpdateForm form = new EmployeeProjectMappingUpdateForm();
+            if ("EXTERNAL".equals(editView.requiredScope())) {
+                form.setDepartmentId(editView.employee().departmentId());
+                form.setSubDepartmentId(editView.employee().subDepartmentId());
+            }
             form.setProjectId(editView.selectedProject() == null ? null : editView.selectedProject().projectId());
             populateEditModel(model, editView, form, type, page, size, search, resolvedFilterProjectId, source);
             return "hr/employee-project-mapping-form";
@@ -205,7 +206,10 @@ public class EmployeeProjectMappingController {
             return "hr/employee-project-mapping-form";
         }
         try {
-            boolean changed = mappingService.updateMapping(employeeId, form.getProjectId());
+            boolean changed = form.getDepartmentId() == null && form.getSubDepartmentId() == null
+                    ? mappingService.updateMapping(employeeId, form.getProjectId())
+                    : mappingService.updateExternalAssignment(employeeId, form.getDepartmentId(),
+                            form.getSubDepartmentId(), form.getProjectId());
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     changed ? "Employee project mapping updated successfully."
@@ -260,17 +264,6 @@ public class EmployeeProjectMappingController {
 
     private Long normalizeProjectId(Long projectId) {
         return projectId == null || projectId < 1 ? null : projectId;
-    }
-
-    private Long resolveSelectedProjectId(Long projectId, List<EmployeeProjectOptionView> availableProjects) {
-        Long normalizedProjectId = normalizeProjectId(projectId);
-        if (normalizedProjectId == null) {
-            return null;
-        }
-        return availableProjects.stream()
-                .anyMatch(project -> project.projectId().equals(normalizedProjectId))
-                        ? normalizedProjectId
-                        : null;
     }
 
     private String buildBackQuery(String type, int page, int size, String search) {

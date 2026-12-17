@@ -72,7 +72,6 @@ public class DepartmentRegistrationForm {
     @Size(max = 800, message = "Encrypted GST number is invalid")
     private String gstNumberEncrypted;
 
-    @NotBlank(message = "Encrypted PAN number is required")
     @Size(max = 800, message = "Encrypted PAN number is invalid")
     private String panNumberEncrypted;
 

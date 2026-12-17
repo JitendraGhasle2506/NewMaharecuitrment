@@ -49,12 +49,17 @@ class DepartmentRegistrationPageServiceSecurityTest {
 
     private static final OAEPParameterSpec OAEP_SHA_256 = new OAEPParameterSpec(
             "SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
-    @Test
-    void decryptsTransportValidatesAndPassesNormalizedPlaintextToPersistenceService() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void decryptsRegistrationWithOrWithoutPan(boolean includePan) throws Exception {
         CredentialEncryptionService transport = new CredentialEncryptionService();
         DepartmentRegistrationService registrationService = mock(DepartmentRegistrationService.class);
         DepartmentRegistrationPageServiceImpl service = service(transport, registrationService);
         DepartmentRegistrationForm form = validForm(transport, "unique-registration-nonce");
+        form.setPanFile(null);
+        if (!includePan) {
+            form.setPanNumberEncrypted(null);
+        }
 
         DepartmentRegistrationEntity saved = new DepartmentRegistrationEntity();
         saved.setDepartmentRegistrationId(101L);
@@ -66,7 +71,8 @@ class DepartmentRegistrationPageServiceSecurityTest {
                 ArgumentCaptor.forClass(DepartmentRegistrationRequest.class);
         verify(registrationService).registerDepartment(captor.capture());
         DepartmentRegistrationRequest request = captor.getValue();
-        assertThat(request.getPanNo()).isEqualTo("ABCDE2546F");
+        assertThat(request.getPanFilePath()).isNull();
+        assertThat(request.getPanNo()).isEqualTo(includePan ? "ABCDE2546F" : null);
         assertThat(request.getGstNo()).isEqualTo("27ABCDE1234F1Z5");
         assertThat(request.getTanNo()).isEqualTo("ABCD12345E");
         assertThat(form.getPanNumberEncrypted()).isNull();
