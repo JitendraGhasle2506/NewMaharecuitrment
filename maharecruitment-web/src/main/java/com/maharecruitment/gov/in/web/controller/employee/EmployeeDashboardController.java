@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.security.Principal;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.core.io.Resource;
@@ -33,6 +34,8 @@ import com.maharecruitment.gov.in.web.dto.employee.EmployeeProfileUpdateResponse
 import com.maharecruitment.gov.in.web.service.employee.EmployeeDashboardContentService;
 import com.maharecruitment.gov.in.web.service.employee.EmployeeProfileService;
 import com.maharecruitment.gov.in.recruitment.service.AdditionalChargeService;
+import com.maharecruitment.gov.in.asset.service.AssetService;
+import com.maharecruitment.gov.in.asset.service.model.EmployeeAssetView;
 import com.maharecruitment.gov.in.attendance.dto.AttendanceRegisterDTO;
 import com.maharecruitment.gov.in.attendance.service.AttendanceRegisterService;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
@@ -52,6 +55,9 @@ public class EmployeeDashboardController {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EmployeeRepository employeeRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AssetService assetService;
 
 
     private static final String SESSION_USER_KEY = "SESSION_USER";
@@ -83,8 +89,26 @@ public class EmployeeDashboardController {
         model.addAttribute("personalAdditionalCharges",
                 additionalChargeService.personalActiveCharges(resolveLoginEmail(principal)));
         model.addAttribute("todayAttendance", resolveTodayAttendance(sessionUser));
+        List<EmployeeAssetView> assets = resolveAssets(sessionUser);
+        model.addAttribute("currentAssets", assets.stream().filter(EmployeeAssetView::current).toList());
+        model.addAttribute("pastAssets", assets.stream().filter(asset -> !asset.current()).toList());
         addHierarchyAttributes(model);
         return "employee/dashboard";
+    }
+
+    /** Assets issued to the signed-in employee by the infra team; a failure here must not break the dashboard. */
+    private List<EmployeeAssetView> resolveAssets(SessionUserDTO sessionUser) {
+        if (assetService == null || employeeRepository == null || sessionUser == null || sessionUser.id() == null) {
+            return List.of();
+        }
+        try {
+            return employeeRepository.findByUser_Id(sessionUser.id())
+                    .map(employee -> assetService.getAssetsForEmployee(employee.getEmployeeId()))
+                    .orElse(List.of());
+        } catch (RuntimeException ex) {
+            log.warn("Unable to load assets for the employee dashboard", ex);
+            return List.of();
+        }
     }
 
     private AttendanceRegisterDTO resolveTodayAttendance(SessionUserDTO sessionUser) {

@@ -47,6 +47,40 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void resolveManagedPathRelocatesPathSavedUnderAnotherUploadRoot() throws Exception {
+        Path uploadRoot = tempDir.resolve("uploaded-files");
+        Path photoPath = uploadRoot.resolve("employee-profile-photo").resolve("2026").resolve("07").resolve("photo.jpg");
+        Files.createDirectories(photoPath.getParent());
+        Files.write(photoPath, new byte[] { 1, 2, 3 });
+
+        FileUploadProperties properties = new FileUploadProperties();
+        properties.setBasePath(uploadRoot.toString());
+        FileStorageService service = new FileStorageService(properties, mock(SecureFileUploadService.class));
+        Path expected = photoPath.toAbsolutePath().normalize();
+
+        // saved on a Linux server and on a Windows PC, read here
+        assertThat(service.resolveManagedPath("/home/tomcat/uploaded-files/employee-profile-photo/2026/07/photo.jpg"))
+                .contains(expected);
+        assertThat(service.resolveManagedPath(
+                "C:\\Users\\Someone\\uploaded-files\\employee-profile-photo\\2026\\07\\photo.jpg"))
+                .contains(expected);
+    }
+
+    @Test
+    void resolveManagedPathDoesNotRelocateTraversalOrMissingFiles() throws Exception {
+        Path uploadRoot = tempDir.resolve("uploaded-files");
+        Files.createDirectories(uploadRoot);
+        Files.write(tempDir.resolve("secret.txt"), new byte[] { 1 });
+
+        FileUploadProperties properties = new FileUploadProperties();
+        properties.setBasePath(uploadRoot.toString());
+        FileStorageService service = new FileStorageService(properties, mock(SecureFileUploadService.class));
+
+        assertThat(service.resolveManagedPath("/x/uploaded-files/../secret.txt")).isEmpty();
+        assertThat(service.resolveManagedPath("/x/uploaded-files/employee-profile-photo/missing.jpg")).isEmpty();
+    }
+
+    @Test
     void reusesSecurityValidationForAnUnchangedManagedFile() throws Exception {
         Path photoPath = tempDir.resolve("employee-profile-photo").resolve("photo.jpg");
         Files.createDirectories(photoPath.getParent());

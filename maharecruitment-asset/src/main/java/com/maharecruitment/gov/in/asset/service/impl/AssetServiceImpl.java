@@ -23,6 +23,7 @@ import com.maharecruitment.gov.in.asset.service.model.AssetAllocationListView;
 import com.maharecruitment.gov.in.asset.service.model.AssetDashboardSummary;
 import com.maharecruitment.gov.in.asset.service.model.AssetListView;
 import com.maharecruitment.gov.in.asset.service.model.AssetOptionView;
+import com.maharecruitment.gov.in.asset.service.model.EmployeeAssetView;
 import com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 
@@ -44,6 +45,32 @@ public class AssetServiceImpl implements AssetService {
         this.allocationRepository = allocationRepository;
         this.employeeRepository = employeeRepository;
         this.auditLogRepository = auditLogRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EmployeeAssetView> getAssetsForEmployee(Long employeeId) {
+        if (employeeId == null) {
+            return List.of();
+        }
+        LocalDate today = LocalDate.now();
+        return allocationRepository.findByEmployee_EmployeeIdOrderByAllocatedDateDescIdDesc(employeeId).stream()
+                .map(allocation -> EmployeeAssetView.of(
+                        allocation.getId(),
+                        allocation.getAsset().getAssetName(),
+                        allocation.getAsset().getAssetCode(),
+                        allocation.getAsset().getAssetCategory() == null
+                                ? null : allocation.getAsset().getAssetCategory().getCategoryName(),
+                        allocation.getAsset().getMakeModel(),
+                        allocation.getAsset().getOwnershipType(),
+                        allocation.getAllocatedDate(),
+                        allocation.getReturnedDate(),
+                        allocation.getAsset().getWarrantyExpiryDate(),
+                        allocation.getAsset().getRentEndDate(),
+                        allocation.getAllocationStatus(),
+                        allocation.getRemarks(),
+                        today))
+                .toList();
     }
 
     @Override

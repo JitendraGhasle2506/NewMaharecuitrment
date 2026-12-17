@@ -6,6 +6,7 @@
     <title>HR Dashboard</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/css/hr-dashboard.css(v='20261126-2')}">
+    <link rel="stylesheet" th:href="@{/css/hr-dashboard-insights.css(v='20261217-3')}">
 </head>
 
 <body class="hr-shell">
@@ -29,10 +30,22 @@
                                 <i class="fa-regular fa-calendar" aria-hidden="true"></i>
                                 <span th:text="${#temporals.format(#temporals.createToday(), 'EEEE, dd MMMM yyyy')}">Thursday, 26 November 2026</span>
                             </span>
+                            <nav class="hrd-quick" aria-label="Quick actions">
+                                <a th:href="@{/hr/onboarding}"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Onboarding</a>
+                                <a th:href="@{/hr/attendance-today}"><i class="fa-solid fa-user-check" aria-hidden="true"></i>Attendance</a>
+                                <a th:href="@{/hr/wing-reports}"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i>Wing reports</a>
+                                <a th:href="@{/hr/employee-hierarchy}"><i class="fa-solid fa-sitemap" aria-hidden="true"></i>Hierarchy</a>
+                                <a th:href="@{/hr/department-requests}"><i class="fa-solid fa-inbox" aria-hidden="true"></i>Requests</a>
+                                <a th:href="@{/common/holidays}"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Holidays</a>
+                            </nav>
                         </div>
                     </header>
 
                     <!-- Primary summary cards -->
+                    <th:block th:with="staffTotal=${dashboard.internalEmployees + dashboard.mahaitEmployees},
+                             staffPresent=${dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees},
+                             staffAbsent=${T(java.lang.Math).max(0, dashboard.internalEmployees - dashboard.internalPresentEmployees) + T(java.lang.Math).max(0, dashboard.mahaitEmployees - dashboard.mahaitPresentEmployees)},
+                             staffPct=${staffTotal > 0 ? (staffPresent * 100 + staffTotal / 2) / staffTotal : 0}">
                     <section class="hrd-kpi-grid" aria-label="Key workforce figures">
                         <button type="button" id="hrEmployeeBreakdownToggle"
                             class="hrd-kpi hrd-kpi-brand hrd-kpi-toggle"
@@ -44,6 +57,39 @@
                                 <span class="hrd-kpi-note">View employee breakdown <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
                             </div>
                         </button>
+
+                         <button type="button" id="hrAttendanceToggle"
+                            class="hrd-kpi hrd-kpi-success hrd-kpi-toggle"
+                            aria-controls="hrAttendanceBreakdown" aria-expanded="false">
+                            <span class="hrd-kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span>
+                            <div class="hrd-kpi-body">
+                                <p class="hrd-kpi-label">
+                                    Present Today
+                                    <span class="hrd-status" title="Attendance status">
+                                        <span class="hrd-status-dot" aria-hidden="true"></span>Live
+                                    </span>
+                                </p>
+                                <strong class="hrd-kpi-value">
+                                    <span th:text="${staffPresent}">0</span>
+                                    <small th:text="'/ ' + ${staffTotal}">/ 0</small>
+                                </strong>
+                                <span class="hrd-kpi-note"><span th:text="${staffPct} + '% attendance'">0% attendance</span> &middot; View present / absent <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                                <div class="hrd-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                    th:attr="aria-valuenow=${staffPct},aria-label='Present employees out of total employees'">
+                                    <span th:style="'width:' + ${staffPct} + '%'"></span>
+                                </div>
+                                <small class="hrd-kpi-scope"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Counts internal and MAHAIT employees only</small>
+                            </div>
+                         </button>
+
+                        <article class="hrd-kpi hrd-kpi-danger">
+                            <span class="hrd-kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-xmark"></i></span>
+                            <div class="hrd-kpi-body">
+                                <p class="hrd-kpi-label">Absent Today</p>
+                                <strong class="hrd-kpi-value" th:text="${staffAbsent}">0</strong>
+                                <span class="hrd-kpi-note"><a th:href="@{/hr/attendance-today/details(category='ABSENT')}">View absent employees</a></span>
+                            </div>
+                        </article>
 
                         <article class="hrd-kpi hrd-kpi-accent">
                             <span class="hrd-kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
@@ -62,50 +108,16 @@
                                 <span class="hrd-kpi-note">Across the organization</span>
                             </div>
                         </article>
-                         <button type="button" id="hrAttendanceToggle"
-                            class="hrd-kpi hrd-kpi-success hrd-kpi-toggle"
-                            aria-controls="hrAttendanceBreakdown" aria-expanded="false">
-                            <span class="hrd-kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span>
+
+                        <a class="hrd-kpi hrd-kpi-brand hrd-kpi-link" th:href="@{/hr/external-projects}"
+                            aria-label="Open the list of department projects">
+                            <span class="hrd-kpi-icon" aria-hidden="true"><i class="fa-solid fa-folder-tree"></i></span>
                             <div class="hrd-kpi-body">
-                                <p class="hrd-kpi-label">
-                                    Present Today
-                                    <span class="hrd-status" title="Attendance status">
-                                        <span class="hrd-status-dot" aria-hidden="true"></span>Live
-                                    </span>
-                                </p>
-                                <strong class="hrd-kpi-value">
-                                    <span th:text="${dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees}">0</span>
-                                    <small th:text="'/ ' + (${dashboard.internalEmployees + dashboard.mahaitEmployees})">/ 0</small>
-                                </strong>
-                                <span class="hrd-kpi-note"><span th:text="${(dashboard.internalEmployees + dashboard.mahaitEmployees) > 0 ? (((dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees) * 200 + (dashboard.internalEmployees + dashboard.mahaitEmployees)) / (2 * (dashboard.internalEmployees + dashboard.mahaitEmployees))) : 0} + '% attendance'">0% attendance</span> &middot; View present / absent <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
-                                <div class="hrd-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                    th:attr="aria-valuenow=${(dashboard.internalEmployees + dashboard.mahaitEmployees) > 0 ? (((dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees) * 200 + (dashboard.internalEmployees + dashboard.mahaitEmployees)) / (2 * (dashboard.internalEmployees + dashboard.mahaitEmployees))) : 0},aria-label='Present employees out of total employees'">
-                                    <span th:style="'width:' + ${(dashboard.internalEmployees + dashboard.mahaitEmployees) > 0 ? (((dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees) * 200 + (dashboard.internalEmployees + dashboard.mahaitEmployees)) / (2 * (dashboard.internalEmployees + dashboard.mahaitEmployees))) : 0} + '%'"></span>
-                                </div>
+                                <p class="hrd-kpi-label">Department Projects</p>
+                                <strong class="hrd-kpi-value" th:text="${dashboard.externalProjects}">0</strong>
+                                <span class="hrd-kpi-note">View project list <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                             </div>
-                         </button>
-                        <!-- <a class="hrd-kpi hrd-kpi-success hrd-kpi-link"
-                            th:href="@{/hr/attendance-today}"
-                            aria-label="Open today's attendance details"> 
-                            <span class="hrd-kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span> 
-                            <div class="hrd-kpi-body">
-                                <p class="hrd-kpi-label">
-                                    Present Today
-                                    <span class="hrd-status" title="Attendance status">
-                                        <span class="hrd-status-dot" aria-hidden="true"></span>Live
-                                    </span>
-                                </p>
-                                <strong class="hrd-kpi-value">
-                                    <span th:text="${dashboard.presentEmployees}">0</span>
-                                    <small th:text="'/ ' + ${dashboard.totalEmployees}">/ 0</small>
-                                </strong>
-                                <span class="hrd-kpi-note" th:text="${dashboard.presentPercent} + '% attendance'">0% attendance</span>
-                                <div class="hrd-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                    th:attr="aria-valuenow=${dashboard.presentPercent},aria-label='Present employees out of total employees'">
-                                    <span th:style="'width:' + ${dashboard.presentPercent} + '%'"></span>
-                                </div>
-                            </div>
-                         </a> -->
+                        </a>
                     </section>
 
                     <section id="hrEmployeeBreakdown" class="hrd-employee-breakdown" hidden
@@ -152,7 +164,7 @@
                                     th:href="@{/hr/attendance-today/details(category='PRESENT')}">
                                     <i class="fa-solid fa-user-check" aria-hidden="true"></i>
                                     <span>Present</span>
-                                    <strong th:text="${dashboard.internalPresentEmployees + dashboard.mahaitPresentEmployees}">0</strong>
+                                    <strong th:text="${staffPresent}">0</strong>
                                 </a>
                                 <div class="hrd-attendance-types">
                                     <a th:href="@{/hr/attendance-today/details(category='PRESENT',recruitmentType='INTERNAL')}">
@@ -168,7 +180,7 @@
                                     th:href="@{/hr/attendance-today/details(category='ABSENT')}">
                                     <i class="fa-solid fa-user-xmark" aria-hidden="true"></i>
                                     <span>Absent</span>
-                                    <strong th:text="${T(java.lang.Math).max(0, dashboard.internalEmployees - dashboard.internalPresentEmployees) + T(java.lang.Math).max(0, dashboard.mahaitEmployees - dashboard.mahaitPresentEmployees)}">0</strong>
+                                    <strong th:text="${staffAbsent}">0</strong>
                                 </a>
                                 <div class="hrd-attendance-types">
                                     <a th:href="@{/hr/attendance-today/details(category='ABSENT',recruitmentType='INTERNAL')}">
@@ -179,6 +191,24 @@
                                         <span>MAHAIT</span><strong th:text="${T(java.lang.Math).max(0, dashboard.mahaitEmployees - dashboard.mahaitPresentEmployees)}">0</strong></a>
                                 </div>
                             </div>
+                        </div>
+                    </section>
+
+                    <!-- Action queue -->
+                    <section class="hrd-actions" th:if="${insights != null}" aria-label="Needs your attention">
+                        <div class="hrd-section-head">
+                            <div>
+                                <span class="hrd-eyebrow">Action queue</span>
+                                <h3>Needs your attention</h3>
+                            </div>
+                        </div>
+                        <div class="hrd-action-grid">
+                            <a class="hrd-action" th:each="item : ${insights.actions}" th:href="@{${item.url}}"
+                                th:classappend="${item.count > 0 ? 'is-' + item.tone : 'is-clear'}">
+                                <i th:class="${item.icon}" aria-hidden="true"></i>
+                                <strong th:text="${item.count}">0</strong>
+                                <span th:text="${item.label}">Item</span>
+                            </a>
                         </div>
                     </section>
 
@@ -202,6 +232,194 @@
                         </div>
                     </section>
 
+
+
+                    <!-- Attendance and workforce -->
+                    <div class="hrd-two-col">
+                        <section class="hrd-card" aria-labelledby="hrdAttTitle">
+                            <div class="hrd-section-head">
+                                <div><span class="hrd-eyebrow">Live</span><h3 id="hrdAttTitle">Attendance today</h3></div>
+                                <a class="hrd-link" th:href="@{/hr/attendance-today}">By cell / designation <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                            <div class="hrd-att-body">
+                                <div class="hrd-donut" role="img"
+                                    th:attr="aria-label=${staffPct + '% present'}"
+                                    th:style="'background:conic-gradient(#2d8a57 0 ' + ${staffPct} + '%, #e9c9c4 0)'">
+                                    <div><strong th:text="${staffPct} + '%'">0%</strong><span>present</span></div>
+                                </div>
+                                <ul class="hrd-legend">
+                                    <li><i class="hrd-dot hrd-dot-green"></i>Present <strong th:text="${staffPresent}">0</strong></li>
+                                    <li><i class="hrd-dot hrd-dot-red"></i>Absent <strong th:text="${staffAbsent}">0</strong></li>
+                                    <li><i class="hrd-dot hrd-dot-blue"></i>Internal present <strong th:text="${dashboard.internalPresentEmployees}">0</strong></li>
+                                    <li><i class="hrd-dot hrd-dot-teal"></i>External present <strong class="hrd-soon">Coming soon</strong></li>
+                                    <li><i class="hrd-dot hrd-dot-amber"></i>MAHAIT present <strong th:text="${dashboard.mahaitPresentEmployees}">0</strong></li>
+                                </ul>
+                            </div>
+                            <h4 class="hrd-sub">Check-in timing</h4>
+                            <div class="hrd-bars" th:with="ci=${dashboard.attendanceSummary}, base=${dashboard.attendanceSummary.checkedInEmployees}">
+                                <div class="hrd-bar-row"><span>Early</span><div><i class="is-green" th:style="'width:' + ${base > 0 ? ci.earlyCheckIns * 100 / base : 0} + '%'"></i></div><strong th:text="${ci.earlyCheckIns}">0</strong></div>
+                                <div class="hrd-bar-row"><span>On time</span><div><i class="is-blue" th:style="'width:' + ${base > 0 ? ci.standardCheckIns * 100 / base : 0} + '%'"></i></div><strong th:text="${ci.standardCheckIns}">0</strong></div>
+                                <div class="hrd-bar-row"><span>Late</span><div><i class="is-amber" th:style="'width:' + ${base > 0 ? ci.lateCheckIns * 100 / base : 0} + '%'"></i></div><strong th:text="${ci.lateCheckIns}">0</strong></div>
+                                <div class="hrd-bar-row"><span>After 11:00</span><div><i class="is-red" th:style="'width:' + ${base > 0 ? ci.afterElevenCheckIns * 100 / base : 0} + '%'"></i></div><strong th:text="${ci.afterElevenCheckIns}">0</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="hrd-card" aria-labelledby="hrdWorkTitle">
+                            <div class="hrd-section-head">
+                                <div><span class="hrd-eyebrow">Workforce</span><h3 id="hrdWorkTitle">Employee mix</h3></div>
+                                <strong class="hrd-big" th:text="${dashboard.totalEmployees}">0</strong>
+                            </div>
+                            <th:block th:if="${dashboard.totalEmployees > 0}" th:with="mahaitPct=${dashboard.mahaitEmployees * 100 / dashboard.totalEmployees}">
+                                <div class="hrd-stack-bar" role="img" aria-label="Employees by recruitment type">
+                                    <i class="is-blue" th:style="'width:' + ${dashboard.internalPercent} + '%'"></i>
+                                    <i class="is-teal" th:style="'width:' + ${dashboard.externalPercent} + '%'"></i>
+                                    <i class="is-amber" th:style="'width:' + ${mahaitPct} + '%'"></i>
+                                </div>
+                            </th:block>
+                            <ul class="hrd-legend hrd-legend-wide">
+                                <li><i class="hrd-dot hrd-dot-blue"></i>Internal <strong th:text="${dashboard.internalEmployees}">0</strong></li>
+                                <li><i class="hrd-dot hrd-dot-teal"></i>External <strong th:text="${dashboard.externalEmployees}">0</strong></li>
+                                <li><i class="hrd-dot hrd-dot-amber"></i>MAHAIT <strong th:text="${dashboard.mahaitEmployees}">0</strong></li>
+                            </ul>
+
+                            <div class="hrd-section-head hrd-head-gap" th:if="${wings != null and !#lists.isEmpty(wings)}">
+                                <div><span class="hrd-eyebrow">Structure</span><h3>Wings</h3></div>
+                                <a class="hrd-link" th:href="@{/hr/wing-reports}">Wing reports <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                            <div class="hrd-bars" th:if="${wings != null and !#lists.isEmpty(wings)}" th:with="wingTotal=${#aggregates.sum(wings.![employeeCount])}">
+                                <a class="hrd-bar-row hrd-bar-link" th:each="wing : ${wings}" th:href="@{/hr/wing-report/{id}(id=${wing.wingId})}">
+                                    <span th:text="${wing.wingName}" th:title="${wing.cellCount + ' cells, ' + wing.projectCount + ' projects'}">Wing</span>
+                                    <div><i class="is-blue" th:style="'width:' + ${wingTotal > 0 ? wing.employeeCount * 100 / wingTotal : 0} + '%'"></i></div>
+                                    <strong th:text="${wing.employeeCount}">0</strong>
+                                </a>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Recruitment -->
+                    <section class="hrd-card" th:if="${insights != null}" aria-labelledby="hrdRecTitle">
+                        <div class="hrd-section-head">
+                            <div><span class="hrd-eyebrow">Recruitment</span><h3 id="hrdRecTitle">Hiring pipeline</h3></div>
+                            <a class="hrd-link" th:href="@{/hr/department-requests}">Department requests <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                        <div class="hrd-mini-stats">
+                            <div><span>Hiring requests pending allocation</span><strong th:text="${insights.hiringRequestsPending}">0</strong></div>
+                            <div><span>In progress</span><strong th:text="${insights.hiringRequestsInProgress}">0</strong></div>
+                            <div><span>Closed</span><strong th:text="${insights.hiringRequestsClosed}">0</strong></div>
+                            <div><span>Onboarded this month</span><strong th:text="${dashboard.onboardingThisMonth}">0</strong></div>
+                            <div><span>Relieving in progress</span><strong th:text="${insights.relievingInProgress}">0</strong></div>
+                            <div><span>Exits this month</span><strong th:text="${insights.exitsThisMonth}">0</strong></div>
+                        </div>
+                        <div class="hrd-three-col">
+                            <div>
+                                <h4 class="hrd-sub">Department requests</h4>
+                                <div class="hrd-bars">
+                                    <div class="hrd-bar-row hrd-bar-wide" th:each="stage : ${insights.requestStages}">
+                                        <span th:text="${stage.label}">Stage</span>
+                                        <div><i class="is-blue" th:style="'width:' + ${stage.percent} + '%'"></i></div>
+                                        <strong th:text="${stage.count}">0</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="hrd-sub">Internal vacancies</h4>
+                                <div class="hrd-bars">
+                                    <div class="hrd-bar-row hrd-bar-wide" th:each="stage : ${insights.vacancyStages}">
+                                        <span th:text="${stage.label}">Stage</span>
+                                        <div><i class="is-teal" th:style="'width:' + ${stage.percent} + '%'"></i></div>
+                                        <strong th:text="${stage.count}">0</strong>
+                                    </div>
+                                </div>
+                                <a class="hrd-link hrd-link-block" th:href="@{/hr/internal-vacancies}">Manage vacancies <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                            <div>
+                                <h4 class="hrd-sub">Candidate funnel</h4>
+                                <div class="hrd-bars">
+                                    <div class="hrd-bar-row hrd-bar-wide" th:each="stage : ${insights.candidateStages}">
+                                        <span th:text="${stage.label}">Stage</span>
+                                        <div><i class="is-amber" th:style="'width:' + ${stage.percent} + '%'"></i></div>
+                                        <strong th:text="${stage.count}">0</strong>
+                                    </div>
+                                </div>
+                                <a class="hrd-link hrd-link-block" th:href="@{/hr/external-interviews}">External interviews <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Payroll (only for users with a payroll permission) -->
+                    <section class="hrd-card" th:if="${insights != null and insights.payroll != null}" aria-labelledby="hrdPayTitle">
+                        <div class="hrd-section-head">
+                            <div><span class="hrd-eyebrow">Payroll</span><h3 id="hrdPayTitle">Payroll overview</h3></div>
+                            <a class="hrd-link" th:href="@{/payroll}">Open payroll <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                        <p class="hrd-empty" th:unless="${insights.payroll.hasData}">
+                            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>No payroll run has been generated yet.
+                        </p>
+                        <th:block th:if="${insights.payroll.hasData}">
+                            <div class="hrd-mini-stats">
+                                <div><span>Month</span><strong th:text="${insights.payroll.periodLabel}">-</strong></div>
+                                <div><span>Employees paid</span><strong th:text="${insights.payroll.employeesPaid}">0</strong></div>
+                                <div><span>Gross salary</span><strong th:text="${insights.payroll.gross}">-</strong></div>
+                                <div><span>Net payable</span><strong th:text="${insights.payroll.net}">-</strong>
+                                    <small th:if="${not #strings.isEmpty(insights.payroll.netChange)}"
+                                        th:classappend="${insights.payroll.netUp} ? 'is-up' : 'is-down'"
+                                        th:text="${insights.payroll.netChange}"></small></div>
+                                <div><span>Deductions</span><strong th:text="${insights.payroll.deductions}">-</strong></div>
+                                <div><span>Pending arrears</span><strong th:text="${insights.payroll.pendingArrears}">0</strong>
+                                    <small th:text="${insights.payroll.pendingArrearsAmount}"></small></div>
+                            </div>
+                            <div class="hrd-two-col hrd-pay-grid">
+                                <div>
+                                    <h4 class="hrd-sub">Run pipeline</h4>
+                                    <div class="hrd-pipeline">
+                                        <a th:href="@{/payroll/runs}"><strong th:text="${insights.payroll.awaitingVerify}">0</strong><span>Awaiting verify</span></a>
+                                        <a th:href="@{/payroll/runs}"><strong th:text="${insights.payroll.awaitingApproval}">0</strong><span>Awaiting approval</span></a>
+                                        <a th:href="@{/payroll/runs}"><strong th:text="${insights.payroll.awaitingLock}">0</strong><span>Awaiting lock</span></a>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="hrd-sub">Net pay, last months</h4>
+                                    <div class="hrd-trend" role="img" aria-label="Net pay for the last months">
+                                        <div class="hrd-trend-col" th:each="bar : ${insights.payroll.trend}" th:classappend="${bar.latest} ? 'is-latest'">
+                                            <span class="hrd-trend-amount" th:text="${bar.amount}">0</span>
+                                            <div class="hrd-trend-track"><i th:style="'height:' + ${bar.percent} + '%'"></i></div>
+                                            <span class="hrd-trend-label" th:text="${bar.label}">Mon</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </th:block>
+                    </section>
+
+                    <!-- Birthdays and anniversaries -->
+                    <div class="hrd-two-col" th:if="${insights != null}">
+                        <section class="hrd-card" aria-labelledby="hrdBdayTitle">
+                            <div class="hrd-section-head"><div><span class="hrd-eyebrow">Next 7 days</span><h3 id="hrdBdayTitle">Birthdays</h3></div>
+                                <span class="hrd-count" th:text="${#lists.size(insights.birthdays)}">0</span></div>
+                            <ul class="hrd-people" th:if="${not #lists.isEmpty(insights.birthdays)}">
+                                <li th:each="person : ${insights.birthdays}">
+                                    <span class="hrd-avatar" th:text="${person.initials}">AB</span>
+                                    <div><strong th:text="${person.name}">Name</strong><span th:text="${person.dateLabel} + ' · turns ' + ${person.years}">1 Jan</span></div>
+                                    <em th:text="${person.when}">Today</em>
+                                </li>
+                            </ul>
+                            <p class="hrd-empty" th:if="${#lists.isEmpty(insights.birthdays)}"><i class="fa-solid fa-cake-candles" aria-hidden="true"></i>No birthdays in the next 7 days.</p>
+                        </section>
+                        <section class="hrd-card" aria-labelledby="hrdAnnTitle">
+                            <div class="hrd-section-head"><div><span class="hrd-eyebrow">Next 7 days</span><h3 id="hrdAnnTitle">Work anniversaries</h3></div>
+                                <span class="hrd-count" th:text="${#lists.size(insights.anniversaries)}">0</span></div>
+                            <ul class="hrd-people" th:if="${not #lists.isEmpty(insights.anniversaries)}">
+                                <li th:each="person : ${insights.anniversaries}">
+                                    <span class="hrd-avatar hrd-avatar-teal" th:text="${person.initials}">AB</span>
+                                    <div><strong th:text="${person.name}">Name</strong><span th:text="${person.dateLabel} + ' · ' + ${person.years} + (${person.years == 1} ? ' year' : ' years')">1 Jan</span></div>
+                                    <em th:text="${person.when}">Today</em>
+                                </li>
+                            </ul>
+                            <p class="hrd-empty" th:if="${#lists.isEmpty(insights.anniversaries)}"><i class="fa-solid fa-award" aria-hidden="true"></i>No work anniversaries in the next 7 days.</p>
+                        </section>
+                    </div>
+
+                    <!-- Calendar -->
                     <section class="hrd-calendar" aria-labelledby="hrCalendarTitle">
                         <div class="hrd-calendar-heading">
                             <div>
@@ -342,85 +560,7 @@
                             </section>
                         </div>
                     </section>
-
-                    <!-- Wing Reports -->
-                    <!-- <section class="panel wing-report-panel">
-                        <div class="panel-title">
-                            <div>
-                                <h4>Wing Reports</h4>
-                                <span class="panel-subtitle">Wing and cell overview</span>
-                            </div>
-                            <a class="wing-load-btn" th:href="@{/hr/wing-reports}">
-                                <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
-                                <span>Open Wing Reports</span>
-                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                            </a>
-                        </div>
-
-                        <div class="wing-summary-grid" th:if="${dashboard.totalWings > 0 or dashboard.totalCells > 0}">
-                            <div>
-                                <span>Total Wings</span>
-                                <strong th:text="${dashboard.totalWings}">0</strong>
-                            </div>
-                            <div>
-                                <span>Total Cells</span>
-                                <strong th:text="${dashboard.totalCells}">0</strong>
-                            </div>
-                        </div>
-                        <p class="hrd-empty" th:unless="${dashboard.totalWings > 0 or dashboard.totalCells > 0}">
-                            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>No data available
-                        </p>
-                    </section> -->
-
-                    <!-- Attendance, employee mix and onboarding -->
-                    <div class="hrd-main-grid">
-                        <div class="hrd-stack">
-                            <!-- <section class="panel">
-                                <div class="panel-title">
-                                    <h4>Employee Mix</h4>
-                                    <span th:text="${dashboard.totalEmployees} + ' employees'">0 employees</span>
-                                </div>
-                                <th:block th:if="${dashboard.totalEmployees > 0}">
-                                    <div class="mix-bar">
-                                        <span class="mix-internal" th:style="'width:' + ${dashboard.internalPercent} + '%'"></span>
-                                        <span class="mix-external" th:style="'width:' + ${dashboard.externalPercent} + '%'"></span>
-                                    </div>
-                                    <div class="hrd-mix-legend">
-                                        <span><i class="hrd-swatch hrd-swatch-internal" aria-hidden="true"></i>Internal:
-                                            <strong th:text="${dashboard.internalEmployees}">0</strong></span>
-                                        <span><i class="hrd-swatch hrd-swatch-external" aria-hidden="true"></i>External:
-                                            <strong th:text="${dashboard.externalEmployees}">0</strong></span>
-                                    </div>
-                                </th:block>
-                                <p class="hrd-empty" th:unless="${dashboard.totalEmployees > 0}">
-                                    <i class="fa-regular fa-folder-open" aria-hidden="true"></i>No data available
-                                </p>
-                            </section> -->
-                        </div>
-
-                        <!-- <section class="panel">
-                            <div class="panel-title">
-                                <h4>Department Onboarding</h4>
-                            </div>
-                            <div class="dept-list" th:unless="${#lists.isEmpty(dashboard.departmentOnboarding)}">
-                                <div class="dept-row" th:each="dept : ${dashboard.departmentOnboarding}">
-                                    <div class="d-flex justify-content-between gap-2">
-                                        <span th:text="${dept.department}">Department</span>
-                                        <span class="text-nowrap"><strong th:text="${dept.count}">0</strong>/<span
-                                                th:text="${dept.target}">0</span></span>
-                                    </div>
-                                    <div class="progress dept-progress">
-                                        <div class="progress-bar" role="progressbar"
-                                            th:style="'width:' + ${dept.target > 0 ? (dept.count * 100 > dept.target * 100 ? 100 : (dept.count * 100) / dept.target) : 0} + '%'">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <p class="hrd-empty" th:if="${#lists.isEmpty(dashboard.departmentOnboarding)}">
-                                <i class="fa-regular fa-folder-open" aria-hidden="true"></i>No data available
-                            </p>
-                        </section> -->
-                    </div>
+                    </th:block>
                 </div>
             </div>
         </section>

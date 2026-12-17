@@ -17,6 +17,9 @@ import jakarta.persistence.LockModeType;
 
 @Repository
 public interface AssetAllocationRepository extends JpaRepository<AssetAllocationEntity, Long> {
+    @EntityGraph(attributePaths = { "asset", "asset.assetCategory" })
+    java.util.List<AssetAllocationEntity> findByEmployee_EmployeeIdOrderByAllocatedDateDescIdDesc(Long employeeId);
+
     @EntityGraph(attributePaths = { "asset", "asset.assetCategory", "employee" })
     Page<AssetAllocationEntity> findByAllocationStatus(String allocationStatus, Pageable pageable);
 

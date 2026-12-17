@@ -18,6 +18,8 @@ import com.maharecruitment.gov.in.web.service.dashboard.model.HRAttendanceSummar
 import com.maharecruitment.gov.in.web.service.dashboard.model.HRCalendarHighlightsView;
 import com.maharecruitment.gov.in.web.service.dashboard.model.HRCurrentCalendarEntryView;
 import com.maharecruitment.gov.in.web.service.dashboard.model.HRDashboardView;
+import com.maharecruitment.gov.in.web.service.dashboard.model.HRInsightsView;
+import com.maharecruitment.gov.in.web.service.dashboard.model.HRWingDirectoryItemView;
 import com.maharecruitment.gov.in.web.service.dashboard.model.HRUpcomingHolidayView;
 import com.maharecruitment.gov.in.web.service.dashboard.model.ProjectScopeListItemView;
 
@@ -58,16 +60,17 @@ class HRDashboardTemplateTest {
                 .contains("Onboarded This Month")
                 .contains("Total Cells")
                 .contains("Present Today")
-                .contains("/ 50")
-                .contains("80% attendance")
-                .contains("width:80%")
+                .contains("/ 35")
+                .contains("86% attendance")
+                .contains("width:86%")
                 .contains("Team Hierarchy")
                 .contains("Today's Attendance")
                 .contains("hrAttendanceBreakdown")
                 .doesNotContain("<h4>Attendance Today</h4>")
                 .doesNotContain("attendance-panel-grid")
-                .doesNotContain("Total Projects", "Internal Projects", "External Projects")
-                .doesNotContain("Internal Portal", "External Portal")
+                .doesNotContain("Internal Portal", "External Portal", "Employees by department")
+                .contains("Absent Today", "Employee mix", "Attendance today", "Check-in timing")
+                .doesNotContain("Net Payroll", "Total Projects", "Payroll overview")
                 .contains("Calendar Highlights")
                 .contains("Events &amp; Festivals")
                 .contains("Navratri Celebration")
@@ -111,13 +114,50 @@ class HRDashboardTemplateTest {
                 .contains("category='ABSENT',recruitmentType='EXTERNAL'");
     }
 
+    @Test
+    void insightsPayrollRecruitmentAndWingsRender() throws Exception {
+        HRInsightsView.PayrollSummary payroll = new HRInsightsView.PayrollSummary(true, "Nov 2026", 40, "\u20B94.00 L",
+                "\u20B93.50 L", "\u20B950000", "+2.0% vs Oct 2026", true, 1, 2, 3, 4, "\u20B920000",
+                List.of(new HRInsightsView.TrendBar("Oct 2026", "\u20B93.40 L", 90, false),
+                        new HRInsightsView.TrendBar("Nov 2026", "\u20B93.50 L", 100, true)));
+        HRInsightsView insights = new HRInsightsView(
+                List.of(new HRInsightsView.ActionItem("Department requests awaiting HR", 3, "/hr/department-requests",
+                        "red", "fa-solid fa-inbox")),
+                List.of(new HRInsightsView.StageCount("Completed", 5, 100)),
+                List.of(new HRInsightsView.StageCount("Open", 2, 40)),
+                List.of(new HRInsightsView.StageCount("Shortlisted", 1, 20)),
+                1, 2, 3, 4, 5, 6, payroll,
+                List.of(new HRInsightsView.PersonEvent("Asha Patil", "AP", "10 Oct", 30, "Tomorrow")),
+                List.of(new HRInsightsView.PersonEvent("Ravi Kale", "RK", "12 Oct", 3, "In 3 days")));
+        String rendered = render(new HRDashboardView(
+                9, 4, 5, 6, 30, 15, 5, 50, 40, 10, 22, 8, 10, 80,
+                new HRAttendanceSummaryView(38, 10, 20, 6, 2),
+                3, 7, 12, 60, 40,
+                List.of(new DepartmentOnboardingView("Finance Department", 5, 5)),
+                List.of(), List.of(),
+                new HRCalendarHighlightsView(TODAY, TODAY.plusDays(10), List.of(), List.of())),
+                insights,
+                List.of(new HRWingDirectoryItemView(1L, "Wing A", 3, 2, 20)));
+
+        assertThat(rendered)
+                .contains("Needs your attention", "Department requests awaiting HR")
+                .contains("Hiring pipeline", "Candidate funnel", "Shortlisted")
+                .contains("Payroll overview", "Nov 2026", "+2.0% vs Oct 2026")
+                .contains("Asha Patil", "Ravi Kale", "Wing A");
+    }
+
     private String render(HRDashboardView dashboard) throws Exception {
+        return render(dashboard, null, null);
+    }
+
+    private String render(HRDashboardView dashboard, HRInsightsView insights, List<HRWingDirectoryItemView> wings)
+            throws Exception {
         String template = Files.readString(DASHBOARD_TEMPLATE_PATH)
                 .replaceAll("(?s)<!--.*?-->", "")
                 .replace(
                         "th:src=\"@{/documents/view(path=${photoToken})}\"",
                         "th:src=\"${'/documents/view?path=' + photoToken}\"");
-        int start = template.indexOf("<section class=\"hrd-kpi-grid\"");
+        int start = template.indexOf("<th:block th:with=\"staffTotal");
         int end = template.lastIndexOf("</th:block>", template.indexOf("<script>", start));
         String page = template.substring(start, end)
                 .replaceAll("\\s+th:href=\"[^\"]+\"", "");
@@ -129,6 +169,8 @@ class HRDashboardTemplateTest {
         engine.setTemplateResolver(resolver);
         Context context = new Context();
         context.setVariable("dashboard", dashboard);
+        context.setVariable("insights", insights);
+        context.setVariable("wings", wings);
         return engine.process(page, context);
     }
 }

@@ -19,6 +19,9 @@ import com.maharecruitment.gov.in.web.service.dashboard.model.HRWingReportsView;
 class HRControllerTest {
 
     @Mock
+    private com.maharecruitment.gov.in.web.service.dashboard.HRDashboardInsightsService insightsService;
+
+    @Mock
     private HRDashboardService dashboardService;
 
     @Mock
@@ -36,12 +39,14 @@ class HRControllerTest {
     @Test
     void dashboardUsesSingleViewModel() {
         when(dashboardService.getDashboard()).thenReturn(dashboard);
+        when(dashboardService.getWingReports()).thenReturn(wingDirectory);
         ExtendedModelMap model = new ExtendedModelMap();
 
-        String view = controller().hrDashboard(model);
+        String view = controller().hrDashboard(model, null);
 
         assertThat(view).isEqualTo("hr/hr_dashboard");
-        assertThat(model).containsOnlyKeys("dashboard").containsEntry("dashboard", dashboard);
+        assertThat(model).containsOnlyKeys("dashboard", "insights", "wings")
+                .containsEntry("dashboard", dashboard);
     }
 
     @Test
@@ -93,6 +98,6 @@ class HRControllerTest {
     }
 
     private HRController controller() {
-        return new HRController(dashboardService);
+        return new HRController(dashboardService, insightsService);
     }
 }

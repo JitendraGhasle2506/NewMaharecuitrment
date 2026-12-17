@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Department Projects</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/hr-dashboard.css(v='20261126-2')}">
+    <link rel="stylesheet" th:href="@{/css/hr-dashboard-insights.css(v='20261217-3')}">
+</head>
+
+<body class="hr-shell">
+
+    <th:block th:replace="~{header/header :: var-sidebar-header('Home', 'Department Projects', ~{::section})}">
+        <section>
+            <div class="card add-emp-card">
+                <div class="card-body hrd-page">
+                    <section class="hrd-card" aria-labelledby="hrdExtProjTitle">
+                        <div class="hrd-section-head">
+                            <div>
+                                <span class="hrd-eyebrow">Projects</span>
+                                <h3 id="hrdExtProjTitle">Department projects
+                                    <span class="hrd-count" th:text="${#lists.size(projects)}">0</span></h3>
+                            </div>
+                            <a class="hrd-link" th:href="@{/hr/dashboard}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to dashboard</a>
+                        </div>
+                        <input type="search" id="hrdProjectFilter" class="hrd-filter" placeholder="Search by project name or code"
+                            aria-label="Search department projects" th:if="${not #lists.isEmpty(projects)}">
+                        <div class="hrd-table-wrap" th:if="${not #lists.isEmpty(projects)}">
+                            <table class="hrd-table" id="hrdProjectTable">
+                                <thead><tr><th scope="col">#</th><th scope="col">Project code</th><th scope="col">Project name</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="project, st : ${projects}">
+                                        <td th:text="${st.count}">1</td>
+                                        <td th:text="${project.code != null ? project.code : '-'}">CODE</td>
+                                        <td th:text="${project.name}">Project</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="hrd-empty" th:if="${#lists.isEmpty(projects)}">
+                            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>No department projects found.
+                        </p>
+                    </section>
+                </div>
+            </div>
+        </section>
+    </th:block>
+    <script>
+        (function () {
+            const filter = document.getElementById('hrdProjectFilter');
+            const rows = document.querySelectorAll('#hrdProjectTable tbody tr');
+            if (!filter) { return; }
+            filter.addEventListener('input', () => {
+                const term = filter.value.trim().toLowerCase();
+                rows.forEach((row) => { row.hidden = term !== '' && !row.textContent.toLowerCase().includes(term); });
+            });
+        })();
+    </script>
+</body>
+
+</html>
