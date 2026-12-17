@@ -46,3 +46,31 @@
     .employee-dashboard-home .employee-dashboard .ea-summary { grid-column: 1 / -1; }
     .employee-dashboard-home .employee-dashboard .ea-summary li { flex: 1; min-width: 0; }
 }
+
+/* Overview cards open their content on click; the content is hidden until then */
+.employee-dashboard-home .dashboard-overview-card { cursor: pointer; }
+.employee-dashboard-home .dashboard-overview-card.is-active { border-color: #1f4f78; box-shadow: 0 0 0 2px rgba(31, 79, 120, .18), 0 6px 18px rgba(18, 39, 67, .1); }
+.employee-dashboard-home .dashboard-overview-card.is-active > i.fa-arrow-down { transform: rotate(180deg); }
+.employee-dashboard-home .ed-focus-reset { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 var(--ed-gap); padding: .45rem .9rem; border: 1px solid #d9e3ec; border-radius: 999px; background: #fff; color: #1f4f78; font-size: .84rem; font-weight: 800; cursor: pointer; }
+.employee-dashboard-home .ed-focus-reset[hidden] { display: none; }
+.employee-dashboard-home .ed-focus-reset:hover { background: #e8f0f7; }
+
+.employee-dashboard:not(.ed-focus) .dashboard-community-grid,
+.employee-dashboard:not(.ed-focus) #dashboardHolidays,
+.employee-dashboard:not(.ed-focus) .dashboard-team-hierarchy { display: none !important; }
+.employee-dashboard.ed-focus > :not(.dashboard-intro):not(.dashboard-overview):not(.ed-focus-reset):not(.dashboard-community-grid):not(#dashboardHolidays):not(.birthday-wish-feedback):not(.birthday-wishes-widget):not(.dashboard-team-hierarchy) { display: none !important; }
+.employee-dashboard.ed-focus:not([data-focus="hierarchy"]) .dashboard-team-hierarchy,
+.employee-dashboard[data-focus="hierarchy"] .dashboard-community-grid,
+.employee-dashboard[data-focus="hierarchy"] #dashboardHolidays,
+.employee-dashboard[data-focus="hierarchy"] .birthday-wishes-widget,
+.employee-dashboard[data-focus="hierarchy"] .birthday-wish-feedback,
+.employee-dashboard[data-focus="celebrations"] #dashboardAnnouncements,
+.employee-dashboard[data-focus="celebrations"] #dashboardHolidays,
+.employee-dashboard[data-focus="announcements"] #dashboardCelebrations,
+.employee-dashboard[data-focus="announcements"] #dashboardHolidays,
+.employee-dashboard[data-focus="announcements"] .birthday-wishes-widget,
+.employee-dashboard[data-focus="holidays"] .dashboard-community-grid,
+.employee-dashboard[data-focus="holidays"] .birthday-wishes-widget { display: none !important; }
+.employee-dashboard.ed-focus .dashboard-community-grid { grid-template-columns: 1fr !important; }
+.employee-dashboard.ed-focus .celebration-list,
+.employee-dashboard.ed-focus .announcement-list { max-height: none; }

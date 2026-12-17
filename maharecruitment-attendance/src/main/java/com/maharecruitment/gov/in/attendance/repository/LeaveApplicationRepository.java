@@ -22,6 +22,14 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
 
     List<LeaveApplicationEntity> findByEmployeeIdOrderByApplicationDateDesc(Long employeeId);
 
+    /** Dashboard summary: three most recent applications, without loading the whole history. */
+    List<LeaveApplicationEntity> findTop3ByEmployeeIdOrderByStartDateDesc(Long employeeId);
+
+    /** Dashboard summary: [status, count] rows computed in the database. */
+    @Query("select upper(trim(l.status)), count(l) from LeaveApplicationEntity l "
+            + "where l.employeeId = :employeeId group by upper(trim(l.status))")
+    List<Object[]> countByStatusForEmployee(@Param("employeeId") Long employeeId);
+
     List<LeaveApplicationEntity> findByEmployeeIdInAndStatusOrderByApplicationDateDesc(List<Long> employeeIds, String status);
     
     List<LeaveApplicationEntity> findByEmployeeIdInAndStatusInOrderByApplicationDateDesc(List<Long> employeeIds, List<String> statuses);
