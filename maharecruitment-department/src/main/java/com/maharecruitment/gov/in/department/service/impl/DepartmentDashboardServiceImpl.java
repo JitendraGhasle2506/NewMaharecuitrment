@@ -84,7 +84,7 @@ public class DepartmentDashboardServiceImpl implements DepartmentDashboardServic
 
         // Fetch all employees for the department
         List<EmployeeEntity> employees = employeeRepository
-                .findByDepartmentRegistration_DepartmentRegistrationId(resolvedRegistrationId);
+                .findByDepartmentRegistration_DepartmentRegistrationIdAndStatusIgnoreCase(resolvedRegistrationId, "ACTIVE");
 
         int employeeCount = employees.size();
 

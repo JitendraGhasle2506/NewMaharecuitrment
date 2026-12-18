@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
@@ -51,10 +52,14 @@ public class HodDashboardService {
         if (hodUserId == null) {
             return HodDashboardView.empty();
         }
-        List<Long> employeeIds = employeeRepository.findByUser_Id(hodUserId)
+        List<Long> scopedIds = employeeRepository.findByUser_Id(hodUserId)
                 .map(employee -> employeeHierarchyService.subordinateIds(
                         employee.getEmployeeId(), EmployeeReportingType.PRIMARY))
                 .orElseGet(() -> reportingManagerService.getEffectiveEmployeeIdsForAuthority(hodUserId));
+        List<EmployeeEntity> activeEmployees = scopedIds.isEmpty() ? List.of()
+                : employeeRepository.findByEmployeeIdInOrderByFullNameAscEmployeeIdAsc(scopedIds).stream()
+                        .filter(employee -> "ACTIVE".equalsIgnoreCase(employee.getStatus())).toList();
+        List<Long> employeeIds = activeEmployees.stream().map(employee -> employee.getEmployeeId()).toList();
         List<EmployeeCellMappingEntity> employeeCellMappings = employeeIds.isEmpty()
                 ? List.of()
                 : employeeCellMappingRepository.findByEmployeeEmployeeIdInOrderByEmployeeEmployeeIdAsc(employeeIds);
@@ -81,7 +86,7 @@ public class HodDashboardService {
 
         Map<Long, EmployeeView> employeeViewsById = new LinkedHashMap<>();
         if (!employeeIds.isEmpty()) {
-            employeeRepository.findByEmployeeIdInOrderByFullNameAscEmployeeIdAsc(employeeIds).forEach(employee ->
+            activeEmployees.forEach(employee ->
                     employeeViewsById.put(employee.getEmployeeId(), toEmployeeView(
                             employee,
                             cellMappingsByEmployeeId.get(employee.getEmployeeId()),
@@ -243,7 +248,7 @@ public class HodDashboardService {
     }
 
     private EmployeeView toEmployeeView(
-            com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity employee,
+            EmployeeEntity employee,
             EmployeeCellMappingEntity cellMapping,
             EmployeeProjectMappingEntity projectMapping) {
         return new EmployeeView(

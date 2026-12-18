@@ -269,7 +269,7 @@ public class HRDashboardServiceImpl implements HRDashboardService {
         LocalDate today = LocalDate.now();
         AttendanceSnapshot attendance = loadAttendanceSnapshot(
                 today,
-                employeeRepository.countActiveAttendanceEmployees());
+                employeeRepository.countByStatusIgnoreCase(ACTIVE_EMPLOYEE_STATUS));
         return new HRTodayAttendanceView(
                 today,
                 attendance.totalEmployees(),

@@ -113,7 +113,7 @@ public class InternalAttendanceReportController {
         filter.setMahaitOnly(mahaitOnly);
         if (mahaitOnly) {
             filter.setAgencyId(null);
-            filter.setEmployeeStatus("ALL");
+            filter.setEmployeeStatus("ACTIVE");
         }
         return internalAttendanceReportService.buildReport(filter);
     }

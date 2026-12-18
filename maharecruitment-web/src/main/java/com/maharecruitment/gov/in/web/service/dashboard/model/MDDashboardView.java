@@ -8,6 +8,7 @@ public record MDDashboardView(
         int externalProjects,
         int onboardingThisMonth,
         int internalEmployees,
+        int mahaitEmployees,
         int externalEmployees,
         int totalEmployees,
         int presentEmployees,

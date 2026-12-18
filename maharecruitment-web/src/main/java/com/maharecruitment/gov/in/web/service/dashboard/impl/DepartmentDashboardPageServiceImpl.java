@@ -2,6 +2,7 @@ package com.maharecruitment.gov.in.web.service.dashboard.impl;
 
 import java.time.LocalDate;
 import java.util.List;
+import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
 import java.util.Objects;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,6 +33,7 @@ public class DepartmentDashboardPageServiceImpl implements DepartmentDashboardPa
     private final UserAffiliationService userAffiliationService;
     private final DepartmentMstRepository departmentMstRepository;
     private final SubDepartmentRepository subDepartmentRepository;
+    private final EmployeeRepository employeeRepository;
 
     public DepartmentDashboardPageServiceImpl(
             ObjectProvider<DepartmentDashboardService> departmentDashboardServiceProvider,
@@ -39,7 +41,8 @@ public class DepartmentDashboardPageServiceImpl implements DepartmentDashboardPa
             UserRepository userRepository,
             UserAffiliationService userAffiliationService,
             DepartmentMstRepository departmentMstRepository,
-            SubDepartmentRepository subDepartmentRepository) {
+            SubDepartmentRepository subDepartmentRepository, EmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
         this.departmentDashboardServiceProvider = departmentDashboardServiceProvider;
         this.departmentRegistrationRepository = departmentRegistrationRepository;
         this.userRepository = userRepository;
@@ -66,33 +69,9 @@ public class DepartmentDashboardPageServiceImpl implements DepartmentDashboardPa
         long seed = Math.abs(Objects.hashCode(resolvedRegistrationId));
         int registeredProjectCount = 14 + (int) (seed % 9);
         int runningProjectCount = 3 + (int) (seed % 3);
-        int employeeCount = 48 + (int) (seed % 35);
-
-        List<DepartmentRunningProjectView> runningProjects = List.of(
-                new DepartmentRunningProjectView(
-                        "DEP-" + (110 + seed % 20),
-                        "Contract Staff Onboarding",
-                        LocalDate.now().minusDays(35),
-                        18 + (int) (seed % 5),
-                        "Running",
-                        true,
-                        101L + seed % 10),
-                new DepartmentRunningProjectView(
-                        "DEP-" + (210 + seed % 20),
-                        "Field Deployment Phase-2",
-                        LocalDate.now().minusDays(21),
-                        14 + (int) (seed % 7),
-                        "Running",
-                        false,
-                        201L + seed % 10),
-                new DepartmentRunningProjectView(
-                        "DEP-" + (310 + seed % 20),
-                        "Back-office Verification",
-                        LocalDate.now().minusDays(9),
-                        10 + (int) (seed % 4),
-                        "Running",
-                        true,
-                        301L + seed % 10));
+        int employeeCount = resolvedRegistrationId == null ? 0 : employeeRepository
+                .findByDepartmentRegistration_DepartmentRegistrationIdAndStatusIgnoreCase(resolvedRegistrationId, "ACTIVE").size();
+        List<DepartmentRunningProjectView> runningProjects = List.of();
 
         int pendingPaymentCount = 1 + (int) (seed % 4);
 

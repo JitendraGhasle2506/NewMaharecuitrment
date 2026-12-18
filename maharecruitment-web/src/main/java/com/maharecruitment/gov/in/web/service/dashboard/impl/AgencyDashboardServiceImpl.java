@@ -52,7 +52,7 @@ public class AgencyDashboardServiceImpl implements AgencyDashboardService {
         long candidatesSubmitted = agencyCandidatePreOnboardingRepository.countByInterviewDetailAgencyAgencyId(agencyId);
         long interviewsScheduled = recruitmentInterviewDetailRepository
                 .countByAgencyAgencyIdAndInterviewDateTimeIsNotNull(agencyId);
-        long onboardedEmployees = employeeRepository.countByAgencyAgencyId(agencyId);
+        long onboardedEmployees = employeeRepository.countByAgencyAgencyIdAndStatusIgnoreCase(agencyId, "ACTIVE");
 
         List<AgencyTaskView> recentNotifications = agencyNotificationTrackingRepository
                 .findRecentVisibleNotificationsByAgency(agencyId,

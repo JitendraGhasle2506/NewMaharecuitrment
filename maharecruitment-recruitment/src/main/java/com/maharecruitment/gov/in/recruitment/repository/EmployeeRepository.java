@@ -810,9 +810,9 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
             """)
     List<EmployeeDepartmentCountProjection> summarizeEmployeeCountsByDepartment();
 
-    long countByAgencyAgencyId(Long agencyId);
+    long countByAgencyAgencyIdAndStatusIgnoreCase(Long agencyId, String status);
 
-    List<EmployeeEntity> findByDepartmentRegistration_DepartmentRegistrationId(Long id);
+    List<EmployeeEntity> findByDepartmentRegistration_DepartmentRegistrationIdAndStatusIgnoreCase(Long id, String status);
 
     List<EmployeeEntity> findByDepartmentRegistration_DepartmentRegistrationIdAndRecruitmentType(Long id,
             String recruitmentType);

@@ -28,7 +28,7 @@ public class MDDashboardServiceImpl implements MDDashboardService {
 
     private static final String INTERNAL = "INTERNAL";
     private static final String EXTERNAL = "EXTERNAL";
-    private static final String PRESENT = "PRESENT";
+    private static final String MAHAIT = "MAHAIT";
     private static final String UNASSIGNED_CELL = "Unassigned Cell";
 
     private final ProjectMstRepository projectMstRepository;
@@ -44,9 +44,9 @@ public class MDDashboardServiceImpl implements MDDashboardService {
         long internalProjects = projectMstRepository.countByProjectScopeType(ProjectScopeType.INTERNAL);
         long externalProjects = projectMstRepository.countByProjectScopeType(ProjectScopeType.EXTERNAL);
 
-        long internalEmployees = employeeRepository.countByRecruitmentType(INTERNAL);
-        long externalEmployees = employeeRepository.countByRecruitmentType(EXTERNAL);
-        long totalEmployees = employeeRepository.count();
+        long internalEmployees = employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(INTERNAL, "ACTIVE");
+        long externalEmployees = employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(EXTERNAL, "ACTIVE");
+        long totalEmployees = employeeRepository.countByStatusIgnoreCase("ACTIVE");
 
         LocalDate today = LocalDate.now();
         long presentEmployees = countPresentEmployees(today);
@@ -67,6 +67,7 @@ public class MDDashboardServiceImpl implements MDDashboardService {
                 toInt(externalProjects),
                 toInt(onboardingThisMonth),
                 toInt(internalEmployees),
+                toInt(employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(MAHAIT, "ACTIVE")),
                 toInt(externalEmployees),
                 toInt(totalEmployees),
                 toInt(presentEmployees),
@@ -80,7 +81,9 @@ public class MDDashboardServiceImpl implements MDDashboardService {
     }
 
     private long countPresentEmployees(LocalDate date) {
-        return dailyAttendanceInternalRepository.countByAttendanceDateAndStatusIgnoreCase(date, PRESENT)
+        var summary = dailyAttendanceInternalRepository.summarizeAttendanceByDate(
+                date, java.time.LocalTime.of(9, 45), java.time.LocalTime.of(10, 15), java.time.LocalTime.of(11, 0));
+        return (summary == null || summary.getPresentCount() == null ? 0L : summary.getPresentCount())
                 + attendanceRegisterRepo.countExternalPresentByMonthYearDay(
                         date.getMonthValue(),
                         date.getYear(),

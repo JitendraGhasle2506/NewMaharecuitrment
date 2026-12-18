@@ -32,7 +32,7 @@ class MahaitAttendanceReportControllerTest {
             InternalAttendanceReportFilter filter = invocation.getArgument(0);
             assertThat(filter.isMahaitOnly()).isTrue();
             assertThat(filter.getAgencyId()).isNull();
-            assertThat(filter.getEmployeeStatus()).isEqualTo("ALL");
+            assertThat(filter.getEmployeeStatus()).isEqualTo("ACTIVE");
             var report = new InternalAttendanceReportView();
             report.setFilter(filter);
             report.setRows(List.of());
@@ -51,7 +51,7 @@ class MahaitAttendanceReportControllerTest {
 
         MockMvcBuilders.standaloneSetup(controller).build()
                 .perform(get(InternalAttendanceReportController.MAHAIT_PATH + suffix)
-                        .param("mahaitOnly", "false").param("agencyId", "8").param("employeeStatus", "ACTIVE"))
+                        .param("mahaitOnly", "false").param("agencyId", "8").param("employeeStatus", "ALL"))
                 .andExpect(status().isOk());
     }
 }

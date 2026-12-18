@@ -217,7 +217,7 @@ class HRDashboardServiceImplTest {
 
     @Test
     void getTodayAttendanceLoadsCellDetailsOnlyForDedicatedPage() {
-        when(employeeRepository.countActiveAttendanceEmployees()).thenReturn(20L);
+        when(employeeRepository.countByStatusIgnoreCase("ACTIVE")).thenReturn(20L);
         when(dailyAttendanceInternalRepository.summarizeAttendanceByDate(
                 any(LocalDate.class),
                 eq(LocalTime.of(9, 45)),
@@ -303,7 +303,7 @@ class HRDashboardServiceImplTest {
 
     @Test
     void getTodayAttendanceLoadsDesignationSummaryOnlyWhenSelected() {
-        when(employeeRepository.countActiveAttendanceEmployees()).thenReturn(10L);
+        when(employeeRepository.countByStatusIgnoreCase("ACTIVE")).thenReturn(10L);
         when(dailyAttendanceInternalRepository.summarizeAttendanceByDate(
                 any(LocalDate.class),
                 eq(LocalTime.of(9, 45)),
@@ -401,7 +401,7 @@ class HRDashboardServiceImplTest {
 
     @Test
     void getTodayAttendanceLoadsExternalDepartmentSummaryOnlyWhenSelected() {
-        when(employeeRepository.countActiveAttendanceEmployees()).thenReturn(10L);
+        when(employeeRepository.countByStatusIgnoreCase("ACTIVE")).thenReturn(10L);
         when(dailyAttendanceInternalRepository.summarizeAttendanceByDate(
                 any(LocalDate.class),
                 eq(LocalTime.of(9, 45)),

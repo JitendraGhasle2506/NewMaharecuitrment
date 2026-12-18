@@ -32,14 +32,15 @@ public interface DepartmentProjectApplicationRepository extends JpaRepository<De
                     when trim(coalesce(cell.cellName, '')) = '' then :unassignedCell
                     else trim(cell.cellName)
                 end as cellName,
-                coalesce(sum(case when upper(trim(coalesce(employee.recruitmentType, ''))) = :internalType then 1 else 0 end), 0) as internalEmployees,
-                coalesce(sum(case when upper(trim(coalesce(employee.recruitmentType, ''))) = :externalType then 1 else 0 end), 0) as externalEmployees
+                count(distinct case when upper(trim(coalesce(employee.recruitmentType, ''))) = :internalType then employee.employeeId else null end) as internalEmployees,
+                count(distinct case when upper(trim(coalesce(employee.recruitmentType, ''))) = :externalType then employee.employeeId else null end) as externalEmployees
             from ProjectMst project
             left join project.cell cell,
                  DepartmentProjectApplicationEntity application,
                  EmployeeEntity employee
             where application.departmentProjectApplicationId = project.applicationId
               and employee.requestId = application.requestId
+              and upper(employee.status) = 'ACTIVE'
               and trim(coalesce(employee.requestId, '')) <> ''
             group by
                 case

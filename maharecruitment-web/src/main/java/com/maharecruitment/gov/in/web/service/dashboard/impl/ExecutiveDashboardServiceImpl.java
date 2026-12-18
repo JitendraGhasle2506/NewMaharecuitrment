@@ -33,10 +33,10 @@ public class ExecutiveDashboardServiceImpl implements ExecutiveDashboardService 
     @Transactional(readOnly = true)
     public ExecutiveDashboardView getDashboard() {
         return new ExecutiveDashboardView(
-                employeeRepository.count(),
-                employeeRepository.countByRecruitmentType(INTERNAL),
-                employeeRepository.countByRecruitmentType(MAHAIT),
-                employeeRepository.countByRecruitmentType(EXTERNAL),
+                employeeRepository.countByStatusIgnoreCase("ACTIVE"),
+                employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(INTERNAL, "ACTIVE"),
+                employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(MAHAIT, "ACTIVE"),
+                employeeRepository.countByRecruitmentTypeAndStatusIgnoreCase(EXTERNAL, "ACTIVE"),
                 projectRepository.count(),
                 cellRepository.count());
     }

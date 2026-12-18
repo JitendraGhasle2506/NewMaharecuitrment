@@ -50,6 +50,11 @@
                     <span>Internal Employees</span>
                     <strong th:text="${dashboard.internalEmployees}">0</strong>
                 </article>
+                <article class="md-kpi-card md-kpi-brand md-focus-trigger" data-focus-panel="employees" tabindex="0">
+                    <i class="fa-solid fa-users"></i>
+                    <span>MahaIT Employees</span>
+                    <strong th:text="${dashboard.mahaitEmployees}">0</strong>
+                </article>
                 <article class="md-kpi-card md-kpi-accent md-focus-trigger" data-focus-panel="employees" tabindex="0">
                     <i class="fa-solid fa-id-card-clip"></i>
                     <span>External Employees</span>
@@ -85,6 +90,7 @@
             <section class="md-panel md-explorer" id="mdExplorer"
                 th:attr="data-total-employees=${dashboard.totalEmployees},
                     data-internal-employees=${dashboard.internalEmployees},
+                    data-mahait-employees=${dashboard.mahaitEmployees},
                     data-external-employees=${dashboard.externalEmployees},
                     data-present-employees=${dashboard.presentEmployees},
                     data-absent-employees=${dashboard.absentEmployees},
@@ -142,6 +148,10 @@
                                 <span class="md-dot md-dot-internal"></span>
                                 Internal
                                 <strong th:text="${dashboard.internalEmployees}">0</strong>
+                            </div>
+                            <div class="md-mini-stat">
+                                MahaIT
+                                <strong th:text="${dashboard.mahaitEmployees}">0</strong>
                             </div>
                             <div class="md-mini-stat">
                                 <span class="md-dot md-dot-external"></span>
@@ -340,6 +350,7 @@
                     total: value('totalEmployees'),
                     type: 'donut',
                     items: [
+                        { label: 'MahaIT', value: value('mahaitEmployees'), color: '#855bb3' },
                         { label: 'Internal', value: value('internalEmployees'), color: '#1f4f78' },
                         { label: 'External', value: value('externalEmployees'), color: '#0f8b8d' }
                     ]
