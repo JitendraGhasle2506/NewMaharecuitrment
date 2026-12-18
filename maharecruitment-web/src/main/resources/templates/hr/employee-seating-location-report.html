@@ -54,6 +54,14 @@
         .seat-report .sr-loc-bg { fill: #eaf0f7; }
         .seat-report .sr-loc-fg { fill: #2563eb; }
         .seat-report .sr-loc-row.none .sr-loc-fg { fill: #f59e0b; }
+        .seat-report .sr-loc-lead { padding: 10px 12px; border-radius: 12px; background: #fff7e6; border: 1px solid #f4d9a8; }
+        .seat-report .sr-loc-lead .sr-loc-count small { font-weight: 600; color: #8a5a00; }
+        .seat-report .sr-loc-mapped { margin-top: 14px; }
+        .seat-report .sr-loc-more { margin-top: 12px; }
+        .seat-report .sr-loc-more summary { cursor: pointer; font-size: .82rem; font-weight: 800; color: #1f4e79; list-style: none; }
+        .seat-report .sr-loc-more summary::before { content: '+ '; }
+        .seat-report .sr-loc-more[open] summary::before { content: '- '; }
+        .seat-report .sr-loc-scroll { max-height: 260px; overflow-y: auto; margin-top: 10px; padding-right: 6px; scrollbar-width: thin; }
         .seat-report .sr-loc-count { min-width: 40px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
         @media (max-width: 1100px) { .seat-report .sr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .seat-report .sr-panels { grid-template-columns: 1fr; } }
         @media (max-width: 560px) { .seat-report .sr-grid { grid-template-columns: 1fr; } .seat-report .sr-cover { flex-direction: column; align-items: flex-start; } .seat-report .sr-loc-row { grid-template-columns: 1fr auto; } .seat-report .sr-loc-track { grid-column: 1 / -1; order: 3; } }
@@ -142,13 +150,30 @@
                         </div>
                         <div class="sr-panel">
                             <h3>Employees by seating location</h3>
-                            <div class="sr-loc">
-                                <div class="sr-loc-row" th:each="row : ${summary}" th:classappend="${row.label == 'Not mapped'} ? 'none'">
+                            <div class="sr-loc" th:if="${notMappedRow != null}">
+                                <div class="sr-loc-row none sr-loc-lead">
+                                    <span class="sr-loc-name">Not mapped yet</span>
+                                    <svg class="sr-loc-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-loc-bg" width="100" height="8" rx="4"/><rect class="sr-loc-fg" height="8" rx="4" th:attr="width=${notMappedRow.pct}"/></svg>
+                                    <span class="sr-loc-count"><th:block th:text="${notMappedRow.employees}">0</th:block> <small th:text="'(' + ${notMappedRow.pct} + '%)'">(0%)</small></span>
+                                </div>
+                            </div>
+                            <div class="sr-loc sr-loc-mapped" th:if="${!#lists.isEmpty(mappedLocations)}">
+                                <div class="sr-loc-row" th:each="row, st : ${mappedLocations}" th:if="${st.index < 2}">
                                     <span class="sr-loc-name" th:text="${row.label}" th:title="${row.label}">Location</span>
-                                    <svg class="sr-loc-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-loc-bg" width="100" height="8" rx="4"/><rect class="sr-loc-fg" height="8" rx="4" th:attr="width=${row.pct}"/></svg>
+                                    <svg class="sr-loc-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-loc-bg" width="100" height="8" rx="4"/><rect class="sr-loc-fg" height="8" rx="4" th:attr="width=${row.bar}"/></svg>
                                     <span class="sr-loc-count" th:text="${row.employees}">0</span>
                                 </div>
                             </div>
+                            <details class="sr-loc-more" th:if="${#lists.size(mappedLocations) > 2}">
+                                <summary><span th:text="'Show ' + ${#lists.size(mappedLocations) - 2} + ' more locations'">Show more</span></summary>
+                                <div class="sr-loc sr-loc-scroll">
+                                    <div class="sr-loc-row" th:each="row, st : ${mappedLocations}" th:if="${st.index >= 2}">
+                                        <span class="sr-loc-name" th:text="${row.label}" th:title="${row.label}">Location</span>
+                                        <svg class="sr-loc-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="sr-loc-bg" width="100" height="8" rx="4"/><rect class="sr-loc-fg" height="8" rx="4" th:attr="width=${row.bar}"/></svg>
+                                        <span class="sr-loc-count" th:text="${row.employees}">0</span>
+                                    </div>
+                                </div>
+                            </details>
                         </div>
                     </div>
 
