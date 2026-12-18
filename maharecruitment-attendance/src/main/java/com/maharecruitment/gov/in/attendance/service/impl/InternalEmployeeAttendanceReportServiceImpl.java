@@ -519,6 +519,7 @@ public class InternalEmployeeAttendanceReportServiceImpl implements InternalEmpl
 
     private long calculatePayableDays(InternalAttendanceReportRow row) {
         return row.getPresentCount()
+                + row.getLeaveCount()
                 + row.getCompOffCount()
                 + row.getTourCount()
                 + row.getHolidayCount()

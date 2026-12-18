@@ -149,6 +149,8 @@ class InternalEmployeeAttendanceReportServiceImplTest {
         assertEquals(1, row.getPresentCount());
         assertEquals(2, row.getAbsentCount());
         assertEquals(2, row.getAbsentTotalCount());
+        assertEquals(8, row.getPayableDays());
+        assertEquals(8, report.getSummary().getPayableDays());
         assertEquals(2, report.getSummary().getAbsentTotalCount());
         assertEquals(1, report.getSummary().getLeaveCount());
         assertEquals(1, row.getLeaveCount());
