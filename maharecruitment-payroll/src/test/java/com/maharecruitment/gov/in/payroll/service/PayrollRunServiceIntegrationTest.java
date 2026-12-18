@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
@@ -113,9 +112,9 @@ class PayrollRunServiceIntegrationTest {
         var policyRepository = repositories.getRepository(LeavePolicyRepository.class);
         var permissionRepository = repositories.getRepository(RolePermissionRepository.class);
 
-        // seed data exactly as the application does on first start (the menu step fails quietly on H2)
-        new PayrollSeedService(componentRepository, structureRepository, ruleRepository, leaveTypeRepository,
-                settingRepository, permissionRepository, new JdbcTemplate(dataSource), tx).run(null);
+        PayrollTestData testData = new PayrollTestData(componentRepository, structureRepository, ruleRepository,
+                leaveTypeRepository, settingRepository, permissionRepository);
+        tx.executeWithoutResult(status -> testData.insert());
 
         employees = mock(PayrollEmployeeRepository.class);
         when(employees.findAllMahait()).thenReturn(List.of(employee(1L, "MH001", "Asha A"), employee(2L, "MH002", "Bharat B")));
