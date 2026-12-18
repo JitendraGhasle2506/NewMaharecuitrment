@@ -1,0 +1,7 @@
+﻿"employee_id","employee_code","full_name","manager_user_id","hod_user_id","hod_name","issue","reporting_hod_id","reporting_hod_has_enabled_role"
+"3448","MahaIT2880","Madhuri Vinayak Pange","","","","No explicit HOD","","f"
+"3739","MahaIT3698","Mayuri Vijay Patil","2864","3411","Priyanka Sanjay Bhagwat","HOD lacks configured approval role","3411","f"
+"3796","MahaIT2835","Pravin Khemchand Bijewar","2829","3411","Priyanka Sanjay Bhagwat","HOD lacks configured approval role","3411","f"
+"5749","MahaIT2892","Parminder Singh Balbir Sohal","","","","No explicit HOD","","f"
+"5804","9084609","YOGESH HARIRAM RAHANGDALE","","","","No explicit HOD","","f"
+"5807","ABMMH078","Pradeep Kailas Bhaskal","","","","No explicit HOD","","f"

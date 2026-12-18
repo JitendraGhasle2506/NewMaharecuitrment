@@ -74,6 +74,70 @@ class LeaveApplicationServiceImplTest {
     private LeaveApplicationServiceImpl service;
 
     @Test
+    void internalLeaveStartsWithHodUnlessManagerHasConfiguredRole() {
+        var employee = new EmployeeEntity();
+        employee.setEmployeeId(101L);
+        employee.setRecruitmentType("INTERNAL");
+        when(employeeRepository.findById(101L)).thenReturn(java.util.Optional.of(employee));
+        when(internalApprovalPolicy.isInternal(employee)).thenReturn(true);
+        when(approvalRoutingService.routeNewRequest(101L)).thenReturn(
+                new RecruitmentTypeApprovalRoutingService.ApprovalRoute("MANAGER", 7L, 9L));
+        when(internalApprovalPolicy.hasInternalApproverRole(7L)).thenReturn(false, true);
+
+        for (String expected : List.of("HOD", "MANAGER")) {
+            var leave = new LeaveApplicationEntity();
+            leave.setEmployeeId(101L);
+            leave.setLeaveType("CL");
+            leave.setLeaveCategory("Full Day");
+            leave.setStartDate(LocalDate.now());
+            leave.setEndDate(LocalDate.now());
+            service.saveLeaveApplication(leave);
+            assertEquals(expected, leave.getApprovalStage());
+            assertEquals(7L, leave.getManagerApproverUserId());
+            assertEquals(9L, leave.getHodApproverUserId());
+        }
+    }
+
+    @Test
+    void pendingInternalLeaveBypassesViewOnlyManagerAndOnlyAssignedHodCanDecide() {
+        var employee = new EmployeeEntity();
+        employee.setEmployeeId(101L);
+        employee.setRecruitmentType("INTERNAL");
+        var leave = new LeaveApplicationEntity();
+        leave.setEmployeeId(101L);
+        leave.setLeaveId(5L);
+        leave.setStatus("PENDING");
+        leave.setApprovalStage("MANAGER");
+        leave.setManagerApproverUserId(7L);
+        leave.setHodApproverUserId(9L);
+        when(employeeRepository.findById(101L)).thenReturn(java.util.Optional.of(employee));
+        when(employeeRepository.findAllById(List.of(101L))).thenReturn(List.of(employee));
+        when(internalApprovalPolicy.isInternal(employee)).thenReturn(true);
+        when(internalApprovalPolicy.hasInternalApproverRole(7L)).thenReturn(false);
+        when(internalApprovalPolicy.hasInternalApproverRole(9L)).thenReturn(true);
+        when(approvalRoutingService.isTwoLevelStage("MANAGER")).thenReturn(true);
+        when(approvalRoutingService.isTwoLevelStage("HOD")).thenReturn(true);
+        when(approvalRoutingService.canAct(7L, "HOD", 7L, 9L)).thenReturn(false);
+        when(approvalRoutingService.canAct(11L, "HOD", 7L, 9L)).thenReturn(false);
+        when(approvalRoutingService.canAct(9L, "HOD", 7L, 9L)).thenReturn(true);
+        for (Long actor : List.of(7L, 9L)) {
+            when(leaveApplicationRepository.findPendingForApprover(actor, List.of(-1L), "PENDING"))
+                    .thenReturn(List.of(leave));
+            var dto = service.getPendingLeavesForHOD(actor, null).getFirst();
+            assertEquals(actor.equals(9L), dto.isDecisionAllowed());
+        }
+        when(leaveApplicationRepository.findByLeaveIdForUpdate(5L)).thenReturn(java.util.Optional.of(leave));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.updateLeaveStatus(5L, "REJECTED", "Other approver", 11L));
+        service.updateLeaveStatus(5L, "APPROVED", "Approved", 9L);
+        assertEquals("APPROVED", leave.getStatus());
+        assertEquals("HOD", leave.getApprovalStage());
+        assertEquals(null, leave.getManagerDecisionByUserId());
+        assertEquals(9L, leave.getHodDecisionByUserId());
+        verify(internalApprovalPolicy).requireCanDecide(9L, 101L, "leave");
+    }
+
+    @Test
     void chargeHolderCanProcessTheCoveredManagerStageWithoutAcquiringTheHodStage() {
         var leave = new LeaveApplicationEntity();
         leave.setLeaveId(1L);

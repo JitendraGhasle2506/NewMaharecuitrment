@@ -40,10 +40,14 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
      */
     @Query("""
             select leave from LeaveApplicationEntity leave
+            left join EmployeeEntity employee on employee.employeeId = leave.employeeId
             where leave.status = :status
               and (
                     (leave.approvalStage = 'MANAGER' and leave.managerApproverUserId = :actorUserId)
                  or (leave.approvalStage = 'HOD' and leave.hodApproverUserId = :actorUserId)
+                 or (upper(trim(employee.recruitmentType)) = 'INTERNAL'
+                     and leave.approvalStage in ('MANAGER', 'HOD')
+                     and (leave.managerApproverUserId = :actorUserId or leave.hodApproverUserId = :actorUserId))
                  or leave.employeeId in :teamEmployeeIds
               )
             order by leave.applicationDate desc
@@ -61,6 +65,9 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
               and (
                     (leave.approvalStage = 'MANAGER' and leave.managerApproverUserId = :actorUserId)
                  or (leave.approvalStage = 'HOD' and leave.hodApproverUserId = :actorUserId)
+                 or (upper(trim(employee.recruitmentType)) = 'INTERNAL'
+                     and leave.approvalStage in ('MANAGER', 'HOD')
+                     and (leave.managerApproverUserId = :actorUserId or leave.hodApproverUserId = :actorUserId))
                  or leave.employeeId in :teamEmployeeIds
               )
               and (:searchPattern is null

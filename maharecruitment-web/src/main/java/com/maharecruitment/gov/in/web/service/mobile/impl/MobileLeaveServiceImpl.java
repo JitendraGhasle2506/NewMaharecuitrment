@@ -336,7 +336,9 @@ public class MobileLeaveServiceImpl implements MobileLeaveService {
                 leave.getDescription(),
                 leave.getApplicationDate(),
                 leave.getStatus(),
-                leave.getHodRemarks());
+                leave.getHodRemarks(),
+                "PENDING".equalsIgnoreCase(leave.getStatus()) && leave.isDecisionAllowed(),
+                leave.getDecisionNote());
     }
 
     private void requireLeaveId(Long leaveId) {

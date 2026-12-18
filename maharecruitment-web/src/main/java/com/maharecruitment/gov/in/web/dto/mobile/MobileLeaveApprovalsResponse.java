@@ -31,6 +31,8 @@ public record MobileLeaveApprovalsResponse(
             String description,
             LocalDateTime applicationDate,
             String status,
-            String hodRemarks) {
+            String hodRemarks,
+            boolean decisionAllowed,
+            String decisionNote) {
     }
 }

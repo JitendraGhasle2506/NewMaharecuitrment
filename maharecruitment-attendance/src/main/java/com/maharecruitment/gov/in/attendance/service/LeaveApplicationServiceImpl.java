@@ -96,6 +96,29 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
         leaveApplication.setRemainingIntermediateApprovers(route.remainingIntermediateApprovers());
         leaveApplication.setManagerApproverUserId(route.managerUserId());
         leaveApplication.setHodApproverUserId(route.hodUserId());
+        if (RecruitmentTypeApprovalRoutingService.STAGE_MANAGER.equalsIgnoreCase(route.initialStage())) {
+            leaveApplication.setApprovalStage(effectiveStage(leaveApplication, additionalChargeApprovals.snapshot(),
+                    null, new LinkedHashMap<>()));
+        }
+    }
+
+    // Keep the assigned manager for visibility and audit. Recheck pending manager stages after role changes.
+    private String effectiveStage(LeaveApplicationEntity leave, AdditionalChargeApprovalService.Snapshot coverage,
+            EmployeeEntity employee, Map<Long, Boolean> roleChecks) {
+        String stage = leave.getApprovalStage();
+        if (!RecruitmentTypeApprovalRoutingService.STAGE_MANAGER.equalsIgnoreCase(stage)
+                || leave.getHodApproverUserId() == null) {
+            return stage;
+        }
+        if (employee == null) {
+            employee = employeeRepository.findById(leave.getEmployeeId()).orElse(null);
+        }
+        if (!internalApprovalPolicy.isInternal(employee)) {
+            return stage;
+        }
+        Long manager = coverage.effectiveApprover(leave.getEmployeeId(), leave.getManagerApproverUserId());
+        return manager != null && roleChecks.computeIfAbsent(manager, internalApprovalPolicy::hasInternalApproverRole)
+                ? stage : RecruitmentTypeApprovalRoutingService.STAGE_HOD;
     }
 
     private void prepareAndValidateLeaveApplication(LeaveApplicationEntity leaveApplication) {
@@ -434,15 +457,18 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             Long actorUserId, AdditionalChargeApprovalService.Snapshot coverage, List<Long> teamIds) {
         boolean internalApprover = internalApprovalPolicy.hasInternalApproverRole(actorUserId);
         String internalViewOnlyReason = internalApprover ? null : internalApprovalPolicy.viewOnlyReason();
+        Map<Long, Boolean> roleChecks = new LinkedHashMap<>();
+        roleChecks.put(actorUserId, internalApprover);
         return (leave, employee) -> {
-            boolean staged = approvalRoutingService.isTwoLevelStage(leave.getApprovalStage());
+            String stage = effectiveStage(leave, coverage, employee, roleChecks);
+            boolean staged = approvalRoutingService.isTwoLevelStage(stage);
             boolean authority = staged
-                    ? stageAllows(coverage, actorUserId, leave.getEmployeeId(), leave.getApprovalStage(),
+                    ? stageAllows(coverage, actorUserId, leave.getEmployeeId(), stage,
                             leave.getManagerApproverUserId(), leave.getHodApproverUserId())
                     : coverage.canActLegacy(actorUserId, leave.getEmployeeId(), teamIds);
             if (!authority) {
                 return staged
-                        ? "Awaiting the reporting " + stageLabel(leave.getApprovalStage())
+                        ? "Awaiting the reporting " + stageLabel(stage)
                                 + "'s decision. You can view it because the employee is in your team."
                         : "Your approval for this employee is currently handled under an additional charge.";
             }
@@ -468,10 +494,19 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             leaveApplicationRepository.findPendingAdditionalChargeCandidates(inherited, searchPattern, searchDate)
                     .forEach(leave -> pending.putIfAbsent(leave.getLeaveId(), leave));
         }
-        return pending.values().stream().filter(leave -> approvalRoutingService.isTwoLevelStage(leave.getApprovalStage())
-                ? coverage.canAct(actor, leave.getEmployeeId(), leave.getApprovalStage(),
-                        leave.getManagerApproverUserId(), leave.getHodApproverUserId())
-                : coverage.canActLegacy(actor, leave.getEmployeeId(), legacyIds))
+        Map<Long, Boolean> roleChecks = new LinkedHashMap<>();
+        return pending.values().stream().filter(leave -> {
+            String stage = effectiveStage(leave, coverage, null, roleChecks);
+            if (!approvalRoutingService.isTwoLevelStage(stage)) {
+                return coverage.canActLegacy(actor, leave.getEmployeeId(), legacyIds);
+            }
+            return coverage.canAct(actor, leave.getEmployeeId(), stage,
+                    leave.getManagerApproverUserId(), leave.getHodApproverUserId())
+                    || (RecruitmentTypeApprovalRoutingService.STAGE_HOD.equalsIgnoreCase(stage)
+                        && actor.equals(leave.getManagerApproverUserId())
+                        && !coverage.replaces(leave.getEmployeeId(), actor)
+                        && baseline.contains(leave));
+        })
                 .sorted(Comparator.comparing(LeaveApplicationEntity::getApplicationDate,
                         Comparator.nullsLast(Comparator.reverseOrder()))).toList();
     }
@@ -549,12 +584,13 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             leave.setHodRemarks(remarks);
             leave.setHodDecisionByUserId(actorUserId);
         } else {
-            requireStageAuthority(
-                    actorUserId,
-                    leave.getEmployeeId(),
-                    leave.getApprovalStage(),
-                    leave.getManagerApproverUserId(),
-                    leave.getHodApproverUserId());
+            var coverage = additionalChargeApprovals.snapshot();
+            String stage = effectiveStage(leave, coverage, null, new LinkedHashMap<>());
+            if (!stageAllows(coverage, actorUserId, leave.getEmployeeId(), stage,
+                    leave.getManagerApproverUserId(), leave.getHodApproverUserId())) {
+                throw new IllegalArgumentException("This leave application is not pending at your approval level.");
+            }
+            leave.setApprovalStage(stage);
             applyStagedDecision(leave, status, remarks, actorUserId);
         }
         leaveApplicationRepository.save(leave);
@@ -600,18 +636,6 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
         if (!additionalChargeApprovals.snapshot().canActLegacy(actorUserId, employeeId,
                 reportingManagerService.getTeamEmployeeIdsForAuthority(actorUserId))) {
             throw new IllegalArgumentException("This leave application is outside your reporting authority.");
-        }
-    }
-
-    private void requireStageAuthority(
-            Long actorUserId,
-            Long employeeId,
-            String stage,
-            Long managerApproverUserId,
-            Long hodApproverUserId) {
-        if (!stageAllows(additionalChargeApprovals.snapshot(), actorUserId, employeeId, stage,
-                managerApproverUserId, hodApproverUserId)) {
-            throw new IllegalArgumentException("This leave application is not pending at your approval level.");
         }
     }
 
