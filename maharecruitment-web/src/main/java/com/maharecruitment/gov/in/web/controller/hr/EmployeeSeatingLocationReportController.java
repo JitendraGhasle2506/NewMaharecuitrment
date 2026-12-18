@@ -102,7 +102,22 @@ public class EmployeeSeatingLocationReportController {
                 group by 1 order by employees desc, 1
                 """.formatted(LOCATION_LABEL), Map.of());
         summary.forEach(row -> row.put("pct", percent(((Number) row.get("employees")).longValue(), grandTotal)));
+        // Mapped locations are scaled against the largest mapped location so small offices stay visible; the
+        // "Not mapped" bucket is shown separately because it would dwarf them.
+        Map<String, Object> notMapped = null;
+        List<Map<String, Object>> mappedLocations = new java.util.ArrayList<>();
+        for (Map<String, Object> row : summary) {
+            if ("Not mapped".equals(row.get("label"))) {
+                notMapped = row;
+            } else {
+                mappedLocations.add(row);
+            }
+        }
+        long largest = mappedLocations.stream().mapToLong(r -> ((Number) r.get("employees")).longValue()).max().orElse(1);
+        mappedLocations.forEach(r -> r.put("bar", Math.max(2, ((Number) r.get("employees")).longValue() * 100 / Math.max(largest, 1))));
         model.addAttribute("summary", summary);
+        model.addAttribute("notMappedRow", notMapped);
+        model.addAttribute("mappedLocations", mappedLocations);
         return "hr/employee-seating-location-report";
     }
 

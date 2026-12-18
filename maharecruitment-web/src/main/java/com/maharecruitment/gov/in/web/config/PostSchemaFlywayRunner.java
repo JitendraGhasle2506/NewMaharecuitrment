@@ -337,7 +337,9 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V190__internal_level_two_ratings(),
                 new db.postmigration.V191__project_invoice_billing(),
 
-                new R__hr_employee_cell_mapping_navigation());
+                new R__hr_employee_cell_mapping_navigation(),
+                new db.postmigration.R__hr_employee_project_mapping_navigation(),
+                new db.postmigration.R__hr_infra_asset_report_navigation());
     }
 
     private boolean hasFailedPostSchemaMigration() {
