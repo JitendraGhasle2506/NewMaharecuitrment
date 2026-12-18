@@ -109,7 +109,9 @@ class InternalEmployeeAttendanceReportServiceImplTest {
                 List.of(employee.getEmployeeId()),
                 startDate,
                 endDate))
-                .thenReturn(List.of(buildAttendance(employee.getEmployeeId(), LocalDate.of(2026, 5, 1), "PRESENT")));
+                .thenReturn(List.of(
+                        buildAttendance(employee.getEmployeeId(), LocalDate.of(2026, 5, 1), "PRESENT"),
+                        buildAttendance(employee.getEmployeeId(), LocalDate.of(2026, 5, 4), "ABSENT")));
         when(leaveApplicationRepository.findByEmployeeIdInAndStatusOrderByApplicationDateDesc(
                 List.of(employee.getEmployeeId()),
                 "APPROVED"))
@@ -146,6 +148,9 @@ class InternalEmployeeAttendanceReportServiceImplTest {
 
         assertEquals(1, row.getPresentCount());
         assertEquals(2, row.getAbsentCount());
+        assertEquals(2, row.getAbsentTotalCount());
+        assertEquals(2, report.getSummary().getAbsentTotalCount());
+        assertEquals(1, report.getSummary().getLeaveCount());
         assertEquals(1, row.getLeaveCount());
         assertEquals(1, row.getTourCount());
         assertEquals(1, row.getHolidayCount());

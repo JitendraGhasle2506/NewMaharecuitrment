@@ -715,6 +715,17 @@ class ReportingManagerServiceImplTest {
     }
 
     @Test
+    void missingEmployeeShowsReferenceInsteadOfBlankLabel() {
+        EmployeeReportingMappingEntity mapping = new EmployeeReportingMappingEntity();
+        mapping.setEmployeeId(5809L);
+        mapping.setHodUserId(7L);
+        when(mappingRepository.findAll()).thenReturn(List.of(mapping));
+        Map<String, Object> row = service.getAllMappings().get(0);
+        assertEquals(true, row.get("employeeMissing"));
+        assertEquals("Employee record missing (ID 5809)", row.get("employeeName"));
+    }
+
+    @Test
     void otherMappingDisplaysHodAsDirectReportingAuthority() {
         EmployeeReportingMappingEntity mapping = new EmployeeReportingMappingEntity();
         mapping.setMappingId(1L);

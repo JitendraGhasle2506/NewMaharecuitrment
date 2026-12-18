@@ -688,7 +688,7 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
                     map.put("id", e.getEmployeeId());
                     String designationName = (e.getDesignation() != null) ? e.getDesignation().getDesignationName() : "";
                     String displayName = e.getFullName() + " (" + e.getEmployeeCode() + ")";
-                    if (!designationName.isEmpty()) {
+                    if (designationName != null && !designationName.isBlank()) {
                         displayName += " - " + designationName;
                     }
                     map.put("name", displayName);
@@ -733,11 +733,12 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
            map.put("employeeId", m.getEmployeeId());
            
            EmployeeEntity emp = empMap.get(m.getEmployeeId());
-           String employeeName = "";
+           map.put("employeeMissing", emp == null);
+           String employeeName = "Employee record missing (ID " + m.getEmployeeId() + ")";
            if (emp != null) {
                String designationName = (emp.getDesignation() != null) ? emp.getDesignation().getDesignationName() : "";
                employeeName = emp.getFullName() + " (" + emp.getEmployeeCode() + ")";
-               if (!designationName.isEmpty()) {
+               if (designationName != null && !designationName.isBlank()) {
                    employeeName += " - " + designationName;
                }
            }

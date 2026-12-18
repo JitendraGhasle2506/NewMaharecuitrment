@@ -20,6 +20,6 @@ public class InternalAttendanceReportSummary {
     private long payableDays;
 
     public long getAbsentTotalCount() {
-        return absentCount + leaveCount;
+        return absentCount;
     }
 }

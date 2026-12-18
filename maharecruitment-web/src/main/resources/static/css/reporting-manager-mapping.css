@@ -696,3 +696,131 @@
 		display: none;
 	}
 }
+
+/* ===== Compact, refined UI overrides ===== */
+.reporting-manager-page { font-size: 0.8rem; }
+.reporting-manager-card { border-radius: 12px; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.07); }
+.reporting-manager-hero, .mapping-editor-header { padding: 14px 20px; gap: 14px; }
+.reporting-manager-title-wrap, .mapping-editor-title { gap: 11px; }
+.reporting-manager-title-icon, .mapping-editor-title > span { flex: 0 0 40px; height: 40px; font-size: 16px; border-radius: 10px; }
+.reporting-manager-eyebrow { font-size: 0.62rem; }
+.reporting-manager-hero h2, .mapping-editor-header h2 { font-size: 1.1rem; margin: 1px 0 2px; }
+.reporting-manager-hero p, .mapping-editor-header p { font-size: 0.75rem; }
+.reporting-manager-actions { gap: 6px; }
+.reporting-manager-actions .btn, .mapping-editor-header > .btn { font-size: 0.74rem; min-height: 32px; padding: 4px 11px; border-radius: 8px; gap: 5px; }
+.reporting-manager-body { padding: 14px 18px 18px; }
+.mapping-editor-card > .card-body { padding: 16px 18px 18px; }
+.mapping-rule-callout { padding: 8px 11px; margin-bottom: 12px; gap: 9px; }
+.mapping-rule-icon { flex: 0 0 26px; height: 26px; font-size: 0.75rem; }
+.mapping-rule-callout strong { font-size: 0.76rem; }
+.mapping-rule-callout p { font-size: 0.7rem; }
+.mapping-overview { gap: 10px; margin-bottom: 14px; }
+.summary-tile { min-height: 62px; padding: 9px 12px; gap: 10px; border-radius: 10px; transition: box-shadow .15s, transform .15s; }
+.summary-tile:hover { box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08); transform: translateY(-1px); }
+.summary-tile-icon { flex: 0 0 34px; height: 34px; font-size: 0.85rem; }
+.summary-tile-label { font-size: 0.68rem; }
+.summary-tile-value { font-size: 1.1rem; }
+.summary-tile-help { font-size: 0.62rem; }
+.mapping-tabs { margin-bottom: 12px; padding: 3px; }
+.mapping-tab { font-size: 0.74rem; min-height: 30px; padding: 5px 11px; }
+.mapping-table-panel { min-height: 200px; }
+.section-heading { margin-bottom: 8px; }
+.section-heading h5 { font-size: 0.88rem; }
+.section-heading p { font-size: 0.7rem; }
+.reporting-table { font-size: 0.74rem; min-width: 760px; }
+.reporting-table thead th { font-size: 0.64rem; padding: 8px 11px; }
+.reporting-table tbody td { padding: 8px 11px; }
+.reporting-table tbody tr:nth-child(even) td { background: #fafcfe; }
+.reporting-table tbody tr:hover td { background: #eff6fc; }
+.reporting-table .btn { font-size: 0.68rem; padding: 2px 8px; border-radius: 6px; }
+.reporting-table .badge { font-size: 0.62rem; font-weight: 600; }
+.reporting-table .small, .reporting-table small { font-size: 0.66rem; }
+.mapping-table-panel .dataTables_wrapper > .row:first-child,
+.mapping-table-panel .dataTables_wrapper > .row:last-child { padding: 8px 11px; }
+.mapping-table-panel .dataTables_length label,
+.mapping-table-panel .dataTables_filter label,
+.mapping-table-panel .dataTables_info { font-size: 0.7rem; }
+.mapping-table-panel .dataTables_filter input,
+.mapping-table-panel .dataTables_length select { min-height: 30px; font-size: 0.74rem; padding: 2px 8px; }
+.mapping-table-panel .pagination .page-link { font-size: 0.7rem; padding: 3px 9px; }
+.reporting-manager-page .form-label { font-size: 0.76rem; margin-bottom: 3px; }
+.reporting-manager-page .form-control, .reporting-manager-page .form-select { font-size: 0.78rem; min-height: 34px; }
+.reporting-manager-page .form-text { font-size: 0.68rem; }
+.reporting-manager-page .select2-container--bootstrap-5 .select2-selection { min-height: 34px; font-size: 0.78rem; }
+.reporting-manager-page .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered { line-height: 1.7; }
+.workflow-panel { padding: 12px 14px; }
+.workflow-panel + .workflow-panel { margin-top: 10px; }
+.workflow-step-head { margin-bottom: 10px; padding-bottom: 9px; gap: 9px; }
+.workflow-step-badge { flex: 0 0 26px; height: 26px; font-size: 0.75rem; }
+.workflow-step-head h3 { font-size: 0.84rem; }
+.workflow-step-head p { font-size: 0.7rem; }
+.current-assignment { padding: 10px 13px; margin-top: 12px; gap: 12px; }
+.current-assignment strong { font-size: 0.78rem; }
+.current-assignment-label, .current-assignment small { font-size: 0.68rem; }
+.employee-row { min-height: 38px; padding: 7px 12px; font-size: 0.76rem; }
+.employee-row .emp-checkbox { height: 15px; width: 15px; }
+.employee-search-control label, .employee-selection-summary, .employee-list-footer { font-size: 0.68rem; }
+.form-actions .btn { font-size: 0.76rem; min-width: 100px; padding: 5px 14px; }
+
+/* ===== Stronger compact rules for tables (beat global theme styles) ===== */
+.reporting-manager-page .reporting-table,
+.reporting-manager-page .reporting-table td,
+.reporting-manager-page .reporting-table th { font-size: 0.74rem !important; line-height: 1.35; }
+.reporting-manager-page .reporting-table thead th { font-size: 0.64rem !important; padding: 8px 11px !important; }
+.reporting-manager-page .reporting-table tbody td { padding: 7px 11px !important; vertical-align: middle; }
+.reporting-manager-page .reporting-table .btn,
+.reporting-manager-page .reporting-table .edit-cell-mapping-btn {
+	font-size: 0.68rem !important; padding: 2px 8px !important; min-height: 0 !important;
+	line-height: 1.4; margin: 0 !important; box-shadow: none !important; border-radius: 6px;
+}
+.reporting-manager-page .reporting-table td.text-end { display: table-cell; white-space: normal; }
+.reporting-manager-page .reporting-table td.text-end .btn { margin: 2px 0 2px 4px !important; }
+.reporting-manager-page .reporting-table .badge { font-size: 0.62rem !important; padding: 2px 6px; }
+.reporting-manager-page .reporting-table td .mb-1 { margin-bottom: 3px !important; }
+.reporting-manager-page .dataTables_wrapper,
+.reporting-manager-page .dataTables_wrapper label,
+.reporting-manager-page .dataTables_wrapper .dataTables_info { font-size: 0.72rem !important; }
+.reporting-manager-page .dataTables_wrapper .form-control,
+.reporting-manager-page .dataTables_wrapper .form-select,
+.reporting-manager-page .dataTables_wrapper input,
+.reporting-manager-page .dataTables_wrapper select {
+	font-size: 0.72rem !important; height: 28px !important; min-height: 28px !important; padding: 2px 8px !important;
+}
+.reporting-manager-page .dataTables_length select { width: 62px !important; background-position: right 6px center; }
+.reporting-manager-page .dataTables_wrapper .page-link { font-size: 0.7rem !important; padding: 3px 9px !important; }
+.reporting-manager-page table.dataTable thead .sorting:before,
+.reporting-manager-page table.dataTable thead .sorting:after { font-size: 0.7em; }
+
+/* ===== Stronger compact rules for form screens ===== */
+.reporting-manager-page .form-label,
+.reporting-manager-page label { font-size: 0.76rem !important; font-weight: 600; margin-bottom: 3px; }
+.reporting-manager-page .form-control,
+.reporting-manager-page .form-select,
+.reporting-manager-page select,
+.reporting-manager-page input[type="search"] {
+	font-size: 0.78rem !important; height: 34px !important; min-height: 34px !important; padding: 4px 10px !important;
+}
+.reporting-manager-page .form-select { padding-right: 28px !important; background-size: 12px; }
+.reporting-manager-page .form-text { font-size: 0.68rem !important; margin-top: 3px; }
+.reporting-manager-page .select2-container .select2-selection,
+.reporting-manager-page .select2-container--bootstrap-5 .select2-selection {
+	font-size: 0.78rem !important; min-height: 34px !important; height: 34px !important; padding: 2px 8px !important;
+}
+.reporting-manager-page .select2-selection__rendered { font-size: 0.78rem !important; line-height: 1.8 !important; padding: 0 !important; }
+.select2-container .select2-results__option,
+.select2-container .select2-search__field { font-size: 0.76rem !important; padding: 4px 10px; }
+.reporting-manager-page .workflow-step-head h3 { font-size: 0.84rem !important; }
+.reporting-manager-page .workflow-step-head p { font-size: 0.7rem !important; }
+.reporting-manager-page .mapping-editor-header h2 { font-size: 1.05rem !important; }
+.reporting-manager-page .mapping-editor-header p { font-size: 0.74rem !important; }
+.reporting-manager-page .mapping-editor-header .reporting-manager-eyebrow { font-size: 0.6rem !important; }
+.reporting-manager-page .mapping-editor-header > .btn,
+.reporting-manager-page .form-actions .btn,
+.reporting-manager-page .employee-list-footer .btn { font-size: 0.74rem !important; min-height: 30px !important; padding: 4px 12px !important; }
+.reporting-manager-page .employee-row,
+.reporting-manager-page .employee-row label { font-size: 0.76rem !important; }
+.reporting-manager-page .employee-row .badge { font-size: 0.62rem; }
+.reporting-manager-page .employee-list-container { max-height: 340px; }
+.reporting-manager-page .workflow-panel { padding: 12px 14px; }
+.reporting-manager-page .workflow-panel .row.g-3 { --bs-gutter-y: 0.6rem; --bs-gutter-x: 0.8rem; }
+.reporting-manager-page .alert { font-size: 0.76rem; padding: 7px 12px; }

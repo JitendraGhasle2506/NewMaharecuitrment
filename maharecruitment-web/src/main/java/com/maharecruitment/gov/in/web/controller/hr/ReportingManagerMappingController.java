@@ -35,6 +35,25 @@ public class ReportingManagerMappingController {
         return "hr/reporting-manager-mapping";
     }
 
+    @GetMapping(value = { "/reportingManager", "/reportingManagers" }, params = "edit")
+    public String editMapping(@RequestParam("edit") Long id, Model model, RedirectAttributes flash) {
+        Map<String, Object> mapping = reportingManagerService.getAllMappings().stream()
+                .filter(row -> id.equals(row.get("mappingId"))).findFirst().orElse(null);
+        if (mapping == null || Boolean.TRUE.equals(mapping.get("employeeMissing"))) {
+            flash.addFlashAttribute("errorMessage", "Check mapping #" + id + ". The mapping or employee record is missing.");
+            return "redirect:/hr/reportingManagers";
+        }
+        model.addAttribute("sidebarActive", "Reporting Manager");
+        model.addAttribute("mapping", mapping);
+        model.addAttribute("authorities", reportingManagerService.getReportingAuthorities());
+        Map<String, List<Map<String, Object>>> managers = new java.util.LinkedHashMap<>();
+        for (String type : List.of("HOD", "STM", "PM", "OTHER")) {
+            managers.put(type, reportingManagerService.getManagersByType(type));
+        }
+        model.addAttribute("managers", managers);
+        return "hr/reporting-manager-edit";
+    }
+
     @GetMapping("/api/hods")
     @ResponseBody
     public ResponseEntity<List<Map<String, Object>>> getHods() {

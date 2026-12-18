@@ -195,7 +195,7 @@ public class InternalAttendanceReportPdfGenerator {
             cells.add(String.format(Locale.ROOT, "%02d", day));
         }
         cells.add("P Total");
-        cells.add("Abs A+L");
+        cells.add("Absent");
         cells.add("Leave");
         cells.add("CO");
         cells.add("Tour");

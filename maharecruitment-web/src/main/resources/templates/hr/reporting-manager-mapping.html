@@ -9,7 +9,7 @@
     <link rel="stylesheet" th:href="@{/assets/vendor/datatables/dataTables.bootstrap5.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
-    <link rel="stylesheet" th:href="@{/css/reporting-manager-mapping.css(v='20260922-1')}">
+    <link rel="stylesheet" th:href="@{/css/reporting-manager-mapping.css(v='20261218-3')}">
 </head>
 
 <body>
@@ -766,7 +766,8 @@
                 processing: true,
                 pageLength: 10,
                 lengthMenu: [ [10, 25, 50], [10, 25, 50] ],
-                order: [ [0, 'asc'], [1, 'asc'] ],
+                order: [ [5, 'desc'] ],
+                columnDefs: [ { targets: 5, visible: false, searchable: false } ],
                 searchDelay: 250,
                 columns: [
                     { data: 'wingName', render: $.fn.dataTable.render.text() },
@@ -836,7 +837,8 @@
                             });
                             return buttons.join('');
                         }
-                    }
+                    },
+                    { data: 'cellId', defaultContent: 0 }
                 ],
                 language: {
                     emptyTable: 'No active cells found.',
@@ -877,6 +879,8 @@
                 pageLength: 10,
                 lengthMenu: [ [10, 25, 50], [10, 25, 50] ],
                 searchDelay: 250,
+                order: [ [4, 'desc'] ],
+                columnDefs: [ { targets: 4, visible: false, searchable: false } ],
                 ajax: {
                     url: contextPath + 'hr/api/mappings',
                     dataSrc: function(data) {
@@ -907,15 +911,14 @@
                         searchable: false,
                         className: 'text-end',
                         render: function(data, type, row) {
-                            return '<button type="button" class="btn btn-sm btn-primary edit-mapping-btn" ' +
-                                'data-id="'+row.mappingId+'" data-emp="'+row.employeeId+'" ' + 
-                                'data-mgr="'+(row.managerEmployeeId || '')+'" ' +
-                                'data-mgrtype="'+row.managerType+'" data-hod="'+row.hodUserId+'" ' +
-                                'data-authoritytype="'+row.authorityType+'">' +
-                                '<i class="fa fa-edit"></i> Edit' +
-                                '</button>';
+                            if (row.employeeMissing) {
+                                return '<span class="text-danger">Check mapping #' + Number(row.mappingId) + '</span>';
+                            }
+                            return '<a class="btn btn-sm btn-primary" href="' + contextPath +
+                                'hr/reportingManager?edit=' + Number(row.mappingId) + '">Edit</a>';
                         }
-                    }
+                    },
+                    { data: 'mappingId', defaultContent: 0 }
                 ],
                 language: {
                     emptyTable: 'No individual employee mappings found.',
@@ -1423,62 +1426,6 @@
                     $('#employeeSection').addClass('hidden');
                     $('#submitSection').addClass('hidden');
                 }
-            });
-
-            // Handle Edit Click
-            $(document).on('click', '.edit-mapping-btn', function() {
-                var hod = $(this).data('hod');
-                var mgrType = $(this).data('mgrtype');
-                var mgr = $(this).data('mgr');
-                var mappingId = $(this).data('id');
-                var authorityType = $(this).data('authoritytype');
-                editingEmployeeId = $(this).data('emp');
-
-                showForm();
-                $('#employeeFormTitle').text('Edit Employee Reporting Mapping');
-
-                reportingAuthoritiesRequest.done(function() {
-                    // Populate form dynamically after authority options are available.
-                    $('#mappingId').val(mappingId);
-                    $('#authorityTypeSelect').val(authorityType);
-                    populateAuthorityUsers(authorityType, hod);
-                    updateManagerTypeOptions();
-
-                    if(isDirectManagerAuthority(authorityType)) {
-                        showDirectAuthorityMapping(authorityType, hod);
-                        return;
-                    }
-
-                    if(mgrType === 'OTHER' && !mgr) {
-                        showUnassignedManagerTypeMapping(hod);
-                        return;
-                    }
-
-                    $('#managerTypeSelect').val(mgrType);
-                    setManagerType(mgrType);
-
-                    if(mgr) {
-                        // Preserve editing for older single-manager mappings.
-                        $('#managerSection').removeClass('hidden');
-                        $('#managerSelect').prop('required', true);
-                        $('#managerLabel').text('3. Select ' + managerTypeLabel(mgrType) + ' *');
-                        $('#employeeLabel').html(
-                            '4. Select Internal Employee to Map <span class="text-danger">*</span>');
-                        loadManagers(mgrType, mgr).done(function() {
-                            $('#managerSelect').trigger('change');
-                        });
-                        return;
-                    }
-
-                    $('#managerSection').addClass('hidden');
-                    $('#managerSelect').val('').prop('required', false);
-                    updateSearchableSelect('#managerSelect');
-                    $('#employeeLabel').html(
-                        '3. Select ' + managerTypePluralLabel(mgrType)
-                        + ' to Map <span class="text-danger">*</span>');
-                    $('#employeeSection, #submitSection').removeClass('hidden');
-                    loadManagerTargets(mgrType);
-                });
             });
 
             function cancelEmployeeRequests() {

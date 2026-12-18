@@ -32,6 +32,6 @@ public class InternalAttendanceReportRow {
     private long payableDays;
 
     public long getAbsentTotalCount() {
-        return absentCount + leaveCount;
+        return absentCount;
     }
 }

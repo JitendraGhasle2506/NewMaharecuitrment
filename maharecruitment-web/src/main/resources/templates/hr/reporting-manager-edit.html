@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Edit employee reporting</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Reporting Manager', 'Employee Services', ~{::section})}">
+<section class="container py-4" style="max-width: 850px">
+    <a th:href="@{/hr/reportingManager}">&larr; Back to mappings</a>
+    <h1 class="h4 mt-4">Edit employee reporting</h1>
+    <form class="card shadow-sm my-3" method="post" th:action="@{/hr/saveReportingMapping}">
+        <div class="card-header bg-light p-3">
+            <div class="text-muted small">Employee</div>
+            <strong th:text="${mapping.employeeName}"></strong>
+        </div>
+        <div class="card-body p-4">
+            <input type="hidden" name="mappingId" th:value="${mapping.mappingId}">
+            <input type="hidden" name="employeeIds" th:value="${mapping.employeeId}">
+            <input type="hidden" name="projectId" th:value="${mapping.projectId}">
+            <input type="hidden" name="managerType" id="managerType">
+            <label class="form-label fw-bold" for="authority">Reporting authority</label>
+            <select class="form-select" id="authority" name="hodUserId" required>
+                <option value="">Select an authority</option>
+                <option th:each="person : ${authorities}" th:value="${person.id}"
+                        th:selected="${person.id == mapping.hodUserId}" th:data-role="${person.authorityType}"
+                        th:text="|${person.name} (${person.authorityType})|"></option>
+            </select>
+            <label class="form-label fw-bold mt-4" for="manager">Reporting manager (optional)</label>
+            <select class="form-select" id="manager" name="managerEmployeeId">
+                <option value="">Report directly to the authority</option>
+                <option th:if="${mapping.managerEmployeeId != null}" selected
+                        th:value="${mapping.managerEmployeeId}" th:data-role="${mapping.managerType ?: 'OTHER'}"
+                        th:text="|${mapping.managerName} (current manager)|"></option>
+                <optgroup th:each="group : ${managers}" th:label="${group.key}">
+                    <option th:each="person : ${group.value}"
+                            th:if="${person.id != mapping.employeeId and person.id != mapping.managerEmployeeId}"
+                            th:data-role="${group.key}" th:value="${person.id}" th:text="${person.name}"></option>
+                </optgroup>
+            </select>
+            <p id="hint" class="form-text mb-4" aria-live="polite"></p>
+            <button class="btn btn-primary" type="submit" disabled id="saveReporting">Save reporting details</button>
+        </div>
+    </form>
+    <div class="card p-4">
+        <h2 class="h5">Attendance approvals</h2>
+        <p>Save any reporting changes before opening attendance approvals. Attendance assignments are saved separately.</p>
+        <a class="btn btn-outline-primary align-self-start"
+           th:href="@{/hr/attendance-approval-authorities/{id}(id=${mapping.employeeId})}">Map attendance approvers</a>
+    </div>
+</section>
+</th:block>
+<script th:src="@{/assets/vendor/jquery/jquery-3.6.0.min.js}"></script>
+<script th:src="@{/assets/vendor/select2/select2.min.js}"></script>
+<script>
+    const authority = document.getElementById('authority');
+    const manager = document.getElementById('manager');
+    function updateRouting() {
+        const role = authority.selectedOptions[0].dataset.role;
+        const direct = ['STM', 'PM', 'OTHER'].includes(role);
+        const selected = manager.selectedOptions[0];
+        for (const option of manager.options) {
+            option.disabled = option.dataset.role === 'HOD' && role !== 'COO';
+        }
+        manager.disabled = direct || !role;
+        const invalid = !!manager.value && (manager.disabled || selected.disabled);
+        manager.disabled = manager.disabled && !invalid;
+        document.getElementById('saveReporting').disabled = !role || invalid;
+        document.getElementById('managerType').value = direct ? role : selected.dataset.role || 'OTHER';
+        document.getElementById('hint').textContent = invalid
+            ? 'Choose direct reporting or change the authority to keep this manager.'
+            : direct ? 'Employees report directly to this authority.'
+            : 'Only a COO can have a HOD as the intermediate manager.';
+    }
+    $('#authority, #manager').on('change', updateRouting);
+    updateRouting();
+    $('#authority, #manager').select2({theme: 'bootstrap-5', width: '100%'});
+</script>
+</body>
+</html>
