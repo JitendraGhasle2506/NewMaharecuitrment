@@ -251,7 +251,7 @@ class PayrollTemplateRenderTest {
                 "runs", List.of(run), "defaultMonth", 11, "defaultYear", 2026,
                 "months", List.of(new String[] { "10", "October" }, new String[] { "11", "November" }),
                 "canCreate", true));
-        assertThat(html).contains("November 2026").contains("DRAFT").contains("Generate / regenerate")
+        assertThat(html).contains("November 2026").contains("DRAFT").contains(">Generate</button>").contains("use Regenerate on the bill page")
                 .contains("<option value=\"11\" selected=\"selected\">November</option>");
     }
 

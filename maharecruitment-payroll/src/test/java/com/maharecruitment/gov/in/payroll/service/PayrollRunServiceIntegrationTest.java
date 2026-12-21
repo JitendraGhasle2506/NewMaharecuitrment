@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
@@ -84,10 +84,13 @@ class PayrollRunServiceIntegrationTest {
     private ArrearsService arrearsService;
     private SalaryChangeService salaryChangeService;
 
-    @BeforeAll
-    void setUp() {
+    private java.sql.Connection keepAlive;
+
+    @BeforeEach
+    void setUp() throws java.sql.SQLException {
         var dataSource = new DriverManagerDataSource(
-                "jdbc:h2:mem:payroll_" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", "");
+                "jdbc:h2:mem:payroll_" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=0", "sa", "");
+        keepAlive = dataSource.getConnection();
         factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
         factory.setPackagesToScan("com.maharecruitment.gov.in.payroll.entity");
@@ -172,9 +175,11 @@ class PayrollRunServiceIntegrationTest {
         });
     }
 
-    @AfterAll
-    void tearDown() {
-        factory.destroy();
+    @AfterEach
+    void tearDown() throws java.sql.SQLException {
+        try (var connection = keepAlive) {
+            factory.destroy();
+        }
     }
 
     private void balance(long employeeId, String type, String closing) {
@@ -245,9 +250,11 @@ class PayrollRunServiceIntegrationTest {
 
     @Test
     void regeneratingReplacesTheDraftInsteadOfDuplicatingIt() {
-        inTx(() -> service.generate(2026, 4, "tester"));
-        PayrollRun again = inTx(() -> service.generate(2026, 4, "tester"));
-
+        PayrollRun draft = inTx(() -> service.generate(2026, 4, "tester"));
+        assertThatThrownBy(() -> inTx(() -> service.generate(2026, 4, "tester")))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("already been generated");
+        PayrollRun again = inTx(() -> service.generate(2026, 4, null, "tester", true));
+        assertThat(again.getId()).isEqualTo(draft.getId());
         assertThat(inTx(() -> runEmployeeRepository.findDetailedByRunId(again.getId()))).hasSize(2);
         long runRows = inTx(() -> leaveBalanceRepository.findAll()).stream()
                 .filter(r -> again.getId().equals(r.getRunId())).count();
@@ -269,7 +276,7 @@ class PayrollRunServiceIntegrationTest {
         assertThat(locked.getStatus()).isEqualTo(RunStatus.LOCKED);
         assertThat(locked.getLockedBy()).isEqualTo("admin");
 
-        assertThatThrownBy(() -> inTx(() -> service.generate(2026, 4, "tester")))
+        assertThatThrownBy(() -> inTx(() -> service.generate(2026, 4, null, "tester", true)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("Reopen");
 
         assertThat(inTx(() -> service.reopen(run.getId(), "admin", "correction")).getStatus()).isEqualTo(RunStatus.DRAFT);
@@ -528,7 +535,7 @@ class PayrollRunServiceIntegrationTest {
             inTx(() -> svc.saveOverrides(1L, april, List.of(
                     new EmployeeComponentService.OverrideChange(hra.getId(), null)), "hr", new java.util.ArrayList<>()));
         }
-        PayrollRun again = inTx(() -> service.generate(2026, 4, "tester"));
+        PayrollRun again = inTx(() -> service.generate(2026, 4, null, "tester", true));
         var restored = inTx(() -> runEmployeeRepository.findDetailedByRunId(again.getId())).stream()
                 .filter(l -> l.getEmployeeId() == 1L).findFirst().orElseThrow().getComponents().stream()
                 .filter(c -> c.getCode().equals("HRA")).findFirst().orElseThrow();
@@ -734,7 +741,7 @@ class PayrollRunServiceIntegrationTest {
         EmployeeComponent row = inTx(() -> employeeComponentRepository.save(extra(1L, bonus, "100", true)));
         try {
             assertThat(inTx(() -> service.isStale(runRepository.findById(run.getId()).orElseThrow()))).isTrue();
-            PayrollRun again = inTx(() -> service.generate(2026, 4, "tester"));
+            PayrollRun again = inTx(() -> service.generate(2026, 4, null, "tester", true));
             assertThat(inTx(() -> service.isStale(runRepository.findById(again.getId()).orElseThrow()))).isFalse();
         } finally {
             row.setActive(false);
@@ -858,7 +865,7 @@ class PayrollRunServiceIntegrationTest {
             service.delete(regular.getId(), "Duplicate bill generated", "hr");
             return null;
         });
-        PayrollRun repaid = inTx(() -> service.generate(2026, 6, group.getId(), "tester"));
+        PayrollRun repaid = inTx(() -> service.generate(2026, 6, group.getId(), "tester", true));
         assertThat(repaid.getId()).isEqualTo(supplementary.getId());
         assertThat(repaid.getTotalNet()).isPositive();
         assertThat(deletionRepository.findTop200ByOrderByActedAtDescIdDesc()).anyMatch(
@@ -903,7 +910,7 @@ class PayrollRunServiceIntegrationTest {
         assertThat(arrearsRepository.findById(entry.getId()).orElseThrow().getPaidRunId()).isEqualTo(bill.getId());
 
         // regenerating the same bill does not double the amount; another arrears bill finds nothing left to pay
-        assertThat(inTx(() -> service.generate(2026, 7, group.getId(), "tester")).getTotalNet()).isEqualByComparingTo("3000");
+        assertThat(inTx(() -> service.generate(2026, 7, group.getId(), "tester", true)).getTotalNet()).isEqualByComparingTo("3000");
         assertThatThrownBy(() -> inTx(() -> service.generate(2026, 7, other.getId(), "tester")))
                 .hasMessageContaining("No approved");
 

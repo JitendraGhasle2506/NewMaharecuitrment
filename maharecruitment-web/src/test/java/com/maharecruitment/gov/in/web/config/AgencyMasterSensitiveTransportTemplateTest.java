@@ -53,7 +53,7 @@ class AgencyMasterSensitiveTransportTemplateTest {
                         "name=\"certificateNumber\"");
 
         assertThat(departmentTemplate)
-                .contains("type=\"password\" class=\"form-control text-uppercase\" id=\"tanNo\"")
+                .contains("data-sensitive-field=\"tanNumber\"")
                 .contains("data-sensitive-encrypted-name=\"tanNumberEncrypted\"")
                 .doesNotContain("th:field=\"*{tanNo}\"");
 

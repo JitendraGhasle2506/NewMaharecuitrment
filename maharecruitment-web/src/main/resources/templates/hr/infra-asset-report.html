@@ -61,7 +61,7 @@
             </div>
 
             <div class="iar-card">
-                <form class="iar-filters" method="get" th:action="@{/hr/reports/infra-assets}" data-app-loader="off">
+                <form autocomplete="off" class="iar-filters" method="get" th:action="@{/hr/reports/infra-assets}" data-app-loader="off">
                     <label>Search
                         <input type="search" name="search" th:value="${search}" placeholder="Asset code, name, model or employee">
                     </label>
