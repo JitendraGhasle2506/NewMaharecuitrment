@@ -51,6 +51,13 @@
                         </a>
                     </li>
 
+                    <li th:each="dashboardLink : ${dashboardLinks}">
+                        <a th:href="${dashboardLink.url}">
+                            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                            <span th:text="${dashboardLink.label}">Dashboard</span>
+                        </a>
+                    </li>
+
                     <!-- <li sec:authorize="hasAnyAuthority('ROLE_COO', 'ROLE_HOD', 'ROLE_MD', 'ROLE_CTO', 'ROLE_CFO')">
                         <a th:href="@{/reporting-manager/pip}">
                             <i class="fa-solid fa-chart-line" aria-hidden="true"></i>

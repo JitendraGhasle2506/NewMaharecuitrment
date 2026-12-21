@@ -10,5 +10,8 @@ public interface NavigationService {
 
     List<String> resolveRoleLabels(List<String> roles);
 
+    /** One dashboard link per distinct dashboard URL the roles map to, excluding the given home URL. */
+    List<DashboardLink> resolveDashboardLinks(List<String> roles, String homeUrl);
+
     boolean canAccessUrl(String url, List<String> roles);
 }

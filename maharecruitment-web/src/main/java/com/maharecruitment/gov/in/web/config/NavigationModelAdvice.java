@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import com.maharecruitment.gov.in.common.dto.SessionUserDTO;
 import com.maharecruitment.gov.in.web.dto.employee.EmployeeProfileDTO;
 import com.maharecruitment.gov.in.web.service.employee.EmployeeProfileService;
+import com.maharecruitment.gov.in.web.service.navigation.DashboardLink;
 import com.maharecruitment.gov.in.web.service.navigation.NavigationService;
 import com.maharecruitment.gov.in.web.util.ContextPathUrlResolver;
 
@@ -44,8 +45,15 @@ public class NavigationModelAdvice {
                 : List.of();
         sessionUser = refreshEmployeePhotoSessionUser(session, sessionUser, roles, request);
 
-        String homeUrl = contextPathUrlResolver.resolve(contextPath, resolveHomeUrl(session, roles), "/home");
+        String rawHomeUrl = resolveHomeUrl(session, roles);
+        String homeUrl = contextPathUrlResolver.resolve(contextPath, rawHomeUrl, "/home");
         List<String> resolvedRoles = List.copyOf(roles);
+
+        List<DashboardLink> dashboardLinks = navigationService.resolveDashboardLinks(resolvedRoles, rawHomeUrl).stream()
+                .map(link -> new DashboardLink(link.label(),
+                        contextPathUrlResolver.resolve(contextPath, link.url(), "/home")))
+                .toList();
+        model.addAttribute("dashboardLinks", dashboardLinks);
 
         model.addAttribute("sessionUser", sessionUser);
         model.addAttribute("loggedInUser", sessionUser);

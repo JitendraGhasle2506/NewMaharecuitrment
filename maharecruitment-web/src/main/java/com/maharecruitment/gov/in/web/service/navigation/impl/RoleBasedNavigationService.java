@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.AntPathMatcher;
 
 import com.maharecruitment.gov.in.auth.constant.CommonConstant;
+import com.maharecruitment.gov.in.web.service.navigation.DashboardLink;
 import com.maharecruitment.gov.in.web.service.navigation.NavigationService;
 
 @Service
@@ -116,6 +117,25 @@ public class RoleBasedNavigationService implements NavigationService {
                 return orderRoles(roles).stream()
                                 .map(RoleBasedNavigationService::toDisplayRole)
                                 .toList();
+        }
+
+        @Override
+        public List<DashboardLink> resolveDashboardLinks(List<String> roles, String homeUrl) {
+                Map<String, String> dashboardUrls = CommonConstant.getDashboardUrls();
+                Set<String> seenUrls = new HashSet<>();
+                if (homeUrl != null) {
+                        seenUrls.add(homeUrl);
+                }
+
+                List<DashboardLink> links = new ArrayList<>();
+                for (String role : orderRoles(roles)) {
+                        String path = dashboardUrls.get(role);
+                        if (path == null || path.isBlank() || !seenUrls.add(path)) {
+                                continue;
+                        }
+                        links.add(new DashboardLink(toDisplayRole(role) + " Dashboard", path));
+                }
+                return links;
         }
 
         @Override
