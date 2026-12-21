@@ -34,8 +34,10 @@ class RoleBasedNavigationServiceTest {
     }
 
     @Test
-    void canAccessUrlAllowsSharedHrAuditorSubmenuForAuditor() {
-        assertTrue(service.canAccessUrl("/hr/department/payment/list", List.of("ROLE_AUDITOR")));
+    void financeCanAccessItsQueueAndSharedHrPayments() {
+        assertTrue(service.canAccessUrl("/auditor/department-requests", List.of("ROLE_FINANCE")));
+        assertFalse(service.canAccessUrl("/auditor/department-requests", List.of("ROLE_AUDITOR")));
+        assertTrue(service.canAccessUrl("/hr/department/payment/list", List.of("ROLE_FINANCE")));
     }
 
     @Test
@@ -46,7 +48,7 @@ class RoleBasedNavigationServiceTest {
         assertTrue(service.canAccessUrl("/coo/dashboard", List.of("ROLE_CTO")));
         assertTrue(service.canAccessUrl("/coo/dashboard", List.of("ROLE_CFO")));
         assertTrue(service.canAccessUrl("/coo/dashboard", List.of("ROLE_COO")));
-        assertFalse(service.canAccessUrl("/coo/dashboard", List.of("ROLE_AUDITOR")));
+        assertFalse(service.canAccessUrl("/coo/dashboard", List.of("ROLE_FINANCE")));
     }
 
     @Test
@@ -80,7 +82,7 @@ class RoleBasedNavigationServiceTest {
     @Test
     void attendanceApprovalRoutesAllowEveryAuthenticatedRole() {
         for (String role : List.of("ROLE_ADMIN", "ROLE_HR", "ROLE_EMPLOYEE", "ROLE_COO",
-                "ROLE_CTO", "ROLE_CFO", "ROLE_DEPARTMENT", "ROLE_AUDITOR")) {
+                "ROLE_CTO", "ROLE_CFO", "ROLE_DEPARTMENT", "ROLE_FINANCE")) {
             assertTrue(service.canAccessUrl("/hod1/manual-attendance", List.of(role)));
             assertTrue(service.canAccessUrl("/hod1/manual-attendance/details?userId=10", List.of(role)));
             assertTrue(service.canAccessUrl("/hod1/leaveApprovals", List.of(role)));

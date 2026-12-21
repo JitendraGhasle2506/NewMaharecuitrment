@@ -59,6 +59,6 @@ class InvoiceGstMasterControllerTest {
         user.setAuditorLevel(level);
         when(users.findByEmailIgnoreCaseAndActiveTrue("auditor@example.com")).thenReturn(Optional.of(user));
         return new UsernamePasswordAuthenticationToken("auditor@example.com", "unused",
-                List.of(new SimpleGrantedAuthority("ROLE_AUDITOR")));
+                List.of(new SimpleGrantedAuthority("ROLE_FINANCE")));
     }
 }

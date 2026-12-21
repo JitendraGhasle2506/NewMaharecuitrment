@@ -209,14 +209,14 @@
 										</div>
 
 										<div class="affiliation-field d-none" id="auditorLevelFieldGroup">
-											<label class="form-label" for="auditorLevel">Auditor level <span class="text-danger">*</span></label>
+											<label class="form-label" for="auditorLevel">Finance level <span class="text-danger">*</span></label>
 											<select autocomplete="off" class="form-select" th:field="*{auditorLevel}"
 												th:classappend="${#fields.hasErrors('auditorLevel')} ? ' is-invalid'">
 												<option th:value="''">Select level</option>
 												<option th:each="lvl : ${auditorLevels}" th:value="${lvl}"
 													th:text="${lvl == 1} ? 'Level 1 (Highest)' : 'Level ' + ${lvl}"></option>
 											</select>
-											<div class="form-text">Level 1 is the highest. The Level 1 auditor decides what each level can do in proforma and tax invoices.</div>
+											<div class="form-text">Level 1 is the highest. The Level 1 Finance user decides what each level can do in proforma and tax invoices.</div>
 											<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('auditorLevel')}" th:errors="*{auditorLevel}"></div>
 										</div>
 

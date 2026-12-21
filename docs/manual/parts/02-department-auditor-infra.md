@@ -1,8 +1,8 @@
-# Part 2 – Department, Auditor and Infra Users
+# Part 2 – Department, Finance and Infra Users
 
 ## Chapter 1: Department User (ROLE_DEPARTMENT)
 
-**Workflow summary:** A department first registers itself on the public registration page and receives login details by email and mobile. After login the department creates a manpower application (project, designations, levels, months), uploads its work order and submits it. HR and the Auditor review it; if it is sent back, the department corrects and resubmits. Once the request is approved, the department pays the advance against the tax invoice and uploads proof of payment. Agencies then submit candidates, which the department shortlists, interviews and finally selects.
+**Workflow summary:** A department first registers itself on the public registration page and receives login details by email and mobile. After login the department creates a manpower application (project, designations, levels, months), uploads its work order and submits it. HR and Finance review it; if it is sent back, the department corrects and resubmits. Once the request is approved, the department pays the advance against the tax invoice and uploads proof of payment. Agencies then submit candidates, which the department shortlists, interviews and finally selects.
 
 **Who can use this:** Users with the Department role (department officers). Registration (1.1) needs no login. Menus are assigned by the administrator, so you may not see every screen listed below.
 
@@ -112,7 +112,7 @@
 |---|---|
 | New Application | Opens a blank application form (1.6). |
 | View / Edit | Opens the saved application. |
-| Status | Draft, Save and Forward to HR, Sent Back by HR, Corrected by Department, Review then Forward to Audit, Rejected by HR, Auditor Review, Sent Back by Auditor, Review and Approved, Completed. |
+| Status | Draft, Save and Forward to HR, Sent Back by HR, Corrected by Department, Review then Forward to Audit, Rejected by HR, Finance Review, Sent Back by Finance, Review and Approved, Completed. |
 
 **Expected result:** A paged list of your applications, newest changes shown in Last Updated.
 
@@ -126,7 +126,7 @@
 4. Check **Total Manpower Value (Excl. Commissions & Taxes)**, **Total Tax (INR)** and **Total Estimated Cost (INR, Including Taxes)**.
 5. Enter the **Work Order Number** and upload the **Work Order Document / Demand / Requisition Letter**. Click **View Selected** to check the file (when editing, the saved file can be opened).
 6. Click **Save as Draft** to keep working later, or **Preview & Submit**. In the preview (project, type, work order number, rate/month, totals, Grand Total) click **Edit** to go back or **Confirm & Submit**.
-7. If HR or the Auditor sent the request back, open it with View / Edit, read the **Application Activity Timeline** (Timestamp, Activity, Status Change, Actor, Remarks), correct and submit again.
+7. If HR or Finance sent the request back, open it with View / Edit, read the **Application Activity Timeline** (Timestamp, Activity, Status Change, Actor, Remarks), correct and submit again.
 
 [Screenshot: 1.6 – Application form with designation rows and totals]
 [Screenshot: 1.6 – Preview Department Manpower Application dialog]
@@ -144,7 +144,7 @@
 **Expected result:** Message "Application saved successfully. Request ID: ..." and the application appears in the list with its new status.
 
 ### 1.7 Work Order View
-**Role:** Department (also HR and Auditor on their screens) | **Menu path:** Manpower Applications > View / Edit | **URL:** /department/manpower/download-work-order/{applicationId}
+**Role:** Department (also HR and Finance on their screens) | **Menu path:** Manpower Applications > View / Edit | **URL:** /department/manpower/download-work-order/{applicationId}
 **Purpose:** Open or download the work order document uploaded with an application.
 **Steps:**
 1. Open the application with **View / Edit**.
@@ -166,7 +166,7 @@
 **Steps:**
 1. Under **Initiate New Advance Payment** find the project (Request ID, Project Name, Total Estimated Cost) and click **Initiate Payment**.
 2. Under **Existing Advance Payment Records** check **Receipt No**, **Amount (INR)**, **Status**, **Last Updated**.
-3. Click **Edit** (visible for Draft, Sent Back by HR or Sent Back by Auditor) or **View** (visible once Review and Approved).
+3. Click **Edit** (visible for Draft, Sent Back by HR or Sent Back by Finance) or **View** (visible once Review and Approved).
 4. Use the search box (**Search payment records...**) to filter.
 
 [Screenshot: 1.8 – Advance Payment List with eligible projects and existing records]
@@ -200,7 +200,7 @@
 | Field/Button | What it does |
 |---|---|
 | Save as Draft | Saves the payment record without sending it. |
-| Submit for Verification | Sends the payment to the Auditor. |
+| Submit for Verification | Sends the payment to Finance. |
 | View (next to Current) | Opens the uploaded receipt. |
 
 **Expected result:** Message "Payment record processed successfully." and you return to the Advance Payment List.
@@ -221,10 +221,10 @@
 |---|---|
 | Receipt link | Opens the uploaded proof of payment. |
 
-**Expected result:** The page is for tracking only; the review decision is made by the Auditor.
+**Expected result:** The page is for tracking only; the review decision is made by Finance.
 
 ### 1.11 Tax Invoice
-**Role:** Department (also HR, Admin, Auditor) | **Menu path:** Opened from the payment and application screens | **URL:** /invoice/tax-invoices/application/{applicationId}
+**Role:** Department (also HR, Admin, Finance) | **Menu path:** Opened from the payment and application screens | **URL:** /invoice/tax-invoices/application/{applicationId}
 **Purpose:** View the tax invoice generated for an approved application.
 **Steps:**
 1. Open the invoice link from the application or payment record.
@@ -370,14 +370,14 @@
 
 ---
 
-## Chapter 2: Auditor (ROLE_AUDITOR)
+## Chapter 2: Finance (ROLE_FINANCE)
 
-**Workflow summary:** The Auditor logs in and lands on the Department Audit Queue. They pick a department, then a sub-department, then a request, check the registration documents, costs and work order, and either approve (final; the proforma invoice is generated) or send the request back. The Auditor also reviews advance payments submitted by departments and can view all generated tax invoices.
+**Workflow summary:** The Finance logs in and lands on the Department Audit Queue. They pick a department, then a sub-department, then a request, check the registration documents, costs and work order, and either approve (final; the proforma invoice is generated) or send the request back. The Finance also reviews advance payments submitted by departments and can view all generated tax invoices.
 
-**Who can use this:** Users with the Auditor role only. Approved requests cannot be changed again.
+**Who can use this:** Users with Finance role only. Approved requests cannot be changed again.
 
 ### 2.1 Department Audit Queue
-**Role:** Auditor | **Menu path:** Department Requests | **URL:** /auditor/department-requests
+**Role:** Finance | **Menu path:** Department Requests | **URL:** /auditor/department-requests
 **Purpose:** List departments that have requests waiting for audit.
 **Steps:**
 1. Log in; this is your landing page.
@@ -395,7 +395,7 @@
 **Expected result:** The sub-department list for the chosen department opens. "No Departments Found" is shown when the queue is empty.
 
 ### 2.2 Sub-Department Audit Queue
-**Role:** Auditor | **Menu path:** Department Requests > department | **URL:** /auditor/department-requests/{departmentId}/subdepartments
+**Role:** Finance | **Menu path:** Department Requests > department | **URL:** /auditor/department-requests/{departmentId}/subdepartments
 **Purpose:** Choose the sub-department whose applications you will audit.
 **Steps:**
 1. Read **Sub-Department** and **Queue Applications** (count).
@@ -412,8 +412,8 @@
 **Expected result:** The applications list (2.3) opens.
 
 ### 2.3 Queue Applications
-**Role:** Auditor | **Menu path:** Department Requests > department > sub-department | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications
-**Purpose:** List applications in the auditor queue.
+**Role:** Finance | **Menu path:** Department Requests > department > sub-department | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications
+**Purpose:** List applications in the Finance queue.
 **Steps:**
 1. Read **Request ID**, **Project Name**, **Application Type**, **Status**, **Estimated Cost**, **Last Updated**.
 2. Click **Audit Review** on a row.
@@ -426,10 +426,10 @@
 |---|---|
 | Audit Review | Opens the application audit screen. |
 
-**Expected result:** The Application Audit page opens. "No auditor queue applications found." shows when empty.
+**Expected result:** The Application Audit page opens. "No Finance queue applications found." shows when empty.
 
 ### 2.4 Application Audit (approve or send back)
-**Role:** Auditor | **Menu path:** Queue Applications > Audit Review | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}
+**Role:** Finance | **Menu path:** Queue Applications > Audit Review | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}
 **Purpose:** Verify an application and approve it or return it to the department.
 **Steps:**
 1. Under **Verification Documents** open the GST, PAN and TAN documents.
@@ -454,7 +454,7 @@
 **Expected result:** Approval shows "Application approved and completed. This approval is final and cannot be changed. Proforma invoice generated." Send back shows "Application sent back successfully."
 
 ### 2.5 Department Advance Payment Review (list)
-**Role:** Auditor | **Menu path:** Department Payments | **URL:** /auditor/department/payment/list
+**Role:** Finance | **Menu path:** Department Payments | **URL:** /auditor/department/payment/list
 **Purpose:** List advance payments submitted by departments awaiting review.
 **Steps:**
 1. Use the **Filter payments...** box if needed.
@@ -472,11 +472,11 @@
 **Expected result:** The payment review page (2.6) opens.
 
 ### 2.6 Payment Review
-**Role:** Auditor | **Menu path:** Department Payments > Review | **URL:** /auditor/department/payment/{paymentId}
+**Role:** Finance | **Menu path:** Department Payments > Review | **URL:** /auditor/department/payment/{paymentId}
 **Purpose:** Approve a payment or send it back to the department.
 **Steps:**
 1. Check the payment details and open the receipt copy.
-2. Choose **Auditor Decision** (APPROVE or SEND_BACK).
+2. Choose **Finance Decision** (APPROVE or SEND_BACK).
 3. Enter **Review Remarks**.
 4. Click the submit button.
 5. Read the activity table (Timestamp, Activity, Status Change, Actor, Remarks) for history.
@@ -487,13 +487,13 @@
 
 | Field/Button | What it does |
 |---|---|
-| Auditor Decision | Approve, or send back for correction. |
+| Finance Decision | Approve, or send back for correction. |
 | Review Remarks | Comment recorded in the history. |
 
 **Expected result:** The payment status changes; an approved payment can then be viewed by the department.
 
 ### 2.7 Generated Department Tax Invoices
-**Role:** Auditor | **Menu path:** Department Tax Invoices | **URL:** /auditor/department-tax-invoices
+**Role:** Finance | **Menu path:** Department Tax Invoices | **URL:** /auditor/department-tax-invoices
 **Purpose:** Review all tax invoices generated for departments.
 **Steps:**
 1. Read **Request ID** (with the TI number), **Project Name**, **Generated On**.

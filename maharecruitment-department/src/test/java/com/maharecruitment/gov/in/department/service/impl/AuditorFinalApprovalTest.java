@@ -66,11 +66,11 @@ class AuditorFinalApprovalTest {
     void setUp() {
         ReflectionTestUtils.setField(service, "entityManager", entityManager);
         Role role = new Role();
-        role.setName("ROLE_AUDITOR");
+        role.setName("ROLE_FINANCE");
         User auditor = new User();
         auditor.setId(1L);
         auditor.setEmail(EMAIL);
-        auditor.setName("Auditor");
+        auditor.setName("Finance");
         auditor.setRoles(List.of(role));
         when(userAffiliationService.loadUserByEmail(EMAIL)).thenReturn(auditor);
 

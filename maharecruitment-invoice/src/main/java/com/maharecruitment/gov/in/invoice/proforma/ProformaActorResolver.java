@@ -24,8 +24,8 @@ public class ProformaActorResolver {
 
     /** The auditor for the proforma screens; levels set to "No access" are refused. */
     public ProformaActor resolve(Authentication authentication) {
-        if (!isAuditor(authentication)) {
-            throw new AccessDeniedException("Proforma invoices are available to auditors only.");
+        if (!isFinanceUser(authentication)) {
+            throw new AccessDeniedException("Proforma invoices are available to Finance users only.");
         }
         String login = login(authentication);
         int level = level(login);
@@ -38,7 +38,7 @@ public class ProformaActorResolver {
 
     /** The auditor's actor, or null for other roles and for levels with no role. */
     public ProformaActor tryResolve(Authentication authentication) {
-        if (!isAuditor(authentication)) {
+        if (!isFinanceUser(authentication)) {
             return null;
         }
         try {
@@ -50,7 +50,7 @@ public class ProformaActorResolver {
 
     /** Whether the user may generate tax invoices: always for other roles, by the level settings for auditors. */
     public boolean canGenerateTaxInvoice(Authentication authentication) {
-        if (!isAuditor(authentication)) {
+        if (!isFinanceUser(authentication)) {
             return true;
         }
         LevelSetting setting = levelService.settingFor(level(login(authentication)));
@@ -59,17 +59,17 @@ public class ProformaActorResolver {
 
     public void requireTaxInvoiceAccess(Authentication authentication) {
         if (!canGenerateTaxInvoice(authentication)) {
-            throw new AccessDeniedException("Your auditor level is not allowed to generate tax invoices.");
+            throw new AccessDeniedException("Your Finance level is not allowed to generate tax invoices.");
         }
     }
 
     public void requireLevelOne(Authentication authentication) {
-        if (!isAuditor(authentication) || level(login(authentication)) != 1) {
-            throw new AccessDeniedException("Only Auditor Level 1 can manage finance masters.");
+        if (!isFinanceUser(authentication) || level(login(authentication)) != 1) {
+            throw new AccessDeniedException("Only Finance Level 1 can manage finance masters.");
         }
     }
 
-    private static boolean isAuditor(Authentication authentication) {
+    private static boolean isFinanceUser(Authentication authentication) {
         return authentication != null && authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority).anyMatch(RoleLevels::isLevelBased);
     }
@@ -84,7 +84,7 @@ public class ProformaActorResolver {
                 .or(() -> userRepository.findByMobileNoAndActiveTrue(login))
                 .map(User::getAuditorLevel).orElse(null);
         if (!RoleLevels.isValidLevel(level)) {
-            throw new AccessDeniedException("Your auditor level is not assigned. Ask an administrator to set it.");
+            throw new AccessDeniedException("Your Finance level is not assigned. Ask an administrator to set it.");
         }
         return level;
     }

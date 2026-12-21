@@ -3,13 +3,13 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Auditor Queue Applications | Auditor Dashboard</title>
+    <title>Finance Queue Applications | Finance Dashboard</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/css/hr-department-requests.css}">
 </head>
 
 <body class="hr-shell">
-    <th:block th:replace="~{header/header :: var-sidebar-header('Auditor', 'Department Audit Request', ~{::section})}">
+    <th:block th:replace="~{header/header :: var-sidebar-header('Finance', 'Department Audit Request', ~{::section})}">
         <section class="hr-request-container">
             <!-- Header Section -->
             <div class="d-flex justify-content-between align-items-center mb-4">
@@ -53,7 +53,7 @@
                             <tr th:if="${#lists.isEmpty(applicationDetail.applications)}">
                                 <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-inbox fa-2x mb-2 opacity-25"></i>
-                                    <p class="mb-0">No auditor queue applications found.</p>
+                                    <p class="mb-0">No Finance queue applications found.</p>
                                 </td>
                             </tr>
 

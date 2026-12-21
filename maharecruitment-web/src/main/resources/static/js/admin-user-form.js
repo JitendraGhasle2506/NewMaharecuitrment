@@ -28,7 +28,7 @@
 
 		const departmentRoleName = form.dataset.departmentRoleName || 'ROLE_DEPARTMENT';
 		const agencyRoleName = form.dataset.agencyRoleName || 'ROLE_AGENCY';
-		const auditorRoleName = form.dataset.auditorRoleName || 'ROLE_AUDITOR';
+		const auditorRoleName = form.dataset.auditorRoleName || 'ROLE_FINANCE';
 		const auditorLevelFieldGroup = document.getElementById('auditorLevelFieldGroup');
 		const auditorLevelSelect = document.getElementById('auditorLevel');
 		const exclusiveRoleNames =new Set([departmentRoleName, agencyRoleName]);

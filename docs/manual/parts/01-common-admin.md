@@ -99,7 +99,7 @@
 **Role:** All signed-in users | **Menu path:** Home (first page after login) | **URL:** depends on role
 **Purpose:** Land on the home page that belongs to your role.
 **Steps:**
-1. Sign in. The portal opens the page for your role: Admin /admin/dashboard, User /user/dashboard, MahaIT Admin /mahait-admin/dashboard, HR /hr/dashboard, Agency /agency/dashboard, Employee /employee/dashboard, MD /md/dashboard, COO/CTO/CFO /coo/dashboard, Department /department/home, Auditor /auditor/department-requests, and so on.
+1. Sign in. The portal opens the page for your role: Admin /admin/dashboard, User /user/dashboard, MahaIT Admin /mahait-admin/dashboard, HR /hr/dashboard, Agency /agency/dashboard, Employee /employee/dashboard, MD /md/dashboard, COO/CTO/CFO /coo/dashboard, Department /department/home, Finance /auditor/department-requests, and so on.
 2. If you have more than one role, the page of the first matching role is used.
 3. Use the left-hand menu to open other screens. The menu shows only what the Administrator has given your role.
 4. Click the Home link, or open /home, at any time to return to your landing page.
@@ -477,7 +477,7 @@ The Admin landing page is /admin/dashboard (see 1.4). All /admin/ screens are lo
 
 ### 2.10 Approved payment reports
 **Role:** Admin | **Menu path:** Admin > Payment Reports | **URL:** /admin/reports/payments
-**Purpose:** View, export and print department payments that the auditor has approved.
+**Purpose:** View, export and print department payments that Finance has approved.
 **Steps:**
 1. Open "Approved Payment Reports" ("Approved Payment Register").
 2. Choose "Department", "Financial Year", "Approved From", "Approved To" and optionally type in "Search" (request ID, project, receipt, invoice).
@@ -497,7 +497,7 @@ The Admin landing page is /admin/dashboard (see 1.4). All /admin/ screens are lo
 | Generate CSV / Download PDF / Print Report | Export or print |
 | Table columns | Request / Payment, Department / Project, Receipt Number, Payment Mode, Approved Amount, Approved On, Approved By |
 
-**Expected result:** The table lists only auditor-approved payments; exports contain the same filtered data.
+**Expected result:** The table lists only Finance-approved payments; exports contain the same filtered data.
 
 ---
 

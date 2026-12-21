@@ -19,7 +19,7 @@
                 <div class="header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         <h2 class="mb-1">Proforma Invoice Level Settings</h2>
-                        <div class="ps-help">Choose what each auditor level does. Level 1 is the highest.</div>
+                        <div class="ps-help">Choose what each Finance level does. Level 1 is the highest.</div>
                     </div>
                     <a class="btn btn-outline-secondary" th:href="@{/invoice/proforma}">Back to Proforma Invoices</a>
                 </div>
@@ -31,7 +31,7 @@
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <div class="table-responsive">
                             <table class="table table-bordered ps-table">
-                                <thead><tr><th style="width:180px">Auditor level</th><th>Proforma invoice (PI) action</th><th style="width:210px">Tax invoice (TI)</th></tr></thead>
+                                <thead><tr><th style="width:180px">Finance level</th><th>Proforma invoice (PI) action</th><th style="width:210px">Tax invoice (TI)</th></tr></thead>
                                 <tbody>
                                     <tr th:each="entry : ${settings}">
                                         <td><b th:text="${entry.key == 1 ? 'Level 1 (Highest)' : 'Level ' + entry.key}">Level 1</b></td>
@@ -59,8 +59,8 @@
                                 </tbody>
                             </table>
                         </div>
-                        <h5 class="mt-4">Auditor users</h5>
-                        <div class="ps-help mb-2">Assign each auditor user to a level. Their buttons follow the settings above.</div>
+                        <h5 class="mt-4">Finance users</h5>
+                        <div class="ps-help mb-2">Assign each Finance user to a level. Their buttons follow the settings above.</div>
                         <div class="table-responsive">
                             <table class="table table-bordered ps-table">
                                 <thead><tr><th>Name</th><th>Email</th><th style="width:200px">Level</th></tr></thead>
@@ -77,7 +77,7 @@
                                             </select>
                                         </td>
                                     </tr>
-                                    <tr th:if="${#lists.isEmpty(auditors)}"><td colspan="3" class="text-muted">No active auditor users.</td></tr>
+                                    <tr th:if="${#lists.isEmpty(auditors)}"><td colspan="3" class="text-muted">No active Finance users.</td></tr>
                                 </tbody>
                             </table>
                         </div>

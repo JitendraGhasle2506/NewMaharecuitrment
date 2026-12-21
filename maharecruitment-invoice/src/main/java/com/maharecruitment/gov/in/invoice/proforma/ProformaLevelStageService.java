@@ -34,7 +34,7 @@ public class ProformaLevelStageService {
     /** Active users holding the auditor role, with their assigned level. */
     @Transactional(readOnly = true)
     public List<AuditorUserView> auditorUsers() {
-        return userRepository.findDistinctUsersByRoleNames(List.of(RoleLevels.AUDITOR_ROLE)).stream()
+        return userRepository.findDistinctUsersByRoleNames(List.of(RoleLevels.FINANCE_ROLE)).stream()
                 .filter(user -> Boolean.TRUE.equals(user.getActive()))
                 .sorted(Comparator.comparing(user -> String.valueOf(user.getName()).toLowerCase()))
                 .map(user -> new AuditorUserView(user.getId(), user.getName(), user.getEmail(),
@@ -46,25 +46,25 @@ public class ProformaLevelStageService {
     @Transactional
     public void assignUserLevels(Map<Long, Integer> levels, ProformaActor actor) {
         if (!actor.canConfigure()) {
-            throw new TaxInvoiceException("Only the Level 1 auditor can assign auditor levels.");
+            throw new TaxInvoiceException("Only the Level 1 Finance user can assign Finance levels.");
         }
         if (levels.isEmpty()) {
             return;
         }
         Map<Long, User> auditors = new LinkedHashMap<>();
-        userRepository.findDistinctUsersByRoleNames(List.of(RoleLevels.AUDITOR_ROLE))
+        userRepository.findDistinctUsersByRoleNames(List.of(RoleLevels.FINANCE_ROLE))
                 .forEach(user -> auditors.put(user.getId(), user));
         levels.forEach((id, level) -> {
             User user = auditors.get(id);
             if (user == null || !RoleLevels.isValidLevel(level)) {
-                throw new TaxInvoiceException("Choose a level from 1 to " + RoleLevels.MAX_LEVEL + " for each auditor.");
+                throw new TaxInvoiceException("Choose a level from 1 to " + RoleLevels.MAX_LEVEL + " for each Finance user.");
             }
         });
         boolean levelOneStays = auditors.values().stream().filter(user -> Boolean.TRUE.equals(user.getActive()))
                 .anyMatch(user -> Integer.valueOf(ProformaActor.SETTINGS_LEVEL)
                         .equals(levels.getOrDefault(user.getId(), user.getAuditorLevel())));
         if (!levelOneStays) {
-            throw new TaxInvoiceException("At least one active auditor must remain at Level 1.");
+            throw new TaxInvoiceException("At least one active Finance user must remain at Level 1.");
         }
         levels.forEach((id, level) -> {
             User user = auditors.get(id);
@@ -114,7 +114,7 @@ public class ProformaLevelStageService {
     @Transactional
     public void update(Map<Integer, LevelSetting> requested, ProformaActor actor) {
         if (!actor.canConfigure()) {
-            throw new TaxInvoiceException("Only the Level 1 auditor can change the level settings.");
+            throw new TaxInvoiceException("Only the Level 1 Finance user can change the level settings.");
         }
         Map<Integer, LevelSetting> updated = new LinkedHashMap<>();
         for (int level = 1; level <= RoleLevels.MAX_LEVEL; level++) {

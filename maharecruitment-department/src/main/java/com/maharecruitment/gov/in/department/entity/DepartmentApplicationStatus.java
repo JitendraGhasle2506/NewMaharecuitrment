@@ -9,8 +9,8 @@ public enum DepartmentApplicationStatus {
     CORRECTED_BY_DEPARTMENT(4, "Corrected by Department"),
     HR_APPROVED(5, "Review then Forward to Audit"),
     HR_REJECTED(6, "Rejected by HR"),
-    AUDITOR_REVIEW(7, "Auditor Review"),
-    AUDITOR_SENT_BACK(8, "Sent Back by Auditor"),
+    AUDITOR_REVIEW(7, "Finance Review"),
+    AUDITOR_SENT_BACK(8, "Sent Back by Finance"),
     AUDITOR_APPROVED(9, "Review and Approved"),
     COMPLETED(10, "Completed");
 

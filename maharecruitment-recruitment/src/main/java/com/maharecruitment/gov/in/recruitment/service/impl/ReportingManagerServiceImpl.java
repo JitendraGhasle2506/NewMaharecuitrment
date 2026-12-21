@@ -69,7 +69,7 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
             "ROLE_MD");
     private static final Set<String> CELL_AUTHORITY_ROLES = Set.of(
             "ROLE_EMPLOYEE",
-            "ROLE_AUDITOR",
+            "ROLE_FINANCE",
             "ROLE_CFO",
             "ROLE_COO",
             "ROLE_CTO",

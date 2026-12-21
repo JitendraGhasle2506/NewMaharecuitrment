@@ -32,7 +32,7 @@ public class R__auth_reference_data extends BaseJavaMigration {
         List<String> roles = List.of(
                 "ROLE_DEPARTMENT", "ROLE_HR", "ROLE_AGENCY", "ROLE_ADMIN",
                 "ROLE_USER", "ROLE_STM", "ROLE_HOD", "ROLE_COO", "ROLE_CTO", "ROLE_CFO",
-                "ROLE_MD", "ROLE_PM", "ROLE_AUDITOR", "ROLE_EMPLOYEE");
+                "ROLE_MD", "ROLE_PM", "ROLE_FINANCE", "ROLE_EMPLOYEE");
 
         for (String role : roles) {
             Integer count = jdbcTemplate.queryForObject(
@@ -49,7 +49,7 @@ public class R__auth_reference_data extends BaseJavaMigration {
         upsertUser(jdbcTemplate, "admin", "System Admin", "ROLE_ADMIN");
         upsertUser(jdbcTemplate, "hr@mahait.org", "HR Manager", "ROLE_HR");
         upsertUser(jdbcTemplate, "md@mahait.org", "Managing Director", "ROLE_MD");
-        upsertUser(jdbcTemplate, "auditor@mahait.org", "Auditor User", "ROLE_AUDITOR");
+        upsertUser(jdbcTemplate, "auditor@mahait.org", "Finance User", "ROLE_FINANCE");
     }
 
     private void upsertUser(JdbcTemplate jdbcTemplate, String email, String name, String roleName) {

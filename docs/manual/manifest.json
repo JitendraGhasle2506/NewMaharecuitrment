@@ -242,7 +242,7 @@
  {
   "fig": "6.7",
   "title": "Work Order View",
-  "role": "**Role:** Department (also HR and Auditor on their screens) | **Menu path:** Manpower Applications > View / Edit | **URL:** /department/manpower/download-work-order/{applicationId}",
+  "role": "**Role:** Department (also HR and Finance on their screens) | **Menu path:** Manpower Applications > View / Edit | **URL:** /department/manpower/download-work-order/{applicationId}",
   "url": "/department/manpower/download-work-order/"
  },
  {
@@ -266,7 +266,7 @@
  {
   "fig": "6.11",
   "title": "Tax Invoice",
-  "role": "**Role:** Department (also HR, Admin, Auditor) | **Menu path:** Opened from the payment and application screens | **URL:** /invoice/tax-invoices/application/{applicationId}",
+  "role": "**Role:** Department (also HR, Admin, Finance) | **Menu path:** Opened from the payment and application screens | **URL:** /invoice/tax-invoices/application/{applicationId}",
   "url": "/invoice/tax-invoices/application/"
  },
  {
@@ -314,43 +314,43 @@
  {
   "fig": "7.1",
   "title": "Department Audit Queue",
-  "role": "**Role:** Auditor | **Menu path:** Department Requests | **URL:** /auditor/department-requests",
+  "role": "**Role:** Finance | **Menu path:** Department Requests | **URL:** /auditor/department-requests",
   "url": "/auditor/department-requests"
  },
  {
   "fig": "7.2",
   "title": "Sub-Department Audit Queue",
-  "role": "**Role:** Auditor | **Menu path:** Department Requests > department | **URL:** /auditor/department-requests/{departmentId}/subdepartments",
+  "role": "**Role:** Finance | **Menu path:** Department Requests > department | **URL:** /auditor/department-requests/{departmentId}/subdepartments",
   "url": "/auditor/department-requests/"
  },
  {
   "fig": "7.3",
   "title": "Queue Applications",
-  "role": "**Role:** Auditor | **Menu path:** Department Requests > department > sub-department | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications",
+  "role": "**Role:** Finance | **Menu path:** Department Requests > department > sub-department | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications",
   "url": "/auditor/department-requests/"
  },
  {
   "fig": "7.4",
   "title": "Application Audit (approve or send back)",
-  "role": "**Role:** Auditor | **Menu path:** Queue Applications > Audit Review | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}",
+  "role": "**Role:** Finance | **Menu path:** Queue Applications > Audit Review | **URL:** /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}",
   "url": "/auditor/department-requests/"
  },
  {
   "fig": "7.5",
   "title": "Department Advance Payment Review (list)",
-  "role": "**Role:** Auditor | **Menu path:** Department Payments | **URL:** /auditor/department/payment/list",
+  "role": "**Role:** Finance | **Menu path:** Department Payments | **URL:** /auditor/department/payment/list",
   "url": "/auditor/department/payment/list"
  },
  {
   "fig": "7.6",
   "title": "Payment Review",
-  "role": "**Role:** Auditor | **Menu path:** Department Payments > Review | **URL:** /auditor/department/payment/{paymentId}",
+  "role": "**Role:** Finance | **Menu path:** Department Payments > Review | **URL:** /auditor/department/payment/{paymentId}",
   "url": "/auditor/department/payment/"
  },
  {
   "fig": "7.7",
   "title": "Generated Department Tax Invoices",
-  "role": "**Role:** Auditor | **Menu path:** Department Tax Invoices | **URL:** /auditor/department-tax-invoices",
+  "role": "**Role:** Finance | **Menu path:** Department Tax Invoices | **URL:** /auditor/department-tax-invoices",
   "url": "/auditor/department-tax-invoices"
  },
  {
@@ -482,7 +482,7 @@
  {
   "fig": "10.5",
   "title": "Department Payment Review",
-  "role": "**Role:** HR (and Auditor) | **Menu path:** HR > Department Payments | **URL:** /hr/department/payment/list",
+  "role": "**Role:** HR (and Finance) | **Menu path:** HR > Department Payments | **URL:** /hr/department/payment/list",
   "url": "/hr/department/payment/list"
  },
  {
@@ -566,7 +566,7 @@
  {
   "fig": "10.19",
   "title": "Agency Monthly Bills",
-  "role": "**Role:** HR (also Admin, Auditor, Department can open /invoice pages) | **Menu path:** HR > Agency Monthly Bills | **URL:** /hr/agency-monthly-bills",
+  "role": "**Role:** HR (also Admin, Finance, Department can open /invoice pages) | **Menu path:** HR > Agency Monthly Bills | **URL:** /hr/agency-monthly-bills",
   "url": "/hr/agency-monthly-bills"
  },
  {

@@ -375,7 +375,7 @@ public class DepartmentAdvancePaymentServiceImpl implements DepartmentAdvancePay
                 .orElseThrow(() -> new DepartmentApplicationException("Payment record not found."));
 
         if (payment.getApplicationStatus() != DepartmentApplicationStatus.AUDITOR_REVIEW) {
-            throw new DepartmentApplicationException("Payment is not in a state that can be reviewed by Auditor.");
+            throw new DepartmentApplicationException("Payment is not in a state that can be reviewed by Finance.");
         }
 
         DepartmentApplicationStatus oldStatus = payment.getApplicationStatus();
@@ -413,7 +413,7 @@ public class DepartmentAdvancePaymentServiceImpl implements DepartmentAdvancePay
             statuses.add(DepartmentApplicationStatus.AUDITOR_APPROVED);
             statuses.add(DepartmentApplicationStatus.AUDITOR_SENT_BACK);
         }
-        if (roles.contains("ROLE_AUDITOR")) {
+        if (roles.contains("ROLE_FINANCE")) {
             statuses.add(DepartmentApplicationStatus.AUDITOR_REVIEW);
         }
 
@@ -439,7 +439,7 @@ public class DepartmentAdvancePaymentServiceImpl implements DepartmentAdvancePay
         boolean isAuthorized = false;
         if (roles.contains("ROLE_HR")) {
             isAuthorized = true;
-        } else if (roles.contains("ROLE_AUDITOR")) {
+        } else if (roles.contains("ROLE_FINANCE")) {
             isAuthorized = true;
         } else if (matchesActorDepartment(user, entity.getDepartmentRegistrationId())) {
             isAuthorized = true;
@@ -485,7 +485,7 @@ public class DepartmentAdvancePaymentServiceImpl implements DepartmentAdvancePay
         boolean isAuthorized = false;
         if (roles.contains("ROLE_HR")) {
             isAuthorized = true;
-        } else if (roles.contains("ROLE_AUDITOR")) {
+        } else if (roles.contains("ROLE_FINANCE")) {
             isAuthorized = true;
         } else if (matchesActorDepartment(user, entity.getDepartmentRegistrationId())) {
             isAuthorized = true;

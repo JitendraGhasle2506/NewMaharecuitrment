@@ -22,7 +22,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
     private static final List<String> ALLOWED_ROLE_NAMES = List.of(
             "ROLE_ADMIN",
             "ROLE_AGENCY",
-            "ROLE_AUDITOR",
+            "ROLE_FINANCE",
             "ROLE_CFO",
             "ROLE_COO",
             "ROLE_MAHAIT_ADMIN",

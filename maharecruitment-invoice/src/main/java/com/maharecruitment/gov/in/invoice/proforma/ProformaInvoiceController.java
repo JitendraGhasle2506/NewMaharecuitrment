@@ -206,7 +206,7 @@ public class ProformaInvoiceController {
     private ProformaActor requireConfigurer(Authentication authentication) {
         ProformaActor actor = actor(authentication);
         if (!actor.canConfigure()) {
-            throw new AccessDeniedException("Only the Level 1 auditor can change the level settings.");
+            throw new AccessDeniedException("Only the Level 1 Finance user can change the level settings.");
         }
         return actor;
     }
@@ -464,7 +464,7 @@ public class ProformaInvoiceController {
     private ProformaActor requireGenerator(Authentication authentication) {
         ProformaActor actor = actor(authentication);
         if (!actor.canGenerate()) {
-            throw new AccessDeniedException("Only generator level auditors can generate proforma invoices.");
+            throw new AccessDeniedException("Only Finance users at a generator level can generate proforma invoices.");
         }
         return actor;
     }

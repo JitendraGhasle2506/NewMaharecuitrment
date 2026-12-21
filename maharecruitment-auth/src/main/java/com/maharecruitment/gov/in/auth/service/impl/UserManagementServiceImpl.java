@@ -174,7 +174,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
         if (!RoleLevels.isValidLevel(requestedLevel)) {
             throw new IllegalArgumentException(
-                    "Auditor level (1 to " + RoleLevels.MAX_LEVEL + ") is required for the Auditor role.");
+                    "Finance level (1 to " + RoleLevels.MAX_LEVEL + ") is required for the Finance role.");
         }
         return requestedLevel;
     }

@@ -46,7 +46,7 @@ public class ProformaInvoiceService {
     public long create(String token, TaxInvoiceGenerationFilter selection, TaxInvoiceView preview,
             TaxInvoiceBillingDetails details, ProformaActor actor) {
         if (!actor.canGenerate()) {
-            throw new TaxInvoiceException("Only a generator level auditor can generate a proforma invoice.");
+            throw new TaxInvoiceException("Only a Finance user at a generator level can generate a proforma invoice.");
         }
         Long existing = repository.findIdByToken(token).orElse(null);
         if (existing != null) {
@@ -144,7 +144,7 @@ public class ProformaInvoiceService {
     public void resubmit(long id, TaxInvoiceBillingDetails details, ProformaActor actor, String remark) {
         ProformaInvoiceRecord record = find(id);
         if (!actor.canGenerate() || !actor.loginId().equalsIgnoreCase(record.generatedBy())) {
-            throw new TaxInvoiceException("Only the auditor who generated this proforma invoice can resubmit it.");
+            throw new TaxInvoiceException("Only the Finance user who generated this proforma invoice can resubmit it.");
         }
         TaxInvoiceView invoice = read(record.snapshot());
         details.applyTo(invoice);
@@ -217,7 +217,7 @@ public class ProformaInvoiceService {
 
     private void requireConversionAccess(ProformaActor actor, ProformaInvoiceRecord record) {
         requireRole(actor != null && actor.canGenerateTaxInvoice(),
-                "Your auditor level is not allowed to generate tax invoices.");
+                "Your Finance level is not allowed to generate tax invoices.");
         requireRole(canView(actor, record), "You can use only the proforma invoices you are allowed to open.");
         requireRole(record.status() == ProformaStatus.APPROVED,
                 "The tax invoice can be generated only after the proforma invoice is approved.");

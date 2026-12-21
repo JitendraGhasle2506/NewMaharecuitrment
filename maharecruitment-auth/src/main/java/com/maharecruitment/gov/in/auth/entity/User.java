@@ -69,7 +69,7 @@ public class User implements Serializable {
     @JoinColumn(name = "department_registration_id")
     private DepartmentRegistrationEntity departmentRegistrationId;
 
-    /** Level (1 = highest) for level-based roles such as ROLE_AUDITOR; null otherwise. */
+    /** Level (1 = highest) for level-based roles such as ROLE_FINANCE; null otherwise. */
     @Column(name = "auditor_level")
     private Integer auditorLevel;
 

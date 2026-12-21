@@ -26,7 +26,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <p><b>User Functional Document (User Manual)</b></p>
 <p>Role-wise, step-by-step guide: login to process completion</p>
 <p style="margin-top:20mm">Version 1.0 &nbsp;|&nbsp; December 2026</p>
-<p>Maharashtra Information Technology Corporation</p></div><div class='tocpage'><h2>Contents</h2><ol><li>About this manual</li><li>1. Common Screens (all signed-in users)</li><li>2. Administrator (ROLE_ADMIN)</li><li>3. MahaIT Admin (ROLE_MAHAIT_ADMIN)</li><li>4. User (ROLE_USER)</li><li>5. Master Data Screens</li><li>6. Department User (ROLE_DEPARTMENT)</li><li>7. Auditor (ROLE_AUDITOR)</li><li>8. Infra User (ROLE_INFRA)</li><li>9. Agency</li><li>10. HR (Human Resources)</li><li>11. Employee Self-Service (ROLE_EMPLOYEE)</li><li>12. Reporting Manager, Project Manager, STM and HOD (ROLE_PM, ROLE_STM, ROLE_HOD)</li><li>13. COO, CTO and CFO (ROLE_COO, ROLE_CTO, ROLE_CFO)</li><li>14. Managing Director (ROLE_MD)</li><li>15. Payroll module</li></ol></div><h2 id="about-this-manual">About this manual</h2>
+<p>Maharashtra Information Technology Corporation</p></div><div class='tocpage'><h2>Contents</h2><ol><li>About this manual</li><li>1. Common Screens (all signed-in users)</li><li>2. Administrator (ROLE_ADMIN)</li><li>3. MahaIT Admin (ROLE_MAHAIT_ADMIN)</li><li>4. User (ROLE_USER)</li><li>5. Master Data Screens</li><li>6. Department User (ROLE_DEPARTMENT)</li><li>7. Finance (ROLE_FINANCE)</li><li>8. Infra User (ROLE_INFRA)</li><li>9. Agency</li><li>10. HR (Human Resources)</li><li>11. Employee Self-Service (ROLE_EMPLOYEE)</li><li>12. Reporting Manager, Project Manager, STM and HOD (ROLE_PM, ROLE_STM, ROLE_HOD)</li><li>13. COO, CTO and CFO (ROLE_COO, ROLE_CTO, ROLE_CFO)</li><li>14. Managing Director (ROLE_MD)</li><li>15. Payroll module</li></ol></div><h2 id="about-this-manual">About this manual</h2>
 <p>This manual explains how to use the MahaRecruitment Portal, step by step, from login to final process completion. Each role has its own chapter. Find your role in the table below and go to that chapter.</p>
 <h3 id="how-to-read-a-screen-section">How to read a screen section</h3>
 <ul>
@@ -75,8 +75,8 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <td>Receive notifications, submit candidates, onboard, monthly bill</td>
 </tr>
 <tr>
-<td>Auditor (ROLE_AUDITOR)</td>
-<td>Auditor</td>
+<td>Finance (ROLE_FINANCE)</td>
+<td>Finance</td>
 <td>Review department requests, payments and tax invoices</td>
 </tr>
 <tr>
@@ -115,7 +115,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <li><strong>Department / interview panel</strong> shortlists and interviews.</li>
 <li><strong>HR</strong> issues the work order and onboards the selected candidates.</li>
 <li><strong>Employee</strong> marks attendance and applies leave; <strong>managers</strong> approve.</li>
-<li><strong>Agency</strong> raises the monthly bill; <strong>HR / Auditor</strong> review it and the tax invoice.</li>
+<li><strong>Agency</strong> raises the monthly bill; <strong>HR / Finance</strong> review it and the tax invoice.</li>
 <li><strong>Department</strong> pays; the receipt is issued.</li>
 <li><strong>HR</strong> completes exit and relieving when the engagement ends.</li>
 </ol><h1 id="part-1-common-screens-administrator-mahait-admin-and-user">Part 1 – Common Screens, Administrator, MahaIT Admin and User</h1>
@@ -322,7 +322,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <p><strong>Role:</strong> All signed-in users | <strong>Menu path:</strong> Home (first page after login) | <strong>URL:</strong> depends on role
 <strong>Purpose:</strong> Land on the home page that belongs to your role.
 <strong>Steps:</strong>
-1. Sign in. The portal opens the page for your role: Admin /admin/dashboard, User /user/dashboard, MahaIT Admin /mahait-admin/dashboard, HR /hr/dashboard, Agency /agency/dashboard, Employee /employee/dashboard, MD /md/dashboard, COO/CTO/CFO /coo/dashboard, Department /department/home, Auditor /auditor/department-requests, and so on.
+1. Sign in. The portal opens the page for your role: Admin /admin/dashboard, User /user/dashboard, MahaIT Admin /mahait-admin/dashboard, HR /hr/dashboard, Agency /agency/dashboard, Employee /employee/dashboard, MD /md/dashboard, COO/CTO/CFO /coo/dashboard, Department /department/home, Finance /auditor/department-requests, and so on.
 2. If you have more than one role, the page of the first matching role is used.
 3. Use the left-hand menu to open other screens. The menu shows only what the Administrator has given your role.
 4. Click the Home link, or open /home, at any time to return to your landing page.
@@ -979,7 +979,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <p><strong>Expected result:</strong> A success message and summary counts are shown. If the source is down the page shows "Upstream API unavailable."</p>
 <h3 id="210-approved-payment-reports">2.10 Approved payment reports</h3>
 <p><strong>Role:</strong> Admin | <strong>Menu path:</strong> Admin &gt; Payment Reports | <strong>URL:</strong> /admin/reports/payments
-<strong>Purpose:</strong> View, export and print department payments that the auditor has approved.
+<strong>Purpose:</strong> View, export and print department payments that Finance has approved.
 <strong>Steps:</strong>
 1. Open "Approved Payment Reports" ("Approved Payment Register").
 2. Choose "Department", "Financial Year", "Approved From", "Approved To" and optionally type in "Search" (request ID, project, receipt, invoice).
@@ -1021,7 +1021,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </tr>
 </tbody>
 </table>
-<p><strong>Expected result:</strong> The table lists only auditor-approved payments; exports contain the same filtered data.</p>
+<p><strong>Expected result:</strong> The table lists only Finance-approved payments; exports contain the same filtered data.</p>
 <hr />
 <h2 id="3-mahait-admin-role_mahait_admin">3. MahaIT Admin (ROLE_MAHAIT_ADMIN)</h2>
 <p><strong>Who can use this</strong></p>
@@ -1626,9 +1626,9 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </tr>
 </tbody>
 </table>
-<p><strong>Expected result:</strong> The employee shows in the Mapped Employees list under the chosen team.</p><h1 id="part-2-department-auditor-and-infra-users">Part 2 – Department, Auditor and Infra Users</h1>
+<p><strong>Expected result:</strong> The employee shows in the Mapped Employees list under the chosen team.</p><h1 id="part-2-department-auditor-and-infra-users">Part 2 – Department, Finance and Infra Users</h1>
 <h2 id="6-department-user-role_department">6. Department User (ROLE_DEPARTMENT)</h2>
-<p><strong>Workflow summary:</strong> A department first registers itself on the public registration page and receives login details by email and mobile. After login the department creates a manpower application (project, designations, levels, months), uploads its work order and submits it. HR and the Auditor review it; if it is sent back, the department corrects and resubmits. Once the request is approved, the department pays the advance against the tax invoice and uploads proof of payment. Agencies then submit candidates, which the department shortlists, interviews and finally selects.</p>
+<p><strong>Workflow summary:</strong> A department first registers itself on the public registration page and receives login details by email and mobile. After login the department creates a manpower application (project, designations, levels, months), uploads its work order and submits it. HR and Finance review it; if it is sent back, the department corrects and resubmits. Once the request is approved, the department pays the advance against the tax invoice and uploads proof of payment. Agencies then submit candidates, which the department shortlists, interviews and finally selects.</p>
 <p><strong>Who can use this:</strong> Users with the Department role (department officers). Registration (1.1) needs no login. Menus are assigned by the administrator, so you may not see every screen listed below.</p>
 <h3 id="61-department-registration">6.1 Department Registration</h3>
 <p><strong>Role:</strong> Public (no login) | <strong>Menu path:</strong> Login page &gt; Department registration link | <strong>URL:</strong> /register/department-registration
@@ -1795,7 +1795,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </tr>
 <tr>
 <td>Status</td>
-<td>Draft, Save and Forward to HR, Sent Back by HR, Corrected by Department, Review then Forward to Audit, Rejected by HR, Auditor Review, Sent Back by Auditor, Review and Approved, Completed.</td>
+<td>Draft, Save and Forward to HR, Sent Back by HR, Corrected by Department, Review then Forward to Audit, Rejected by HR, Finance Review, Sent Back by Finance, Review and Approved, Completed.</td>
 </tr>
 </tbody>
 </table>
@@ -1810,7 +1810,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 4. Check <strong>Total Manpower Value (Excl. Commissions &amp; Taxes)</strong>, <strong>Total Tax (INR)</strong> and <strong>Total Estimated Cost (INR, Including Taxes)</strong>.
 5. Enter the <strong>Work Order Number</strong> and upload the <strong>Work Order Document / Demand / Requisition Letter</strong>. Click <strong>View Selected</strong> to check the file (when editing, the saved file can be opened).
 6. Click <strong>Save as Draft</strong> to keep working later, or <strong>Preview &amp; Submit</strong>. In the preview (project, type, work order number, rate/month, totals, Grand Total) click <strong>Edit</strong> to go back or <strong>Confirm &amp; Submit</strong>.
-7. If HR or the Auditor sent the request back, open it with View / Edit, read the <strong>Application Activity Timeline</strong> (Timestamp, Activity, Status Change, Actor, Remarks), correct and submit again.
+7. If HR or Finance sent the request back, open it with View / Edit, read the <strong>Application Activity Timeline</strong> (Timestamp, Activity, Status Change, Actor, Remarks), correct and submit again.
  <figure><div class="ph">Insert screenshot here<br><small>Application form with designation rows and totals</small></div><figcaption><b>Figure 6.6</b> &ndash; Application form with designation rows and totals</figcaption></figure> 
  <figure><div class="ph">Insert screenshot here<br><small>Preview Department Manpower Application dialog</small></div><figcaption><b>Figure 6.6</b> &ndash; Preview Department Manpower Application dialog</figcaption></figure> 
 <strong>Fields &amp; buttons:</strong></p>
@@ -1846,7 +1846,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </table>
 <p><strong>Expected result:</strong> Message "Application saved successfully. Request ID: ..." and the application appears in the list with its new status.</p>
 <h3 id="67-work-order-view">6.7 Work Order View</h3>
-<p><strong>Role:</strong> Department (also HR and Auditor on their screens) | <strong>Menu path:</strong> Manpower Applications &gt; View / Edit | <strong>URL:</strong> /department/manpower/download-work-order/{applicationId}
+<p><strong>Role:</strong> Department (also HR and Finance on their screens) | <strong>Menu path:</strong> Manpower Applications &gt; View / Edit | <strong>URL:</strong> /department/manpower/download-work-order/{applicationId}
 <strong>Purpose:</strong> Open or download the work order document uploaded with an application.
 <strong>Steps:</strong>
 1. Open the application with <strong>View / Edit</strong>.
@@ -1874,7 +1874,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <strong>Steps:</strong>
 1. Under <strong>Initiate New Advance Payment</strong> find the project (Request ID, Project Name, Total Estimated Cost) and click <strong>Initiate Payment</strong>.
 2. Under <strong>Existing Advance Payment Records</strong> check <strong>Receipt No</strong>, <strong>Amount (INR)</strong>, <strong>Status</strong>, <strong>Last Updated</strong>.
-3. Click <strong>Edit</strong> (visible for Draft, Sent Back by HR or Sent Back by Auditor) or <strong>View</strong> (visible once Review and Approved).
+3. Click <strong>Edit</strong> (visible for Draft, Sent Back by HR or Sent Back by Finance) or <strong>View</strong> (visible once Review and Approved).
 4. Use the search box (<strong>Search payment records...</strong>) to filter.
  <figure><div class="ph">Insert screenshot here<br><small>Advance Payment List with eligible projects and existing records</small></div><figcaption><b>Figure 6.8</b> &ndash; Advance Payment List with eligible projects and existing records</figcaption></figure> 
 <strong>Fields &amp; buttons:</strong></p>
@@ -1925,7 +1925,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </tr>
 <tr>
 <td>Submit for Verification</td>
-<td>Sends the payment to the Auditor.</td>
+<td>Sends the payment to Finance.</td>
 </tr>
 <tr>
 <td>View (next to Current)</td>
@@ -1957,9 +1957,9 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </tr>
 </tbody>
 </table>
-<p><strong>Expected result:</strong> The page is for tracking only; the review decision is made by the Auditor.</p>
+<p><strong>Expected result:</strong> The page is for tracking only; the review decision is made by Finance.</p>
 <h3 id="611-tax-invoice">6.11 Tax Invoice</h3>
-<p><strong>Role:</strong> Department (also HR, Admin, Auditor) | <strong>Menu path:</strong> Opened from the payment and application screens | <strong>URL:</strong> /invoice/tax-invoices/application/{applicationId}
+<p><strong>Role:</strong> Department (also HR, Admin, Finance) | <strong>Menu path:</strong> Opened from the payment and application screens | <strong>URL:</strong> /invoice/tax-invoices/application/{applicationId}
 <strong>Purpose:</strong> View the tax invoice generated for an approved application.
 <strong>Steps:</strong>
 1. Open the invoice link from the application or payment record.
@@ -2153,11 +2153,11 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <strong>Fields &amp; buttons:</strong> No actions; read-only.</p>
 <p><strong>Expected result:</strong> A list of resigning employees with their current status.</p>
 <hr />
-<h2 id="7-auditor-role_auditor">7. Auditor (ROLE_AUDITOR)</h2>
-<p><strong>Workflow summary:</strong> The Auditor logs in and lands on the Department Audit Queue. They pick a department, then a sub-department, then a request, check the registration documents, costs and work order, and either approve (final; the proforma invoice is generated) or send the request back. The Auditor also reviews advance payments submitted by departments and can view all generated tax invoices.</p>
-<p><strong>Who can use this:</strong> Users with the Auditor role only. Approved requests cannot be changed again.</p>
+<h2 id="7-auditor-role_auditor">7. Finance (ROLE_FINANCE)</h2>
+<p><strong>Workflow summary:</strong> The Finance logs in and lands on the Department Audit Queue. They pick a department, then a sub-department, then a request, check the registration documents, costs and work order, and either approve (final; the proforma invoice is generated) or send the request back. The Finance also reviews advance payments submitted by departments and can view all generated tax invoices.</p>
+<p><strong>Who can use this:</strong> Users with Finance role only. Approved requests cannot be changed again.</p>
 <h3 id="71-department-audit-queue">7.1 Department Audit Queue</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Department Requests | <strong>URL:</strong> /auditor/department-requests
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Department Requests | <strong>URL:</strong> /auditor/department-requests
 <strong>Purpose:</strong> List departments that have requests waiting for audit.
 <strong>Steps:</strong>
 1. Log in; this is your landing page.
@@ -2181,7 +2181,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </table>
 <p><strong>Expected result:</strong> The sub-department list for the chosen department opens. "No Departments Found" is shown when the queue is empty.</p>
 <h3 id="72-sub-department-audit-queue">7.2 Sub-Department Audit Queue</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Department Requests &gt; department | <strong>URL:</strong> /auditor/department-requests/{departmentId}/subdepartments
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Department Requests &gt; department | <strong>URL:</strong> /auditor/department-requests/{departmentId}/subdepartments
 <strong>Purpose:</strong> Choose the sub-department whose applications you will audit.
 <strong>Steps:</strong>
 1. Read <strong>Sub-Department</strong> and <strong>Queue Applications</strong> (count).
@@ -2204,8 +2204,8 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </table>
 <p><strong>Expected result:</strong> The applications list (2.3) opens.</p>
 <h3 id="73-queue-applications">7.3 Queue Applications</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Department Requests &gt; department &gt; sub-department | <strong>URL:</strong> /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications
-<strong>Purpose:</strong> List applications in the auditor queue.
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Department Requests &gt; department &gt; sub-department | <strong>URL:</strong> /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications
+<strong>Purpose:</strong> List applications in the Finance queue.
 <strong>Steps:</strong>
 1. Read <strong>Request ID</strong>, <strong>Project Name</strong>, <strong>Application Type</strong>, <strong>Status</strong>, <strong>Estimated Cost</strong>, <strong>Last Updated</strong>.
 2. Click <strong>Audit Review</strong> on a row.
@@ -2225,9 +2225,9 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </tr>
 </tbody>
 </table>
-<p><strong>Expected result:</strong> The Application Audit page opens. "No auditor queue applications found." shows when empty.</p>
+<p><strong>Expected result:</strong> The Application Audit page opens. "No Finance queue applications found." shows when empty.</p>
 <h3 id="74-application-audit-approve-or-send-back">7.4 Application Audit (approve or send back)</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Queue Applications &gt; Audit Review | <strong>URL:</strong> /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Queue Applications &gt; Audit Review | <strong>URL:</strong> /auditor/department-requests/{departmentId}/subdepartments/{subDepartmentId}/applications/{applicationId}
 <strong>Purpose:</strong> Verify an application and approve it or return it to the department.
 <strong>Steps:</strong>
 1. Under <strong>Verification Documents</strong> open the GST, PAN and TAN documents.
@@ -2267,7 +2267,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </table>
 <p><strong>Expected result:</strong> Approval shows "Application approved and completed. This approval is final and cannot be changed. Proforma invoice generated." Send back shows "Application sent back successfully."</p>
 <h3 id="75-department-advance-payment-review-list">7.5 Department Advance Payment Review (list)</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Department Payments | <strong>URL:</strong> /auditor/department/payment/list
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Department Payments | <strong>URL:</strong> /auditor/department/payment/list
 <strong>Purpose:</strong> List advance payments submitted by departments awaiting review.
 <strong>Steps:</strong>
 1. Use the <strong>Filter payments...</strong> box if needed.
@@ -2291,11 +2291,11 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </table>
 <p><strong>Expected result:</strong> The payment review page (2.6) opens.</p>
 <h3 id="76-payment-review">7.6 Payment Review</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Department Payments &gt; Review | <strong>URL:</strong> /auditor/department/payment/{paymentId}
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Department Payments &gt; Review | <strong>URL:</strong> /auditor/department/payment/{paymentId}
 <strong>Purpose:</strong> Approve a payment or send it back to the department.
 <strong>Steps:</strong>
 1. Check the payment details and open the receipt copy.
-2. Choose <strong>Auditor Decision</strong> (APPROVE or SEND_BACK).
+2. Choose <strong>Finance Decision</strong> (APPROVE or SEND_BACK).
 3. Enter <strong>Review Remarks</strong>.
 4. Click the submit button.
 5. Read the activity table (Timestamp, Activity, Status Change, Actor, Remarks) for history.
@@ -2310,7 +2310,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </thead>
 <tbody>
 <tr>
-<td>Auditor Decision</td>
+<td>Finance Decision</td>
 <td>Approve, or send back for correction.</td>
 </tr>
 <tr>
@@ -2321,7 +2321,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 </table>
 <p><strong>Expected result:</strong> The payment status changes; an approved payment can then be viewed by the department.</p>
 <h3 id="77-generated-department-tax-invoices">7.7 Generated Department Tax Invoices</h3>
-<p><strong>Role:</strong> Auditor | <strong>Menu path:</strong> Department Tax Invoices | <strong>URL:</strong> /auditor/department-tax-invoices
+<p><strong>Role:</strong> Finance | <strong>Menu path:</strong> Department Tax Invoices | <strong>URL:</strong> /auditor/department-tax-invoices
 <strong>Purpose:</strong> Review all tax invoices generated for departments.
 <strong>Steps:</strong>
 1. Read <strong>Request ID</strong> (with the TI number), <strong>Project Name</strong>, <strong>Generated On</strong>.
@@ -2744,7 +2744,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 3. HR generates the Work Order for selected people and completes their onboarding.
 4. Each month HR checks attendance, then produces the Agency Monthly Bill and views department tax invoices; HR also handles department advance payments.
 5. When a person leaves, HR records resignation/relieving and exit, and keeps the employee master (mapping, hierarchy, type conversion, charges) up to date.</p>
-<p><strong>Who can use it:</strong> users with the HR role. A few screens are shared (Department Payment: HR and Auditor; Holiday Calendar: HR and Admin; Employee Hierarchy and Internal Attendance Report: HR plus other roles; Panel Interviews: HR when named on a panel). Menu items appear according to your role, so you only see what you can open.</p>
+<p><strong>Who can use it:</strong> users with the HR role. A few screens are shared (Department Payment: HR and Finance; Holiday Calendar: HR and Admin; Employee Hierarchy and Internal Attendance Report: HR plus other roles; Panel Interviews: HR when named on a panel). Menu items appear according to your role, so you only see what you can open.</p>
 <p><strong>Not covered here:</strong> Leave Types / Leave Policies / Leave Balances (Payroll &gt; Masters) and all Payroll screens are documented in the Payroll part. "Sync attendance" is an Admin function.</p>
 <hr />
 <h3 id="101-hr-dashboard">10.1 HR Dashboard</h3>
@@ -2818,7 +2818,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <p><strong>Expected result:</strong> The department can pay in parts only when it shows Authorized.</p>
 <hr />
 <h3 id="105-department-payment-review">10.5 Department Payment Review</h3>
-<p><strong>Role:</strong> HR (and Auditor) | <strong>Menu path:</strong> HR &gt; Department Payments | <strong>URL:</strong> /hr/department/payment/list
+<p><strong>Role:</strong> HR (and Finance) | <strong>Menu path:</strong> HR &gt; Department Payments | <strong>URL:</strong> /hr/department/payment/list
 <strong>Purpose:</strong> Verify advance payments made by departments.
 <strong>Steps:</strong>
 1. Open <strong>Department Advance Payment Review</strong>; filter with "Filter payments...".
@@ -3073,7 +3073,7 @@ blockquote { border-left:4px solid #e0a800; background:#fff8e1; margin:2mm 0; pa
 <p><strong>Expected result:</strong> Attendance figures used for the monthly bill; holidays feed the attendance calendar.</p>
 <hr />
 <h3 id="1019-agency-monthly-bills">10.19 Agency Monthly Bills</h3>
-<p><strong>Role:</strong> HR (also Admin, Auditor, Department can open /invoice pages) | <strong>Menu path:</strong> HR &gt; Agency Monthly Bills | <strong>URL:</strong> /hr/agency-monthly-bills
+<p><strong>Role:</strong> HR (also Admin, Finance, Department can open /invoice pages) | <strong>Menu path:</strong> HR &gt; Agency Monthly Bills | <strong>URL:</strong> /hr/agency-monthly-bills
 <strong>Purpose:</strong> Generate the monthly bill for an agency based on attendance.
 <strong>Steps:</strong>
 1. Open <strong>Agency Monthly Bills</strong> (Bill ID, Agency, Month, Type, Employees, Attendance Amount, Agency Margin, Total, Action).

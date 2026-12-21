@@ -37,10 +37,10 @@ public class AuditorDepartmentTaxInvoiceController {
 
         Page<TaxInvoiceListItemView> taxInvoices = taxInvoiceService.getGeneratedInvoices(pageable);
         model.addAttribute("taxInvoices", taxInvoices);
-        model.addAttribute("pageRoleLabel", "Auditor");
+        model.addAttribute("pageRoleLabel", "Finance");
         model.addAttribute("invoiceListBasePath", "/auditor/department-tax-invoices");
         model.addAttribute("invoiceListDescription",
-                "Review all completed and generated department tax invoices from the auditor dashboard.");
+                "Review all completed and generated department tax invoices from the Finance dashboard.");
         return "invoice/auditor-department-tax-invoice-list";
     }
 }

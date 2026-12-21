@@ -190,7 +190,7 @@ public class EmployeeTaxInvoiceService {
     public void resubmit(long id, ProformaActor actor, String remark) {
         WorkflowRecord record = workflow(id);
         if (actor == null || !actor.canGenerate() || !actor.loginId().equalsIgnoreCase(record.generatedBy())) {
-            throw new TaxInvoiceException("Only the auditor who generated this tax invoice can resubmit it.");
+            throw new TaxInvoiceException("Only the Finance user who generated this tax invoice can resubmit it.");
         }
         move(id, ProformaStatus.RETURNED, ProformaStatus.PENDING_REVIEW, "RESUBMITTED", actor, trim(remark));
     }

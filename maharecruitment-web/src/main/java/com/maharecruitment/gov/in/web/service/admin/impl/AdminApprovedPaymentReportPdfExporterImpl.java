@@ -207,7 +207,7 @@ public class AdminApprovedPaymentReportPdfExporterImpl implements AdminApprovedP
         strokeRect(content, LEFT_MARGIN, bannerY, CONTENT_WIDTH, 42f, 0.41f, 0.52f, 0.66f, 1f);
 
         drawCenteredText(content, reportData.reportTitle(), PAGE_WIDTH / 2f, bannerY + 27f, "F2", 16f, 0.09f, 0.20f, 0.32f);
-        drawCenteredText(content, "Administrative register of auditor-approved department payments", PAGE_WIDTH / 2f,
+        drawCenteredText(content, "Administrative register of Finance-approved department payments", PAGE_WIDTH / 2f,
                 bannerY + 11f, "F1", 9f, 0.29f, 0.35f, 0.43f);
 
         float metaY = bannerY - 70f;

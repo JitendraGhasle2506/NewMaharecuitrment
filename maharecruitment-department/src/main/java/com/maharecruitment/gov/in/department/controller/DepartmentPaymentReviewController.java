@@ -90,7 +90,7 @@ public class DepartmentPaymentReviewController {
         AuditorReviewDecision decision = parseAuditorDecision(request.getDecision());
         paymentService.reviewByAuditor(paymentId, decision, request.getRemarks(), actorEmail);
         return ResponseEntity
-                .ok(ApiResponse.of("Auditor review decision for payment applied successfully.", "SUCCESS"));
+                .ok(ApiResponse.of("Finance review decision for payment applied successfully.", "SUCCESS"));
     }
 
     private String resolveActorEmail(Principal principal) {
@@ -112,7 +112,7 @@ public class DepartmentPaymentReviewController {
         try {
             return AuditorReviewDecision.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (RuntimeException ex) {
-            throw new DepartmentApplicationException("Invalid Auditor decision. Allowed: APPROVE, SEND_BACK.");
+            throw new DepartmentApplicationException("Invalid Finance decision. Allowed: APPROVE, SEND_BACK.");
         }
     }
 }

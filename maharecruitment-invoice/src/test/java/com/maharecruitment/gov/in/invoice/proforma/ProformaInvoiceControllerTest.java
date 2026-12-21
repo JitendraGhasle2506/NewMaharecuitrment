@@ -83,7 +83,7 @@ class ProformaInvoiceControllerTest {
         User user = new User();
         user.setAuditorLevel(level);
         when(users.findByEmailIgnoreCaseAndActiveTrue(login)).thenReturn(Optional.of(user));
-        return new UsernamePasswordAuthenticationToken(login, "x", List.of(new SimpleGrantedAuthority("ROLE_AUDITOR")));
+        return new UsernamePasswordAuthenticationToken(login, "x", List.of(new SimpleGrantedAuthority("ROLE_FINANCE")));
     }
 
     private Long taxInvoiceId;

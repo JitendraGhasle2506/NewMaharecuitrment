@@ -21,7 +21,7 @@ This manual explains how to use the MahaRecruitment Portal, step by step, from l
 | HR (ROLE_HR) | HR team | Requests, vacancies, interviews, work orders, onboarding, attendance, invoices, exit |
 | Department (ROLE_DEPARTMENT) | Government department user | Register, request manpower, shortlist, pay, view invoices |
 | Agency (ROLE_AGENCY) | Recruitment agency | Receive notifications, submit candidates, onboard, monthly bill |
-| Auditor (ROLE_AUDITOR) | Auditor | Review department requests, payments and tax invoices |
+| Finance (ROLE_FINANCE) | Finance | Review department requests, payments and tax invoices |
 | Infra (ROLE_INFRA) | Infrastructure team | Asset management |
 | Employee (ROLE_EMPLOYEE) | Any employee | Attendance, leave, tour, tasks, resignation, payslip |
 | PM, STM, HOD | Reporting managers | Approvals, team views, vacancy and interview panels |
@@ -37,7 +37,7 @@ This manual explains how to use the MahaRecruitment Portal, step by step, from l
 5. **Department / interview panel** shortlists and interviews.
 6. **HR** issues the work order and onboards the selected candidates.
 7. **Employee** marks attendance and applies leave; **managers** approve.
-8. **Agency** raises the monthly bill; **HR / Auditor** review it and the tax invoice.
+8. **Agency** raises the monthly bill; **HR / Finance** review it and the tax invoice.
 9. **Department** pays; the receipt is issued.
 10. **HR** completes exit and relieving when the engagement ends.
 

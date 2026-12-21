@@ -3,17 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Sub-Department Audit Queue | Auditor Dashboard</title>
+    <title>Sub-Department Audit Queue | Finance Dashboard</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/css/hr-department-requests.css}">
 </head>
 
 <body class="hr-shell">
-    <th:block th:replace="~{header/header :: var-sidebar-header('Auditor', 'Department Audit Request', ~{::section})}">
+    <th:block th:replace="~{header/header :: var-sidebar-header('Finance', 'Department Audit Request', ~{::section})}">
         <section class="hr-request-container hr-request-summary-page">
             <div class="page-hero mb-4">
                 <div class="page-hero-copy">
-                    <p class="page-hero-kicker mb-1">Auditor Operations</p>
+                    <p class="page-hero-kicker mb-1">Finance Operations</p>
                     <h2 class="fw-bold text-dark mb-1">Sub-Department Audit Queue</h2>
                     <p class="text-muted mb-0" th:text="${subDepartmentRequest.departmentName}">
                         Department

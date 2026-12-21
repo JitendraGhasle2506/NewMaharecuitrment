@@ -343,7 +343,7 @@ public class HrDepartmentRequestController {
                     reviewForm.getRemarks(),
                     resolveActorEmail(principal));
 
-            redirectAttributes.addFlashAttribute("successMessage", "HR review decision applied successfully and forwarded to the auditor");
+            redirectAttributes.addFlashAttribute("successMessage", "HR review decision applied successfully and forwarded to Finance");
             return "redirect:/hr/department-requests/" + departmentId + "/subdepartments/" + subDepartmentId
                     + "/applications/" + applicationId;
         } catch (DepartmentApplicationException ex) {

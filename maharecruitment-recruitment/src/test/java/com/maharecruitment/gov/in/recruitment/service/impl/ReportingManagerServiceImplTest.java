@@ -202,7 +202,7 @@ class ReportingManagerServiceImplTest {
         User second = userWithRole(22L, "Vijay", "ROLE_AGENCY");
         second.getRoles().clear();
         Role auditorRole = new Role();
-        auditorRole.setName("ROLE_AUDITOR");
+        auditorRole.setName("ROLE_FINANCE");
         second.addRole(auditorRole);
         EmployeeEntity internalEmployee = employee(
                 121L, "Asha Employee", "EMP121", "INTERNAL", "ACTIVE");
@@ -218,7 +218,7 @@ class ReportingManagerServiceImplTest {
         assertEquals(List.of(21L, 22L), result.stream().map(row -> row.get("id")).toList());
         assertEquals("Asha Employee", result.get(0).get("name"));
         assertEquals("EMPLOYEE", result.get(0).get("roles"));
-        assertEquals("AUDITOR", result.get(1).get("roles"));
+        assertEquals("FINANCE", result.get(1).get("roles"));
     }
 
     @Test

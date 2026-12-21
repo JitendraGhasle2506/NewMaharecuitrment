@@ -84,7 +84,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
     private static final String ACTION_DRAFT = "draft";
     private static final String ACTION_SUBMIT = "submit";
     private static final String ROLE_HR = "ROLE_HR";
-    private static final String ROLE_AUDITOR = "ROLE_AUDITOR";
+    private static final String ROLE_FINANCE = "ROLE_FINANCE";
     private static final String ROLE_DEPARTMENT = "ROLE_DEPARTMENT";
     private static final String ROLE_USER = "ROLE_USER";
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -398,7 +398,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
             String remarks,
             String actorEmail) {
         DepartmentActorContext actorContext = resolveWorkflowActorContext(actorEmail);
-        ensureActorHasRole(actorContext.getActorEmail(), ROLE_AUDITOR);
+        ensureActorHasRole(actorContext.getActorEmail(), ROLE_FINANCE);
 
         DepartmentProjectApplicationEntity application = findApplicationById(applicationId);
         // Refresh under a database lock: the caller may already have loaded a stale status.
@@ -429,7 +429,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
                 currentStatus,
                 nextStatus,
                 actorContext,
-                "Auditor decision " + decision + " applied. (" + nextStatus.getDisplayName() + ")");
+                "Finance decision " + decision + " applied. (" + nextStatus.getDisplayName() + ")");
         notifyDepartmentAfterAuditorReview(saved, decision, remarks);
 
         if (decision == AuditorReviewDecision.APPROVE) {
@@ -452,12 +452,12 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
             String remarks,
             String actorEmail) {
         DepartmentActorContext actorContext = resolveWorkflowActorContext(actorEmail);
-        ensureActorHasRole(actorContext.getActorEmail(), ROLE_AUDITOR);
+        ensureActorHasRole(actorContext.getActorEmail(), ROLE_FINANCE);
 
         DepartmentProjectApplicationEntity application = findApplicationById(applicationId);
         entityManager.refresh(application, LockModeType.PESSIMISTIC_WRITE);
         if (application.getApplicationStatus() != DepartmentApplicationStatus.AUDITOR_APPROVED) {
-            throw new DepartmentApplicationException("Only auditor-approved applications can be marked completed.");
+            throw new DepartmentApplicationException("Only Finance-approved applications can be marked completed.");
         }
 
         return completeApprovedApplication(application, remarks, actorContext);
@@ -870,7 +870,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
             DepartmentApplicationStatus currentStatus,
             AuditorReviewDecision decision) {
         if (decision == null) {
-            throw new DepartmentApplicationException("Auditor decision is required.");
+            throw new DepartmentApplicationException("Finance decision is required.");
         }
 
         if (currentStatus == DepartmentApplicationStatus.AUDITOR_APPROVED
@@ -879,7 +879,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
         }
         if (currentStatus != DepartmentApplicationStatus.AUDITOR_REVIEW) {
             throw new DepartmentApplicationException(
-                    "Auditor review is not allowed in current state: " + currentStatus);
+                    "Finance review is not allowed in current state: " + currentStatus);
         }
 
         switch (decision) {
@@ -888,7 +888,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
             case SEND_BACK:
                 return DepartmentApplicationStatus.AUDITOR_SENT_BACK;
             default:
-                throw new DepartmentApplicationException("Unsupported auditor decision: " + decision);
+                throw new DepartmentApplicationException("Unsupported Finance decision: " + decision);
         }
     }
 
@@ -1175,7 +1175,7 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
             return;
         }
 
-        List<Long> auditorUserIds = resolveUserIdsByRoleNames(ROLE_AUDITOR);
+        List<Long> auditorUserIds = resolveUserIdsByRoleNames(ROLE_FINANCE);
         if (auditorUserIds.isEmpty()) {
             log.warn("No Auditor users found to notify for HR-approved applicationId={}, requestId={}",
                     applicationEntity.getDepartmentProjectApplicationId(),
@@ -1191,14 +1191,14 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
                 : "Department project";
 
         String baseMessage = "Request " + requestId + " for project " + projectName
-                + " has been approved by HR and is pending auditor review.";
+                + " has been approved by HR and is pending Finance review.";
         String message = StringUtils.hasText(remarks)
                 ? baseMessage + " HR remarks: " + remarks.trim()
                 : baseMessage;
 
         notificationService.createNotification(NotificationCreateRequest.builder()
                 .eventType("MANPOWER_REQUEST_HR_APPROVED")
-                .title("Manpower request pending auditor review")
+                .title("Manpower request pending Finance review")
                 .message(message)
                 .referenceId(applicationEntity.getDepartmentProjectApplicationId())
                 .module(NotificationModules.AUDITOR_DEPARTMENT_REQUESTS)
@@ -1240,16 +1240,16 @@ public class DepartmentManpowerApplicationServiceImpl implements DepartmentManpo
                 ? "MANPOWER_REQUEST_AUDITOR_SENT_BACK"
                 : "MANPOWER_REQUEST_AUDITOR_APPROVED";
         String title = actionRequired
-                ? "Manpower request sent back by Auditor"
-                : "Manpower request approved by Auditor";
+                ? "Manpower request sent back by Finance"
+                : "Manpower request approved by Finance";
 
         String baseMessage = actionRequired
                 ? "Request " + requestId + " for project " + projectName
-                        + " has been sent back by Auditor for corrections."
+                        + " has been sent back by Finance for corrections."
                 : "Request " + requestId + " for project " + projectName
-                        + " has been approved by Auditor.";
+                        + " has been approved by Finance.";
         String message = StringUtils.hasText(remarks)
-                ? baseMessage + " Auditor remarks: " + remarks.trim()
+                ? baseMessage + " Finance remarks: " + remarks.trim()
                 : baseMessage;
 
         notificationService.createNotification(NotificationCreateRequest.builder()

@@ -202,7 +202,7 @@ public class AdminUserPageController {
         model.addAttribute("availableRoles", roleManagementService.getAll());
         model.addAttribute("departmentRoleName", ROLE_DEPARTMENT);
         model.addAttribute("agencyRoleName", ROLE_AGENCY);
-        model.addAttribute("auditorRoleName", RoleLevels.AUDITOR_ROLE);
+        model.addAttribute("auditorRoleName", RoleLevels.FINANCE_ROLE);
         model.addAttribute("auditorLevels", java.util.stream.IntStream.rangeClosed(1, RoleLevels.MAX_LEVEL).boxed().toList());
         model.addAttribute("departments", departmentRegistrationRepository.findAll(
                 Sort.by(Sort.Direction.ASC, "departmentName")));
@@ -269,11 +269,11 @@ public class AdminUserPageController {
     }
 
     private void normalizeAuditorLevel(UserForm form, Set<String> selectedRoleNames, BindingResult bindingResult) {
-        if (!selectedRoleNames.contains(RoleLevels.AUDITOR_ROLE)) {
+        if (!selectedRoleNames.contains(RoleLevels.FINANCE_ROLE)) {
             form.setAuditorLevel(null);
         } else if (!RoleLevels.isValidLevel(form.getAuditorLevel())) {
             bindingResult.rejectValue("auditorLevel", "user.auditorLevel",
-                    "Select the auditor level (1 is the highest).");
+                    "Select the Finance level (1 is the highest).");
         }
     }
 

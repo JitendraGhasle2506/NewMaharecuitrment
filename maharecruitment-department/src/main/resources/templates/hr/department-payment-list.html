@@ -45,12 +45,12 @@
                                     <th>Amount (INR)</th>
                                     <th>Status</th>
                                     <th>Last Updated</th>
-                                    <th class="text-center no-sort" sec:authorize="hasAuthority('ROLE_AUDITOR')">Action</th>
+                                    <th class="text-center no-sort" sec:authorize="hasAuthority('ROLE_FINANCE')">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                  <tr th:if="${payments.isEmpty()}">
-                                     <td th:colspan="${#authorization.expression('hasAuthority(''ROLE_AUDITOR'')') ? 8 : 7}" class="text-center text-muted">
+                                     <td th:colspan="${#authorization.expression('hasAuthority(''ROLE_FINANCE'')') ? 8 : 7}" class="text-center text-muted">
                                          No pending advance payment requests found.
                                      </td>
                                  </tr>
@@ -68,13 +68,13 @@
                                     <td>
                                         <span th:if="${payment.applicationStatus != null}" class="badge rounded-pill"
                                             th:classappend="${payment.applicationStatus.name() == 'AUDITOR_REVIEW' ? 'bg-info text-dark' : (payment.applicationStatus.name() == 'AUDITOR_APPROVED' ? 'bg-success' : (payment.applicationStatus.name() == 'AUDITOR_SENT_BACK' ? 'bg-warning text-dark' : 'bg-secondary'))}"
-                                            th:text="${payment.applicationStatus.name() == 'AUDITOR_REVIEW' ? 'Forwarded to Auditor' : (payment.applicationStatus.name() == 'AUDITOR_APPROVED' ? 'Approved by Auditor' : (payment.applicationStatus.name() == 'AUDITOR_SENT_BACK' ? 'Sent Back' : payment.applicationStatus.name()))}"></span>
+                                            th:text="${payment.applicationStatus.name() == 'AUDITOR_REVIEW' ? 'Forwarded to Finance' : (payment.applicationStatus.name() == 'AUDITOR_APPROVED' ? 'Approved by Finance' : (payment.applicationStatus.name() == 'AUDITOR_SENT_BACK' ? 'Sent Back' : payment.applicationStatus.name()))}"></span>
                                         <span th:if="${payment.applicationStatus == null}">-</span>
                                     </td>
                                     <td
                                         th:text="${payment.updatedDate != null ? #temporals.format(payment.updatedDate, 'dd-MM-yyyy HH:mm') : '-'}">
                                     </td>
-                                    <td class="text-center" sec:authorize="hasAuthority('ROLE_AUDITOR')">
+                                    <td class="text-center" sec:authorize="hasAuthority('ROLE_FINANCE')">
                                         <a th:if="${payment.applicationStatus != null and payment.applicationStatus.name() == 'AUDITOR_REVIEW'}"
                                             th:href="@{/auditor/department/payment/{pId}(pId=${payment.id})}"
                                             class="btn btn-info btn-sm">Review</a>
@@ -86,7 +86,7 @@
 
                     <!-- Pagination -->
                     <div class="app-pagination-shell mt-4" th:if="${payments.totalPages > 1}"
-                        th:with="baseUrl=${#authorization.expression('hasAuthority(''ROLE_AUDITOR'')') ? '/auditor/department/payment/list' : '/hr/department/payment/list'},
+                        th:with="baseUrl=${#authorization.expression('hasAuthority(''ROLE_FINANCE'')') ? '/auditor/department/payment/list' : '/hr/department/payment/list'},
                                  middleStart=${payments.number - 2 > 1 ? payments.number - 2 : 1},
                                  middleEnd=${payments.number + 2 < payments.totalPages - 2 ? payments.number + 2 : payments.totalPages - 2},
                                  showingFrom=${payments.totalElements == 0 ? 0 : payments.number * payments.size + 1},

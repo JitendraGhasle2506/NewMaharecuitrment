@@ -32,7 +32,7 @@ public final class CommonConstant {
         roleTargetUrlMap.put("ROLE_CTO", "/coo/dashboard");
         roleTargetUrlMap.put("ROLE_CFO", "/coo/dashboard");
         roleTargetUrlMap.put("ROLE_MD", "/md/dashboard");
-        roleTargetUrlMap.put("ROLE_AUDITOR", "/auditor/department-requests");
+        roleTargetUrlMap.put("ROLE_FINANCE", "/auditor/department-requests");
         roleTargetUrlMap.put("ROLE_DEPARTMENT", "/department/home");
         roleTargetUrlMap.put("ROLE_EMPLOYEE", "/employee/dashboard");
 

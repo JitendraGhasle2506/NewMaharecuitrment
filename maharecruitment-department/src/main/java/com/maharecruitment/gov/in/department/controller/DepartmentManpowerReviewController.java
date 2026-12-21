@@ -40,7 +40,7 @@ public class DepartmentManpowerReviewController {
                 decision,
                 request.getRemarks(),
                 actorEmail);
-        return ResponseEntity.ok(ApiResponse.of("HR review decision applied successfully and forwarded to the auditor", status));
+        return ResponseEntity.ok(ApiResponse.of("HR review decision applied successfully and forwarded to Finance", status));
     }
 
     @PostMapping("/auditor/department/manpower/{applicationId}/review")
@@ -55,7 +55,7 @@ public class DepartmentManpowerReviewController {
                 decision,
                 request.getRemarks(),
                 actorEmail);
-        return ResponseEntity.ok(ApiResponse.of("Auditor review decision applied successfully.", status));
+        return ResponseEntity.ok(ApiResponse.of("Finance review decision applied successfully.", status));
     }
 
     @PostMapping("/auditor/department/manpower/{applicationId}/complete")
@@ -90,7 +90,7 @@ public class DepartmentManpowerReviewController {
         try {
             return AuditorReviewDecision.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (RuntimeException ex) {
-            throw new DepartmentApplicationException("Invalid Auditor decision. Allowed: APPROVE, SEND_BACK.");
+            throw new DepartmentApplicationException("Invalid Finance decision. Allowed: APPROVE, SEND_BACK.");
         }
     }
 }

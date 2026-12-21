@@ -268,7 +268,7 @@ public class SecurityConfig {
                 .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
 
                 .requestMatchers("/hr/department/payment/**")
-                    .hasAnyAuthority("ROLE_HR", "ROLE_AUDITOR")
+                    .hasAnyAuthority("ROLE_HR", "ROLE_FINANCE")
 
                 .requestMatchers("/mahait-admin/**").hasAuthority("ROLE_MAHAIT_ADMIN")
                 .requestMatchers("/hr/**", "/employees/**").hasAuthority("ROLE_HR")
@@ -297,13 +297,13 @@ public class SecurityConfig {
                 .requestMatchers("/employee/**").hasAuthority("ROLE_EMPLOYEE")
 
                 .requestMatchers("/department/payment/*/receipt")
-                    .hasAnyAuthority("ROLE_DEPARTMENT", "ROLE_HR", "ROLE_AUDITOR")
+                    .hasAnyAuthority("ROLE_DEPARTMENT", "ROLE_HR", "ROLE_FINANCE")
 
                 .requestMatchers("/invoice/**")
-                    .hasAnyAuthority("ROLE_ADMIN", "ROLE_DEPARTMENT", "ROLE_HR", "ROLE_AUDITOR")
+                    .hasAnyAuthority("ROLE_ADMIN", "ROLE_DEPARTMENT", "ROLE_HR", "ROLE_FINANCE")
 
                 .requestMatchers("/department/**").hasAuthority("ROLE_DEPARTMENT")
-                .requestMatchers("/auditor/**").hasAuthority("ROLE_AUDITOR")
+                .requestMatchers("/auditor/**").hasAuthority("ROLE_FINANCE")
 
                 .requestMatchers("/attendance/**", "/eservicebook/**", "/pension/**",
                                  "/hrms/**", "/payroll/**")

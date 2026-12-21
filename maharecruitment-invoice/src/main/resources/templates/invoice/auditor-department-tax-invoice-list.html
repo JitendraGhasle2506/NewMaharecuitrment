@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title th:text="${'Department Tax Invoice | ' + (pageRoleLabel != null ? pageRoleLabel : 'Auditor')}">Department Tax Invoice</title>
+    <title th:text="${'Department Tax Invoice | ' + (pageRoleLabel != null ? pageRoleLabel : 'Finance')}">Department Tax Invoice</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <style>
         .invoice-list-shell {
@@ -178,7 +178,7 @@
 </head>
 
 <body>
-    <th:block th:replace="~{header/header :: var-sidebar-header(${pageRoleLabel != null ? pageRoleLabel : 'Auditor'}, 'Department Tax Invoice', ~{::section})}">
+    <th:block th:replace="~{header/header :: var-sidebar-header(${pageRoleLabel != null ? pageRoleLabel : 'Finance'}, 'Department Tax Invoice', ~{::section})}">
         <section class="invoice-list-shell">
             <div class="invoice-list-header">
                 <div class="invoice-list-title">
