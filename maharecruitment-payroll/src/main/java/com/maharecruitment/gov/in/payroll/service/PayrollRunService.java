@@ -1151,7 +1151,7 @@ public class PayrollRunService {
         return result;
     }
 
-    private static BigDecimal creditFor(String code, List<LeavePolicy> policies, int month, BigDecimal opening) {
+    static BigDecimal creditFor(String code, List<LeavePolicy> policies, int month, BigDecimal opening) {
         BigDecimal credit = BigDecimal.ZERO;
         for (LeavePolicy policy : policies) {
             if (!policy.getLeaveTypeCode().equalsIgnoreCase(code)) {
@@ -1172,7 +1172,7 @@ public class PayrollRunService {
         return credit;
     }
 
-    private static PayrollLeaveType matchLeaveType(List<PayrollLeaveType> types, String text) {
+    static PayrollLeaveType matchLeaveType(List<PayrollLeaveType> types, String text) {
         if (text == null || text.isBlank()) {
             return null;
         }
