@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.project.notification.dto.NotificationCreateRequest;
+import com.project.notification.service.NotificationModules;
+import com.project.notification.service.NotificationService;
 
 @Controller
 @RequestMapping("/hr/attendance-approval-authorities")
@@ -35,9 +38,11 @@ public class AttendanceApprovalAuthorityController {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final NotificationService notifications;
 
-    public AttendanceApprovalAuthorityController(NamedParameterJdbcTemplate jdbc) {
+    public AttendanceApprovalAuthorityController(NamedParameterJdbcTemplate jdbc, NotificationService notifications) {
         this.jdbc = jdbc;
+        this.notifications = notifications;
     }
 
     @GetMapping
@@ -112,7 +117,7 @@ public class AttendanceApprovalAuthorityController {
             RedirectAttributes redirect) {
         var employee = employee(employeeId, true);
         String target = REDIRECT + employeeId;
-        if (approverIds == null || approverIds.isEmpty() || approverIds.contains(null)) {
+        if (approverIds == null || approverIds.isEmpty() || approverIds.stream().anyMatch(java.util.Objects::isNull)) {
             redirect.addFlashAttribute("errorMessage", "Select an approver for every level.");
             return target;
         }
@@ -125,15 +130,36 @@ public class AttendanceApprovalAuthorityController {
             redirect.addFlashAttribute("errorMessage", "Choose a different approver at each level. Employees cannot approve their own attendance.");
             return target;
         }
-        var activeIds = jdbc.queryForList("""
-                select id from users where is_active = true and id in (:ids)
+        var active = jdbc.query("""
+                select id, coalesce(nullif(trim(name), ''), email, 'User ' || id) as display_name
+                from users where is_active = true and id in (:ids)
                 order by id for share
-                """, Map.of("ids", approverIds), Long.class);
-        if (activeIds.size() != approverIds.size()) {
+                """, Map.of("ids", approverIds), (rs, i) -> Map.entry(rs.getLong(1), rs.getString(2)));
+        if (active.size() != approverIds.size()) {
             redirect.addFlashAttribute("errorMessage", "Select active user accounts for all approval levels.");
             return target;
         }
 
+        var previous = jdbc.queryForList("""
+                select approver_user_id from attendance_approval_authority
+                where employee_id = :id order by approval_level desc
+                """, Map.of("id", employeeId), Long.class);
+        if (previous.equals(approverIds)) {
+            redirect.addFlashAttribute("successMessage", "Attendance approval levels are unchanged.");
+            return target;
+        }
+        Long managerId = null;
+        if (approverIds.size() == 2) {
+            var managers = jdbc.queryForList("""
+                    select employee_id from employee_master
+                    where user_id = :user and upper(trim(status)) = 'ACTIVE'
+                    """, Map.of("user", approverIds.getFirst()), Long.class);
+            if (managers.size() != 1) {
+                redirect.addFlashAttribute("errorMessage", "The first reviewer must have one active employee record.");
+                return target;
+            }
+            managerId = managers.getFirst();
+        }
         jdbc.update("delete from attendance_approval_authority where employee_id = :id", Map.of("id", employeeId));
         var rows = new MapSqlParameterSource[approverIds.size()];
         for (int index = 0; index < approverIds.size(); index++) {
@@ -148,8 +174,36 @@ public class AttendanceApprovalAuthorityController {
                 insert into attendance_approval_authority (employee_id, approval_level, approver_user_id, stage_name)
                 values (:employeeId, :level, :approverId, :stageName)
                 """, rows);
-        redirect.addFlashAttribute("successMessage", "Attendance approval levels saved.");
+        int moved = reroutePending(employeeId, managerId, approverIds.getLast());
+        if (employee.get("user_id") instanceof Number user) {
+            var names = active.stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+            String route = managerId == null ? "Final approver: " + names.get(approverIds.getLast())
+                    : "Manager: " + names.get(approverIds.getFirst()) + ". Final approver: " + names.get(approverIds.getLast());
+            notifications.createNotification(NotificationCreateRequest.builder()
+                    .eventType("ATTENDANCE_AUTHORITY_CHANGED").title("Attendance approver changed")
+                    .message("Your manual attendance approval route has changed. " + route + "."
+                            + (moved > 0 ? " Pending corrections have been reassigned. No need to resubmit." : ""))
+                    .referenceId(employeeId).module(NotificationModules.GENERIC)
+                    .userIds(List.of(user.longValue())).actionRequired(false).build());
+        }
+        redirect.addFlashAttribute("successMessage", "Attendance approval levels saved. Pending corrections updated: " + moved);
         return target;
+    }
+
+    // Manual requests store employee IDs for the applicant and manager, but a user ID for the HOD.
+    int reroutePending(long employeeId, Long managerId, long hodId) {
+        return jdbc.update("""
+                update manual_attendance_requests
+                set hod_id = :hod,
+                    manager_id = case when manager_status = 'APPROVED' and manager_id is not null
+                                      then manager_id else :manager end,
+                    manager_status = case when :single or (manager_status = 'APPROVED' and manager_id is not null)
+                                          then 'APPROVED' else 'PENDING' end,
+                    updated_at = current_timestamp
+                where user_id = :employee and hod_status = 'PENDING'
+                  and manager_status in ('PENDING', 'APPROVED')
+                """, new MapSqlParameterSource("employee", employeeId).addValue("hod", hodId)
+                .addValue("manager", managerId, java.sql.Types.BIGINT).addValue("single", managerId == null));
     }
 
     private Map<String, Object> employee(long id, boolean lock) {

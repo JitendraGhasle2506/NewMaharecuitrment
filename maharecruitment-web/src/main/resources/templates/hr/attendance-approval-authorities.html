@@ -51,6 +51,7 @@
                     <div th:if="${employee != null}">
                         <h3 class="h5" th:text="${employee.full_name}"></h3>
                         <p class="text-muted">Assign approvers in the order they should approve. The lowest authority approves first, and Level 1 approves last.</p>
+                        <p class="alert alert-info">Changing the authority reassigns pending manual attendance corrections from all months and notifies the employee. Completed reviews are preserved.</p>
                         <form autocomplete="off" method="post" th:action="@{/hr/attendance-approval-authorities/{id}(id=${employee.employee_id})}" id="approval-chain">
                             <div id="approval-levels">
                                 <div th:each="level, stat : ${levels}" class="d-flex align-items-end flex-wrap gap-2 mb-2 approval-row">

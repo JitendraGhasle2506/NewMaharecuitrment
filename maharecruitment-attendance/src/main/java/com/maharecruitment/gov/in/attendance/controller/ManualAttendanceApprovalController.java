@@ -35,24 +35,19 @@ public class ManualAttendanceApprovalController {
             return "attendance/manual-attendance-approvals";
         }
 
-        // Default to current month/year if not provided
         LocalDate now = LocalDate.now();
-        if (month == null) month = now.getMonthValue();
-        if (year == null) year = now.getYear();
-
+        var employee = employeeRepository.findByUser_Id(sessionUser.id());
+        var finalReviews = attendanceService.getPendingSummaries(sessionUser.id(), "HOD", month, year);
+        var managerReviews = employee.map(e -> attendanceService.getPendingSummaries(
+                e.getEmployeeId(), "MANAGER", month, year)).orElseGet(java.util.List::of);
         if (roleType == null) {
-            roleType = (sessionUser.roles() != null && sessionUser.roles().contains("ROLE_HOD")) ? "HOD" : "MANAGER";
+            boolean preferFinal = sessionUser.roles() != null && sessionUser.roles().contains("ROLE_HOD");
+            roleType = employee.isEmpty() || (!finalReviews.isEmpty() && (preferFinal || managerReviews.isEmpty()))
+                    ? "HOD" : "MANAGER";
         }
-
-        Long approverId;
-        if ("HOD".equalsIgnoreCase(roleType)) {
-            approverId = sessionUser.id();
-        } else {
-            EmployeeEntity employee = requireEmployee(sessionUser);
-            approverId = employee.getEmployeeId();
-        }
-
-        model.addAttribute("pendingSummaries", attendanceService.getPendingSummaries(approverId, roleType, month, year));
+        model.addAttribute("managerCount", managerReviews.size());
+        model.addAttribute("hodCount", finalReviews.size());
+        model.addAttribute("pendingSummaries", "HOD".equalsIgnoreCase(roleType) ? finalReviews : managerReviews);
         model.addAttribute("currentRoleType", roleType);
         model.addAttribute("selectedMonth", month);
         model.addAttribute("selectedYear", year);

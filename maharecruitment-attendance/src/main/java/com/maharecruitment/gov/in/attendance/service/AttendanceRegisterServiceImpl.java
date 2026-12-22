@@ -1305,6 +1305,9 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 
 	@Override
 	public boolean submitManualAttendance(Long userId, LocalDate date, String inTime, String outTime, String reason) {
+		// Serialize submissions with HR changes to the same employee's approval route.
+		approvalAuthorityJdbc.queryForObject("select employee_id from employee_master where employee_id = ? for update",
+				Long.class, userId);
 		// Prevent duplicate submissions for the same date
 		List<com.maharecruitment.gov.in.attendance.entity.ManualAttendanceRequestEntity> existing = manualAttendanceRequestRepository
 				.findByUserIdAndAttendanceDate(userId, date);
@@ -1317,22 +1320,34 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 
 		EmployeeEntity employee = employeeRepository.findById(userId)
 				.orElseThrow(() -> new IllegalArgumentException("Employee record not found."));
-		EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
-				.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(userId, "PRIMARY")
-				.orElseThrow(() -> new IllegalArgumentException(
-						"Contact HR to configure your primary reporting mapping before applying for manual attendance."));
-
-		String recruitmentType = Objects.toString(employee.getRecruitmentType(), "").trim();
-		boolean usesAttendanceApprovers = "INTERNAL".equalsIgnoreCase(recruitmentType)
-				|| "MAHAIT".equalsIgnoreCase(recruitmentType);
-		Long hodId = usesAttendanceApprovers && mapping.getAttendanceHodUserId() != null
-				? mapping.getAttendanceHodUserId() : mapping.getHodUserId();
+		List<Long> route = approvalAuthorityJdbc.queryForList("""
+				select approver_user_id from attendance_approval_authority
+				where employee_id = ? order by approval_level desc
+				""", Long.class, userId);
+		Long managerId;
+		Long hodId;
+		if (!route.isEmpty()) {
+			hodId = route.getLast();
+			managerId = route.size() == 1 ? null : employeeRepository
+					.findByUser_IdAndStatusIgnoreCase(route.getFirst(), "ACTIVE")
+					.map(EmployeeEntity::getEmployeeId)
+					.orElseThrow(() -> new IllegalArgumentException("Contact HR to configure an active attendance manager."));
+		} else {
+			EmployeeReportingMappingEntity mapping = employeeReportingMappingRepository
+					.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(userId, "PRIMARY")
+					.orElseThrow(() -> new IllegalArgumentException(
+							"Contact HR to configure your primary reporting mapping before applying for manual attendance."));
+			String type = Objects.toString(employee.getRecruitmentType(), "").trim();
+			boolean internal = "INTERNAL".equalsIgnoreCase(type) || "MAHAIT".equalsIgnoreCase(type);
+			hodId = internal && mapping.getAttendanceHodUserId() != null
+					? mapping.getAttendanceHodUserId() : mapping.getHodUserId();
+			managerId = internal ? mapping.getAttendanceManagerEmployeeId() : null;
+		}
 		Long employeeUserId = employee.getUser() == null ? null : employee.getUser().getId();
 		if (hodId == null || Objects.equals(hodId, employeeUserId) || !userRepository.existsById(hodId)) {
 			throw new IllegalArgumentException("Contact HR to configure a valid attendance HOD.");
 		}
 
-		Long managerId = usesAttendanceApprovers ? mapping.getAttendanceManagerEmployeeId() : null;
 		if (managerId != null) {
 			Long managerUserId = employeeRepository.findById(managerId)
 					.map(EmployeeEntity::getUser)
@@ -1417,10 +1432,10 @@ public class AttendanceRegisterServiceImpl implements AttendanceRegisterService 
 		}
 
 		// Filter by month and year if provided
-		if (month != null && year != null) {
+		if (month != null || year != null) {
 			requests = requests.stream()
-					.filter(r -> r.getAttendanceDate().getMonthValue() == month
-							&& r.getAttendanceDate().getYear() == year)
+					.filter(r -> (month == null || r.getAttendanceDate().getMonthValue() == month)
+							&& (year == null || r.getAttendanceDate().getYear() == year))
 					.collect(Collectors.toList());
 		}
 

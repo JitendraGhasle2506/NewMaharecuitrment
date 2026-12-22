@@ -18,15 +18,17 @@
                         <form autocomplete="off" th:action="@{/hod1/manual-attendance}" method="get" id="filterForm" class="d-flex align-items-center gap-2">
                             <select name="roleType" class="form-select form-select-sm" aria-label="Approval stage"
                                     onchange="this.form.submit()">
-                                <option value="MANAGER" th:selected="${currentRoleType != 'HOD'}">Manager</option>
-                                <option value="HOD" th:selected="${currentRoleType == 'HOD'}">HOD</option>
+                                <option value="MANAGER" th:selected="${currentRoleType != 'HOD'}" th:text="|Manager (${managerCount})|">Manager</option>
+                                <option value="HOD" th:selected="${currentRoleType == 'HOD'}" th:text="|HOD (${hodCount})|">HOD</option>
                             </select>
                             
                             <select autocomplete="off" name="month" class="form-select form-select-sm" style="width: 130px;" onchange="this.form.submit()">
+                                <option value="">All months</option>
                                 <option th:each="m : ${monthNames}" th:value="${m.key}" th:text="${m.value}" th:selected="${m.key == selectedMonth}"></option>
                             </select>
 
                             <select autocomplete="off" name="year" class="form-select form-select-sm" style="width: 100px;" onchange="this.form.submit()">
+                                <option value="">All years</option>
                                 <option th:each="y : ${yearsList}" th:value="${y}" th:text="${y}" th:selected="${y == selectedYear}"></option>
                             </select>
                         </form>

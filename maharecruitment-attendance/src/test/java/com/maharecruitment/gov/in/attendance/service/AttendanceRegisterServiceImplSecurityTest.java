@@ -111,8 +111,8 @@ class AttendanceRegisterServiceImplSecurityTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"INTERNAL", "MAHAIT"})
-    void attendanceHodMustWaitForConfiguredManager(String recruitmentType) {
+    @org.junit.jupiter.params.provider.CsvSource({"INTERNAL,false", "MAHAIT,false", "INTERNAL,true"})
+    void attendanceHodMustWaitForConfiguredManager(String recruitmentType, boolean useAuthority) {
         var service = new AttendanceRegisterServiceImpl();
         var employees = mock(EmployeeRepository.class);
         var mappings = mock(EmployeeReportingMappingRepository.class);
@@ -122,6 +122,8 @@ class AttendanceRegisterServiceImplSecurityTest {
         ReflectionTestUtils.setField(service, "employeeReportingMappingRepository", mappings);
         ReflectionTestUtils.setField(service, "userRepository", users);
         ReflectionTestUtils.setField(service, "manualAttendanceRequestRepository", requests);
+        var jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        ReflectionTestUtils.setField(service, "approvalAuthorityJdbc", jdbc);
 
         var employee = new EmployeeEntity();
         employee.setRecruitmentType(recruitmentType);
@@ -129,6 +131,13 @@ class AttendanceRegisterServiceImplSecurityTest {
         var managerUser = new com.maharecruitment.gov.in.auth.entity.User();
         managerUser.setId(21L);
         manager.setUser(managerUser);
+        manager.setEmployeeId(20L);
+        if (useAuthority) {
+            when(jdbc.queryForList(org.mockito.ArgumentMatchers.contains("attendance_approval_authority"),
+                    org.mockito.ArgumentMatchers.eq(Long.class), org.mockito.ArgumentMatchers.eq(10L)))
+                    .thenReturn(java.util.List.of(21L, 30L));
+            when(employees.findByUser_IdAndStatusIgnoreCase(21L, "ACTIVE")).thenReturn(Optional.of(manager));
+        }
         var mapping = new com.maharecruitment.gov.in.recruitment.entity.EmployeeReportingMappingEntity();
         mapping.setHodUserId(31L);
         mapping.setAttendanceManagerEmployeeId(20L);
@@ -149,6 +158,9 @@ class AttendanceRegisterServiceImplSecurityTest {
         assertThat(request.getManagerId()).isEqualTo(20L);
         assertThat(request.getHodId()).isEqualTo(30L);
         assertThat(request.getManagerStatus()).isEqualTo("PENDING");
+        if (useAuthority) {
+            org.mockito.Mockito.verifyNoInteractions(mappings);
+        }
         when(requests.findForDecision(1L)).thenReturn(Optional.of(request));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
