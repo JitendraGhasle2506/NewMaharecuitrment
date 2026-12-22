@@ -30,7 +30,7 @@
         .card-header-navy {
             background: linear-gradient(135deg, #1f4f78, #163a59);
             color: #fff;
-            padding: 12px 18px;
+            padding: 10px 16px;
         }
         .card-header-navy h4 { font-size: 1.25rem; font-weight: 700; }
         .header-subtitle { margin: 4px 0 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.78); }
@@ -53,7 +53,7 @@
         /* ---------- Filters ---------- */
         .filter-section {
             background: var(--surface-muted);
-            padding: 12px 18px;
+            padding: 10px 16px;
             border-bottom: 1px solid var(--line);
         }
         .filter-label {
@@ -175,7 +175,7 @@
 
         /* ---------- Tablet and below: tables turn into cards ---------- */
         /* Keep the controls aligned at browser zoom and with the navigation expanded. */
-        .approvals-page .card-header-navy h4 { font-size: 17px !important; line-height: 1.3; }
+        .approvals-page .card-header-navy h4 { font-size: 15px !important; line-height: 1.3; }
         .approvals-page .header-subtitle,
         .approvals-page .summary-chip { font-size: 12px !important; }
         .approvals-page .summary-chip { padding: 5px 10px; }
@@ -189,22 +189,22 @@
         }
         #filterForm > div { width: auto; min-width: 0; padding: 0; margin: 0; }
         #filterForm .filter-label {
-            font-size: 12px !important;
+            font-size: 11px !important;
             font-weight: 600;
             letter-spacing: normal;
             text-transform: none;
             margin-bottom: 4px;
         }
         #filterForm .form-control, #filterForm .btn, .approvals-page .remarks-input {
-            font-size: 13px !important;
-            height: 34px !important;
+            font-size: 12px !important;
+            height: 32px !important;
             min-height: 0 !important;
             padding: 5px 10px !important;
             border-radius: 6px !important;
         }
         #filterForm .btn { display: inline-flex; align-items: center; justify-content: center; }
         #approvalTabs { padding: 0 10px; }
-        #approvalTabs .nav-link { padding: 10px 14px; font-size: 13px !important; white-space: nowrap; }
+        #approvalTabs .nav-link { padding: 9px 12px; font-size: 12px !important; white-space: nowrap; }
         #approvalTabs .badge { font-size: 11px !important; border-radius: 10px !important; }
         .approvals-page .tab-pane { padding: 12px !important; }
         .approvals-page .table thead th {
@@ -241,6 +241,54 @@
         .approvals-page .remarks-column small { line-height: 1.4; margin-bottom: 4px; }
         .approvals-page .actions-column .badge.bg-secondary { background: #edf2f7 !important; color: #37506b !important; }
         .approvals-page .actions-column .badge.awaiting-hod { background: #fff3d6 !important; color: #805000 !important; }
+        /* History keeps each date and decision intact at narrow desktop widths. */
+        #history-pane .card-header { padding: 9px 12px !important; }
+        #history-pane h6 { font-size: 14px !important; }
+        #history-pane .history-table :is(th, td) {
+            padding: 8px 6px !important;
+            font-size: 12px !important;
+            line-height: 1.35;
+            vertical-align: middle;
+            font-variant-numeric: tabular-nums;
+        }
+        #history-pane .history-table :is(th, .small, small),
+        #history-pane .history-table td::before,
+        #history-pane .page-link { font-size: 11px !important; }
+        #history-pane .employee-column .fw-bold { font-size: 12px !important; }
+        #history-pane .history-table .badge {
+            font-size: 10px !important;
+            padding: 4px 6px;
+            letter-spacing: normal;
+        }
+        #history-pane .status-badge {
+            white-space: nowrap;
+            overflow-wrap: normal;
+            max-width: none;
+            min-width: 74px;
+            text-align: center;
+        }
+        #history-pane .history-period { display: flex; flex-direction: column; white-space: nowrap; }
+        #history-pane .history-period span + span::before { content: "to "; color: #64748b; }
+        #history-pane [data-label="Applied On"] { overflow-wrap: normal; }
+        #history-pane .pagination { flex-wrap: wrap; }
+        #history-pane .page-link { padding: 5px 8px; }
+        @container (min-width: 920px) {
+            #history-pane .history-table { width: 100%; table-layout: fixed; }
+            #history-pane .history-table th:first-child { width: 21%; }
+            #history-pane .history-table th:nth-child(3) { width: 96px; }
+            #history-pane .leave-history th:nth-child(2) { width: 9%; }
+            #history-pane .leave-history th:nth-child(4) { width: 84px; }
+            #history-pane .leave-history th:nth-child(5) { width: 86px; }
+            #history-pane .leave-history th:nth-child(6) { width: 96px; }
+            #history-pane .leave-history th:nth-child(7) { width: 17%; }
+            #history-pane .leave-history :is(th, td):nth-child(6) { text-align: center; }
+        }
+        @container (max-width: 919.99px) {
+            #history-pane .history-table td::before { margin-bottom: 3px; letter-spacing: normal; }
+            #history-pane .history-period { flex-direction: row; gap: 4px; flex-wrap: wrap; }
+            #history-pane .history-card { border: none; }
+            #history-pane .card-header { margin-bottom: 8px; }
+        }
         @container (min-width: 920px) {
             .approvals-page .table tbody td { padding: 10px 7px !important; }
             .approvals-page .action-group { gap: 5px; }
@@ -620,13 +668,13 @@
                                         </div>
                                         <div class="card-body p-0">
                                             <div class="table-responsive stack-wrap">
-                                                <table class="table table-hover align-middle mb-0 stack-table history-table">
+                                                <table class="table table-hover align-middle mb-0 stack-table history-table leave-history">
                                                     <thead class="bg-light">
                                                         <tr>
                                                             <th>Employee</th>
                                                             <th>Leave Details</th>
                                                             <th>Period</th>
-                                                            <th>Comp-Off Against</th>
+                                                            <th>Comp-off date</th>
                                                             <th>Applied On</th>
                                                             <th>Your decision</th>
                                                             <th>Leave status</th>
@@ -644,10 +692,9 @@
                                                                 <small class="text-muted d-block" th:text="${leave.leaveCategory}"></small>
                                                             </td>
                                                             <td data-label="Period">
-                                                                <div class="small">
+                                                                <div class="small history-period">
                                                                     <span th:text="${#temporals.format(leave.startDate, 'dd-MM-yyyy')}"></span>
-                                                                    <span class="text-muted mx-1">-</span>
-                                                                    <span th:text="${#temporals.format(leave.endDate, 'dd-MM-yyyy')}"></span>
+                                                                    <span th:if="${leave.endDate != leave.startDate}" th:text="${#temporals.format(leave.endDate, 'dd-MM-yyyy')}"></span>
                                                                 </div>
                                                             </td>
                                                             <td data-label="Comp-Off Against">
@@ -738,10 +785,9 @@
                                                                 <small class="text-muted d-block" th:if="${tour.tourCategory == 'Half Day'}" th:text="'(' + ${tour.timePeriod} + ')'"></small>
                                                             </td>
                                                             <td data-label="Period">
-                                                                <div class="small">
+                                                                <div class="small history-period">
                                                                     <span th:text="${#temporals.format(tour.startDate, 'dd-MM-yyyy')}"></span>
-                                                                    <span th:if="${tour.tourCategory == 'Full Day'}" class="text-muted mx-1">-</span>
-                                                                    <span th:if="${tour.tourCategory == 'Full Day'}" th:text="${#temporals.format(tour.endDate, 'dd-MM-yyyy')}"></span>
+                                                                    <span th:if="${tour.tourCategory == 'Full Day' and tour.endDate != tour.startDate}" th:text="${#temporals.format(tour.endDate, 'dd-MM-yyyy')}"></span>
                                                                 </div>
                                                             </td>
                                                             <td data-label="Applied On">
