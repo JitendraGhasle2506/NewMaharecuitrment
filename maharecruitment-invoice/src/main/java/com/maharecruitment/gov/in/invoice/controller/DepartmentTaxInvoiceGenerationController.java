@@ -103,7 +103,7 @@ public class DepartmentTaxInvoiceGenerationController {
                     new ProformaPreview(token, proformaId, actor.loginId(), invoice.getTiDate()));
             model.addAttribute("invoice", invoice);
             model.addAttribute("conversionPreviewToken", token);
-            model.addAttribute("docNumber", "Assigned on generation");
+            model.addAttribute("docNumber", "Assigned on final approval");
             return INVOICE_VIEW_NAME;
         } catch (TaxInvoiceException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -226,7 +226,7 @@ public class DepartmentTaxInvoiceGenerationController {
             long id = employeeInvoiceService.generate(draft.token(), draft.selection().toFilter(), draft.invoice(),
                     details, principal == null ? null : principal.getName());
             session.setAttribute(DRAFT_SESSION_KEY, new Draft(draft.token(), draft.selection(), draft.invoice(), id));
-            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice generated and saved successfully.");
+            redirectAttributes.addFlashAttribute("successMessage", "Tax invoice submitted for review. The TI number will be assigned on final approval.");
             return savedInvoiceRedirect(id);
         } catch (TaxInvoiceException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
@@ -386,6 +386,7 @@ public class DepartmentTaxInvoiceGenerationController {
 
     private String renderEmployeePreview(Draft draft, Model model) {
         model.addAttribute("invoice", draft.invoice());
+        model.addAttribute("docNumber", "Assigned on final approval");
         model.addAttribute("loadToken", draft.token());
         model.addAttribute("employeeBillingPreview", true);
         model.addAttribute("employeeInvoiceDocument", true);

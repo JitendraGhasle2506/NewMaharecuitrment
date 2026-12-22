@@ -99,7 +99,8 @@ public class EmployeeTaxInvoiceRepository {
             return List.of();
         }
         return jdbc.query("""
-                select line.employee_id, invoice.ti_number, line.billed_from, line.billed_to
+                select line.employee_id, coalesce(invoice.ti_number, 'a pending tax invoice') as ti_number,
+                       line.billed_from, line.billed_to
                 from employee_tax_invoice_line line
                 join employee_tax_invoice invoice on invoice.id = line.employee_tax_invoice_id
                 where invoice.deleted_on is null and invoice.status <> 'CANCELLED'
@@ -156,6 +157,14 @@ public class EmployeeTaxInvoiceRepository {
                 where id = :id and status = :from and deleted_on is null
                 """, new MapSqlParameterSource().addValue("id", id).addValue("from", from.name())
                 .addValue("to", to.name()).addValue("remark", remark)) == 1;
+    }
+
+    public boolean assignNumber(long id, String number, String snapshot) {
+        return jdbc.update("""
+                update employee_tax_invoice
+                set ti_number = :number, invoice_snapshot = :snapshot
+                where id = :id and status = 'APPROVED' and ti_number is null and deleted_on is null
+                """, Map.of("id", id, "number", number, "snapshot", snapshot)) == 1;
     }
 
     public void addAction(long id, String action, ProformaStatus toStatus, String actor, Integer level,

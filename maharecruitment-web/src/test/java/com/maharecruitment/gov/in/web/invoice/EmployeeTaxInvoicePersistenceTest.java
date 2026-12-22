@@ -89,6 +89,7 @@ class EmployeeTaxInvoicePersistenceTest {
             proformaLinkMigration.migrate(context);
             proformaLinkMigration.migrate(context);
             new db.postmigration.V179__employee_tax_invoice_deletion_token_length().migrate(context);
+            new db.postmigration.V193__defer_employee_invoice_number().migrate(context);
         }
         numbers = mock(TaxInvoiceNumberGenerator.class);
         when(numbers.generate(any())).thenAnswer(call -> "TI-2026-27-" + sequence.incrementAndGet());
@@ -158,7 +159,7 @@ class EmployeeTaxInvoicePersistenceTest {
         bill(LocalDate.of(2026, 9, 15), LocalDate.of(2026, 10, 15));
         assertThatThrownBy(() -> generate(UUID.randomUUID().toString(), 500L))
                 .isInstanceOf(TaxInvoiceException.class)
-                .hasMessageContaining("Employee One is already invoiced in TI-2026-27-1 for 01-09-2026 to 30-09-2026");
+                .hasMessageContaining("Employee One is already invoiced in a pending tax invoice for 01-09-2026 to 30-09-2026");
         assertThat(service.findInvoicedEmployees(List.of(500L, 501L), LocalDate.of(2026, 9, 30),
                 LocalDate.of(2026, 9, 30))).containsOnlyKeys(500L);
 
@@ -166,6 +167,24 @@ class EmployeeTaxInvoicePersistenceTest {
         generate(UUID.randomUUID().toString(), 500L);
         assertThat(jdbc.queryForObject("select count(*) from employee_tax_invoice_line where employee_id = 500",
                 Long.class)).isEqualTo(2L);
+    }
+
+    @Test
+    void numberingWaitsForApprovalAndUpdatesBothSnapshotAndList() {
+        long id = generate(UUID.randomUUID().toString());
+        var reviewer = new com.maharecruitment.gov.in.invoice.proforma.ProformaActor("reviewer", 2,
+                com.maharecruitment.gov.in.invoice.proforma.ProformaStage.REVIEW);
+        var approver = new com.maharecruitment.gov.in.invoice.proforma.ProformaActor("approver", 1,
+                com.maharecruitment.gov.in.invoice.proforma.ProformaStage.APPROVE);
+        service.forward(id, reviewer, null);
+        assertThat(sequence.get()).isZero();
+        assertThat(service.getInvoice(id).getTiNumber()).isNull();
+        service.approve(id, approver, null);
+        assertThat(service.getInvoice(id).getTiNumber()).isEqualTo("TI-2026-27-1");
+        assertThat(jdbc.queryForObject("select ti_number from employee_tax_invoice where id = ?", String.class, id))
+                .isEqualTo("TI-2026-27-1");
+        assertThatThrownBy(() -> service.approve(id, approver, null)).isInstanceOf(TaxInvoiceException.class);
+        assertThat(sequence.get()).isOne();
     }
 
     @Test
@@ -179,11 +198,26 @@ class EmployeeTaxInvoicePersistenceTest {
         assertThat(saved.getBillingAddress()).isEqualTo("Line one\nLine two");
         assertThat(saved.getLineItems().getFirst().getDescription()).isEqualTo("Employee One - Developer");
         assertThat(saved.getGeneratedByLoginId()).isEqualTo("hr@example.com");
-        assertThat(saved.getTiNumber()).isNotEqualTo("DRAFT");
+        assertThat(saved.getTiNumber()).isNull();
         assertThat(service.list("", null, null, null, 0).getContent()).extracting(EmployeeTaxInvoiceListItem::id).containsExactly(id);
         assertThat(service.list("100%_", null, null, null, 0).getTotalElements()).isEqualTo(1);
         assertThat(service.list("missing", null, null, null, 0).getContent()).isEmpty();
         assertThatThrownBy(() -> service.getInvoice(-1L)).isInstanceOf(TaxInvoiceNotFoundException.class);
+    }
+
+    @Test
+    void failedNumberingRollsBackApproval() {
+        long id = generate(UUID.randomUUID().toString());
+        service.forward(id, new com.maharecruitment.gov.in.invoice.proforma.ProformaActor("reviewer", 2,
+                com.maharecruitment.gov.in.invoice.proforma.ProformaStage.REVIEW), null);
+        var approver = new com.maharecruitment.gov.in.invoice.proforma.ProformaActor("approver", 1,
+                com.maharecruitment.gov.in.invoice.proforma.ProformaStage.APPROVE);
+        when(numbers.generate(any())).thenThrow(new TaxInvoiceException("Sequence unavailable"));
+        assertThatThrownBy(() -> service.approve(id, approver, null)).hasMessage("Sequence unavailable");
+        assertThat(service.workflow(id).status()).isEqualTo(
+                com.maharecruitment.gov.in.invoice.proforma.ProformaStatus.PENDING_APPROVAL);
+        assertThat(service.getInvoice(id).getTiNumber()).isNull();
+        assertThat(service.history(id)).noneMatch(action -> "APPROVED".equals(action.action()));
     }
 
     @Test
@@ -194,7 +228,7 @@ class EmployeeTaxInvoicePersistenceTest {
         assertThat(generate(token)).isEqualTo(id);
         assertThat(service.getInvoice(id).getBilledTo()).isEqualTo("Department");
         assertThat(service.list("", null, null, null, 0).getTotalElements()).isEqualTo(1);
-        verify(numbers, times(1)).generate(any());
+        verifyNoInteractions(numbers);
     }
 
     @Test

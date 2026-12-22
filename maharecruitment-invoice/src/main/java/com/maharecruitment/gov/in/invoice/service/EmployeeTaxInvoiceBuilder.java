@@ -45,7 +45,6 @@ public class EmployeeTaxInvoiceBuilder {
     private static final String DEFAULT_PLACE_OF_SUPPLY = "Maharashtra";
     private static final String DEFAULT_SAC_HSN = "998313";
     private static final DateTimeFormatter PERIOD_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy");
-    private static final DateTimeFormatter REFERENCE_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     private final DepartmentRegistrationRepository registrationRepository;
     private final DepartmentProjectApplicationRepository applicationRepository;
@@ -151,7 +150,6 @@ public class EmployeeTaxInvoiceBuilder {
                         : application.getDepartmentProjectApplicationId())
                 .departmentRegistrationId(registration == null ? null : registration.getDepartmentRegistrationId())
                 .requestId(application == null ? null : trimToNull(application.getRequestId()))
-                .tiNumber(buildReferenceNumber(project, periodStart, periodEnd))
                 .tiDate(issueDate)
                 .deptRefDate(application != null && application.getCreatedDate() != null
                         ? application.getCreatedDate().toLocalDate()
@@ -364,16 +362,6 @@ public class EmployeeTaxInvoiceBuilder {
                 .or(() -> departmentRegistrations.stream().findFirst())
                 // An unregistered department can supply billing details in the employee invoice preview.
                 .orElse(null);
-    }
-
-    private String buildReferenceNumber(ProjectMst project, LocalDate periodStart, LocalDate periodEnd) {
-        String projectReference = trimToNull(project.getProjectCode());
-        if (projectReference == null) {
-            projectReference = "P" + project.getProjectId();
-        }
-        return "TI-" + projectReference.toUpperCase(Locale.ROOT)
-                + "-" + REFERENCE_DATE_FORMATTER.format(periodStart)
-                + "-" + REFERENCE_DATE_FORMATTER.format(periodEnd);
     }
 
     private BigDecimal resolveCommissionMultiplier(String type) {

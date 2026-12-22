@@ -48,7 +48,8 @@
         .mi-invoice .meta .right { width: 42%; }
         .mi-invoice .meta .pi { height: 7mm; }
         .mi-invoice .meta .recipient { min-height: 25mm; height: 25mm; line-height: 1.15; }
-        .mi-invoice .meta .recipient .to-name, .mi-invoice .meta .recipient .to-address { font-weight: bold; }
+        .mi-invoice .meta .recipient .to-name, .mi-invoice .meta .recipient .to-address { font-weight: bold; overflow-wrap: anywhere; }
+        .mi-invoice .meta .recipient .to-address { white-space: pre-line; }
         .mi-invoice .meta .right table td { border: 0; padding: .35mm 0; }
         .mi-invoice .meta .right table td:first-child { width: 34%; font-weight: bold; white-space: nowrap; }
         .mi-invoice .meta input.form-control, .mi-invoice .meta textarea.form-control { font-size: 11px; padding: 1px 4px; height: auto; }
@@ -348,7 +349,7 @@
 
                 <table class="meta">
                     <tr>
-                        <td class="left pi"><b th:text="${(docNoLabel ?: 'TI No') + (docNoLabel == null ? '.' : '') + ':'}">TI No.:</b> <span th:text="${docNumber ?: invoice.tiNumber}">TI-2026-27-00001</span></td>
+                        <td class="left pi"><b th:text="${(docNoLabel ?: 'TI No') + (docNoLabel == null ? '.' : '') + ':'}">TI No.:</b> <span th:text="${docNumber ?: (invoice.tiNumber ?: 'Assigned on final approval')}">TI-2026-27-00001</span></td>
                         <td class="right" rowspan="2">
                             <table>
                                 <tr>
@@ -417,11 +418,11 @@
                     <tr>
                         <td class="left recipient">
                             To,<br>
-                            <span class="to-name" th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.billedTo}">Department Name</span>
+                            <div class="to-name" th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.billedTo}">Department Name</div>
                             <input th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
                                 th:field="*{billedTo}" form="billingDetailsForm"
                                 aria-label="To recipient / department" class="form-control" maxlength="255" required type="text">
-                            <span class="to-address" th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.billingAddress}">Address</span>
+                            <div class="to-address" th:unless="${#bools.isTrue(employeeBillingPreview)}" th:text="${invoice.billingAddress}">Address</div>
                             <textarea th:if="${#bools.isTrue(employeeBillingPreview)}" th:object="${billingDetails}"
                                 th:field="*{billingAddress}" form="billingDetailsForm"
                                 aria-label="Billing address" class="form-control" maxlength="2000" required rows="3"></textarea>

@@ -132,7 +132,7 @@
                                 th:text="${#strings.isEmpty(search) and departmentId == null and month == null and year == null ? 'No tax invoices have been generated yet.' : 'No invoices match your filters.'}"></td>
                         </tr>
                         <tr th:each="invoice : ${invoices.content}">
-                            <td data-label="Invoice"><div class="ti-no" th:text="${invoice.tiNumber}"></div><div class="ti-date" th:text="${#temporals.format(invoice.tiDate, 'dd/MM/yyyy')}"></div><div class="ti-date" th:if="${invoice.proformaNumber != null}" th:text="${'Proforma ' + invoice.proformaNumber}"></div></td>
+                            <td data-label="Invoice"><div class="ti-no" th:text="${invoice.tiNumber ?: 'Pending approval'}"></div><div class="ti-date" th:text="${#temporals.format(invoice.tiDate, 'dd/MM/yyyy')}"></div><div class="ti-date" th:if="${invoice.proformaNumber != null}" th:text="${'Proforma ' + invoice.proformaNumber}"></div></td>
                             <td data-label="Request / Project" class="ti-cell"><div class="fw-semibold" th:text="${invoice.requestId}"></div><div class="ti-proj" th:text="${invoice.projectName}" th:title="${invoice.projectName}"></div></td>
                             <td data-label="Billed to" class="ti-party" th:text="${invoice.billedTo}"></td>
                             <td data-label="Billing period" class="ti-cell"><div th:text="${#temporals.format(invoice.periodStart, 'dd/MM/yyyy')}"></div><div class="ti-sub2" th:text="${'to ' + #temporals.format(invoice.periodEnd, 'dd/MM/yyyy')}"></div></td>

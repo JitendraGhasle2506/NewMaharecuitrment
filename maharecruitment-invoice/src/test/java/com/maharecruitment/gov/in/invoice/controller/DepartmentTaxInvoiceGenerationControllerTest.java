@@ -55,6 +55,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
     private MockHttpSession session;
     private TaxInvoiceView invoice;
     private String savedSnapshot;
+    private final TaxInvoiceNumberGenerator numbers = mock(TaxInvoiceNumberGenerator.class);
     private EmployeeTaxInvoiceService employeeInvoices;
     private final EmployeeTaxInvoiceRepository savedInvoices = mock(EmployeeTaxInvoiceRepository.class);
 
@@ -68,7 +69,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         engine.setTemplateResolver(templates);
         ThymeleafViewResolver views = new ThymeleafViewResolver();
         views.setTemplateEngine(engine);
-        TaxInvoiceNumberGenerator numbers = mock(TaxInvoiceNumberGenerator.class);
+
         when(numbers.generate(any())).thenReturn("TI-2026-27-00001");
         employeeInvoices = new EmployeeTaxInvoiceService(savedInvoices, numbers,
                 JsonMapper.builder().findAndAddModules().build(),
@@ -76,6 +77,10 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         when(savedInvoices.save(any(), any(), any(), any())).thenAnswer(call -> {
             savedSnapshot = call.getArgument(3);
             return 42L;
+        });
+        when(savedInvoices.assignNumber(eq(42L), anyString(), anyString())).thenAnswer(call -> {
+            savedSnapshot = call.getArgument(2);
+            return true;
         });
         when(savedInvoices.findSnapshotById(42L)).thenAnswer(call -> Optional.ofNullable(savedSnapshot));
         when(savedInvoices.findWorkflow(42L)).thenReturn(Optional.of(new EmployeeTaxInvoiceRepository.WorkflowRecord(
@@ -157,7 +162,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 .andExpect(redirectedUrl(URL));
         MvcResult preview = mvc.perform(post(URL + "/from-proforma/preview").session(session).param("proformaId", "7"))
                 .andExpect(view().name("invoice/employee-tax-invoice-preview"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Assigned on generation")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Assigned on final approval")))
                 .andReturn();
         verify(proformas, never()).generateTaxInvoice(anyLong(), any(), any());
 
@@ -215,11 +220,26 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         return (String) result.getModelAndView().getModel().get("loadToken");
     }
 
+    private void approveSubmittedInvoice() {
+        assertThat(employeeInvoices.getInvoice(42L).getTiNumber()).isNull();
+        when(savedInvoices.transition(42L, ProformaStatus.PENDING_REVIEW, ProformaStatus.PENDING_APPROVAL, null))
+                .thenReturn(true);
+        employeeInvoices.forward(42L, new ProformaActor("reviewer", 2, ProformaStage.REVIEW), null);
+        verify(numbers, never()).generate(any());
+        when(savedInvoices.transition(42L, ProformaStatus.PENDING_APPROVAL, ProformaStatus.APPROVED, null))
+                .thenReturn(true, false);
+        var approver = new ProformaActor("approver", 1, ProformaStage.APPROVE);
+        employeeInvoices.approve(42L, approver, null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> employeeInvoices.approve(42L, approver, null))
+                .isInstanceOf(com.maharecruitment.gov.in.invoice.exception.TaxInvoiceException.class);
+        verify(numbers, times(1)).generate(any());
+    }
+
     private String preview() throws Exception {
         String token = load();
         MvcResult result = mvc.perform(selection("/employee-preview").param("loadToken", token))
                 .andExpect(view().name("invoice/employee-tax-invoice-preview")).andReturn();
-        assertThat(result.getResponse().getContentAsString()).contains("Generate Tax Invoice", "Original department",
+        assertThat(result.getResponse().getContentAsString()).contains("Assigned on final approval", "Generate Tax Invoice", "Original department",
                 "Original address", "27AAKCM6988L1ZG", "billingDetailsForm", "Bank Account Details")
                 .contains("employee-billing-preview", ">TAX INVOICE</h3>",
                         "Maharashtra Information Technology Corporation Limited.", "Shared navigation",
@@ -267,7 +287,13 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(URL + "/invoices/42"))
                 .andExpect(flash().attributeExists("successMessage"));
         MvcResult result = mvc.perform(get(URL + "/invoices/42")).andExpect(status().isOk()).andReturn();
+        assertThat(result.getResponse().getContentAsString()).contains("Assigned on final approval");
+        approveSubmittedInvoice();
+        result = mvc.perform(get(URL + "/invoices/42")).andExpect(status().isOk()).andReturn();
         TaxInvoiceView finalInvoice = (TaxInvoiceView) result.getModelAndView().getModel().get("invoice");
+        assertThat(result.getResponse().getContentAsString())
+                .contains("<div class=\"to-name\">Entered recipient</div>",
+                        "<div class=\"to-address\">First line\nSecond line</div>");
         assertThat(finalInvoice.getBilledTo()).isEqualTo("Entered recipient");
         assertThat(finalInvoice.getBillingAddress()).isEqualTo("First line\nSecond line");
         assertThat(finalInvoice.getDeptRefNumber()).isEqualTo("REQ-NEW");
@@ -416,6 +442,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         String token = preview();
         mvc.perform(generate(token)).andExpect(redirectedUrl(URL + "/invoices/42"));
 
+        approveSubmittedInvoice();
         byte[] bytes = mvc.perform(get(URL + "/invoices/42/pdf"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/pdf"))

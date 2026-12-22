@@ -75,7 +75,7 @@ public class EmployeeTaxInvoiceService {
         details.applyTo(invoice);
         recalculateGst(invoice);
         invoice.setDocumentTitle("TAX INVOICE");
-        invoice.setTiNumber(numberGenerator.generate(invoice.getTiDate()));
+        invoice.setTiNumber(null); // A submission reserves employee days, not an invoice number.
         invoice.setGeneratedOn(LocalDateTime.now());
         invoice.setGeneratedByLoginId(actor == null || actor.isBlank() ? "SYSTEM" : actor);
         invoice.setQrCodeDataUrl(null); // Regenerated from the saved document when it is opened.
@@ -168,6 +168,20 @@ public class EmployeeTaxInvoiceService {
     public void approve(long id, ProformaActor actor, String remark) {
         requireRole(actor != null && actor.canApprove(), "Only the approver can approve a tax invoice.");
         move(id, ProformaStatus.PENDING_APPROVAL, ProformaStatus.APPROVED, "APPROVED", actor, trim(remark));
+        // The conditional transition holds the row lock until this transaction commits.
+        // Invoices submitted before deferred numbering already have a number. Keep it.
+        TaxInvoiceView invoice = getInvoice(id);
+        if (invoice.getTiNumber() == null) {
+            String number = numberGenerator.generate(invoice.getTiDate());
+            invoice.setTiNumber(number);
+            try {
+                if (!repository.assignNumber(id, number, objectMapper.writeValueAsString(invoice))) {
+                    throw new TaxInvoiceException("Could not assign the tax invoice number. Approval was rolled back.");
+                }
+            } catch (JsonProcessingException ex) {
+                throw new TaxInvoiceException("Unable to save the approved invoice document.", ex);
+            }
+        }
     }
 
     @Transactional
