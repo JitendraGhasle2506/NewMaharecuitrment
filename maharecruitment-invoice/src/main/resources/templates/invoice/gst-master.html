@@ -9,28 +9,64 @@
     <th:block th:replace="~{header/header :: var-sidebar-header('Invoice', 'GST Master', ~{::section})}">
         <section>
             <div class="card add-emp-card">
-                <div class="header d-flex justify-content-between align-items-center">
-                    <h2>GST Master</h2>
-                    <a class="btn btn-outline-secondary" th:href="@{/invoice/proforma}">Back to Proforma Invoices</a>
+                <div class="header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h2 class="mb-0" th:text="${editing ? 'Edit GST rate' : 'Add GST rate'}">Add GST rate</h2>
+                    <a class="text-decoration-none fw-semibold" th:href="@{/invoice/proforma}">Back to Proforma Invoices</a>
                 </div>
                 <div class="card-body">
                     <div class="alert alert-success" role="status" th:if="${successMessage}" th:text="${successMessage}"></div>
                     <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></div>
-                    <form method="post" th:action="@{/auditor/gst-master}">
-                        <div class="mb-3">
+                    <form class="row g-3 align-items-end" method="post" th:action="@{/auditor/gst-master}">
+                        <div class="col-12 col-md-6 col-xl-4">
                             <label class="form-label" for="rate">Total GST rate (%)</label>
-                            <input class="form-control w-auto" type="number" id="rate" name="rate"
+                            <input class="form-control" type="number" id="rate" name="rate"
                                    required min="0" max="100" step="0.001" th:value="${gstRate}" aria-describedby="rate-help">
-                            <div class="form-text" id="rate-help">Maharashtra GSTINs use half for SGST and half for CGST. Other state GSTINs use the full rate for IGST.</div>
                         </div>
-                        <div class="mb-3">
+                        <div class="col-12 col-md-6 col-xl-4">
                             <label class="form-label" for="effectiveFrom">Effective start date</label>
-                            <input class="form-control w-auto" type="date" id="effectiveFrom" name="effectiveFrom"
-                                   required th:value="${effectiveFrom}" aria-describedby="date-help">
-                            <div class="form-text" id="date-help">Invoices dated on or after this date use this rate until the next scheduled rate starts.</div>
+                            <input class="form-control" type="date" id="effectiveFrom" name="effectiveFrom"
+                                   required th:readonly="${editing}" th:value="${effectiveFrom}" aria-describedby="date-help">
                         </div>
-                        <button class="btn btn-primary" type="submit">Save GST rate</button>
+                        <div class="col-12 col-xl-4 d-flex align-items-center gap-3 flex-wrap">
+                            <button class="btn btn-primary" type="submit"
+                                    th:text="${editing ? 'Update GST rate' : 'Save GST rate'}">Save GST rate</button>
+                            <a th:if="${editing}" th:href="@{/auditor/gst-master}">Cancel</a>
+                        </div>
                     </form>
+                    <div class="form-text mt-3">
+                        <div id="rate-help">Maharashtra GSTINs split GST equally between CGST and SGST. Other states use the full rate as IGST.</div>
+                        <div id="date-help" th:text="${editing ? 'To change the start date, add a new rate.' : 'This rate applies from the start date until the next rate begins.'}"></div>
+                    </div>
+
+                    <h3 class="h5 mt-4 mb-2" id="saved-rates">Saved GST rates</h3>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0" aria-labelledby="saved-rates">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Effective start date</th>
+                                    <th scope="col">Total GST rate</th>
+                                    <th scope="col" class="text-center">Edit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="row : ${savedRates}">
+                                    <td th:text="${#temporals.format(row.start, 'dd-MM-yyyy')}"></td>
+                                    <td th:text="${row.total + '%'}"></td>
+                                    <td class="text-center">
+                                        <a class="d-inline-flex align-items-center justify-content-center p-2 rounded bg-light text-primary" th:href="@{/auditor/gst-master(edit=${row.start})}"
+                                           title="Edit GST rate" th:aria-label="|Edit GST rate effective ${row.start}|">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/>
+                                            </svg>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${savedRates.isEmpty()}">
+                                    <td colspan="3" class="text-center">No GST rates saved yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </section>

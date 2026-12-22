@@ -26,9 +26,19 @@ public class InvoiceGstMasterController {
     private final InvoiceGstService gst;
 
     @GetMapping
-    public String show(Authentication authentication, Model model) {
+    public String show(Authentication authentication, Model model,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate edit) {
         actors.requireLevelOne(authentication);
-        model.addAttribute("gstRate", gst.currentRate().stripTrailingZeros().toPlainString());
+        var savedRates = gst.savedRates();
+        model.addAttribute("savedRates", savedRates);
+        var selected = savedRates.stream().filter(row -> row.start().equals(edit)).findFirst();
+        model.addAttribute("editing", selected.isPresent());
+        if (selected.isPresent()) {
+            model.addAttribute("gstRate", selected.get().total());
+            model.addAttribute("effectiveFrom", selected.get().start());
+        } else {
+            model.addAttribute("gstRate", gst.currentRate().stripTrailingZeros().toPlainString());
+        }
         if (!model.containsAttribute("effectiveFrom")) {
             model.addAttribute("effectiveFrom", gst.today());
         }

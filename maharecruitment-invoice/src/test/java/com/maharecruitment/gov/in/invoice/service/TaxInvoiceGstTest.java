@@ -79,6 +79,8 @@ class TaxInvoiceGstTest {
         assertEquals(start.minusDays(1), currentSgst.getEffectiveTo());
         var saved = ArgumentCaptor.forClass(DepartmentTaxRateMasterEntity.class);
         verify(repository, times(2)).save(saved.capture());
+        when(repository.findAll()).thenReturn(saved.getAllValues());
+        assertEquals(List.of(new InvoiceGstService.SavedRate(start, "12")), service.savedRates());
         for (var component : saved.getAllValues()) {
             assertEquals(start, component.getEffectiveFrom());
             assertEquals(nextStart.minusDays(1), component.getEffectiveTo());

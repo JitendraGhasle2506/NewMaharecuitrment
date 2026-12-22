@@ -3,7 +3,9 @@ package com.maharecruitment.gov.in.invoice.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
+import java.util.TreeMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,21 @@ public class InvoiceGstService {
 
     public BigDecimal currentRate() {
         return calculator.totalGstRate(rates.findApplicableTaxRates(today()));
+    }
+
+    public record SavedRate(LocalDate start, String total) {}
+
+    public List<SavedRate> savedRates() {
+        var totals = new TreeMap<LocalDate, BigDecimal>(Comparator.reverseOrder());
+        for (var rate : rates.findAll()) {
+            if (Boolean.TRUE.equals(rate.getActive())
+                    && COMPONENTS.stream().anyMatch(code -> code.equalsIgnoreCase(rate.getTaxCode()))) {
+                totals.merge(rate.getEffectiveFrom(), rate.getRatePercentage(), BigDecimal::add);
+            }
+        }
+        return totals.entrySet().stream()
+                .map(entry -> new SavedRate(entry.getKey(), entry.getValue().stripTrailingZeros().toPlainString()))
+                .toList();
     }
 
     @Transactional
