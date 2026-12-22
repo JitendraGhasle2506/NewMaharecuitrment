@@ -360,6 +360,13 @@
                                             <td class="details-column" data-label="Leave Details">
                                                 <span class="badge bg-light text-dark fw-bold" th:text="${leave.leaveType}"></span>
                                                 <br><small class="text-muted" th:text="${leave.leaveCategory}"></small>
+                                                <div th:if="${leave.balanceAvailable != null}" class="small mt-1">
+                                                    <span class="d-block text-muted">Available <span th:text="${leave.balanceLeaveCode}"></span>:
+                                                        <strong th:text="${leave.balanceAvailable.stripTrailingZeros().toPlainString()}"></strong> day(s)</span>
+                                                    <span th:if="${leave.balanceLopDays.signum() > 0}" class="badge bg-warning text-dark">
+                                                        <span th:text="${leave.balanceLopDays.stripTrailingZeros().toPlainString()}"></span> of
+                                                        <span th:text="${leave.balanceRequested.stripTrailingZeros().toPlainString()}"></span> day(s) will be LOP</span>
+                                                </div>
                                             </td>
                                             <td class="dates-column" data-label="Dates">
                                                 <div class="date-range">

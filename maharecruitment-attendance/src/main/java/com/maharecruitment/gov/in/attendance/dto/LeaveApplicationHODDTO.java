@@ -1,5 +1,6 @@
 package com.maharecruitment.gov.in.attendance.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Data;
@@ -23,4 +24,9 @@ public class LeaveApplicationHODDTO {
     private boolean decisionAllowed = true;
     /** Why a visible request is view-only for the signed-in approver; null when a decision is allowed. */
     private String decisionNote;
+    /** Leave balance advice, set only for MahaIT payroll employees (null otherwise). */
+    private String balanceLeaveCode;
+    private BigDecimal balanceAvailable;
+    private BigDecimal balanceRequested;
+    private BigDecimal balanceLopDays;
 }

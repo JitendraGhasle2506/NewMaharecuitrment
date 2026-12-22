@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.maharecruitment.gov.in.attendance.service.LeaveApplicationService;
+import com.maharecruitment.gov.in.attendance.service.LeaveBalanceAdvisor;
 import com.maharecruitment.gov.in.attendance.service.TourApplicationService;
 import com.maharecruitment.gov.in.attendance.dto.LeaveApplicationHODDTO;
 import com.maharecruitment.gov.in.attendance.dto.TourApplicationHODDTO;
@@ -33,6 +34,10 @@ public class LeaveApprovalController {
 
     @Autowired
     private TourApplicationService tourApplicationService;
+
+    /** Supplied by the payroll module; absent when payroll is not deployed. */
+    @Autowired(required = false)
+    private LeaveBalanceAdvisor leaveBalanceAdvisor;
 
     @GetMapping("/leaveApprovals")
     public String showLeaveApprovals(
@@ -54,6 +59,7 @@ public class LeaveApprovalController {
                 .getPendingLeavesForHOD(user.id(), query, searchDate);
         List<TourApplicationHODDTO> pendingTours = tourApplicationService
                 .getPendingToursForHOD(user.id(), query, searchDate);
+        addBalanceAdvice(pendingLeaves);
         Page<LeaveApplicationHODDTO> leaveHistory = Page.empty();
         Page<TourApplicationHODDTO> tourHistory = Page.empty();
 
@@ -75,6 +81,23 @@ public class LeaveApprovalController {
         model.addAttribute("activeTab", selectedTab);
 
         return "attendance/leave-approvals";
+    }
+
+    /** Warns the approver how many requested days exceed the leave balance (they become LOP at payroll). */
+    private void addBalanceAdvice(List<LeaveApplicationHODDTO> leaves) {
+        if (leaveBalanceAdvisor == null) {
+            return;
+        }
+        for (LeaveApplicationHODDTO leave : leaves) {
+            leaveBalanceAdvisor
+                    .advise(leave.getEmployeeId(), leave.getLeaveType(), leave.getStartDate(), leave.getEndDate())
+                    .ifPresent(advice -> {
+                        leave.setBalanceLeaveCode(advice.leaveCode());
+                        leave.setBalanceAvailable(advice.availableDays());
+                        leave.setBalanceRequested(advice.requestedDays());
+                        leave.setBalanceLopDays(advice.lopDays());
+                    });
+        }
     }
 
     @PostMapping("/approveLeave")
