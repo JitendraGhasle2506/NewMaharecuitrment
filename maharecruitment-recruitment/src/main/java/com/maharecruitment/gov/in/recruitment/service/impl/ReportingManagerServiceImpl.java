@@ -861,7 +861,7 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
             Long authorityUserId = explicit != null
                     ? explicit.getHodUserId()
                     : cellAuthority == null ? null : cellAuthority.getAuthorityUserId();
-            User authority = authoritiesById.get(authorityUserId);
+            User authority = authorityUserId == null ? null : authoritiesById.get(authorityUserId);
             String resolvedAuthorityType = resolveAuthorityType(authority, authorityTypesByUserId);
             String authorityType = resolvedAuthorityType == null ? "" : resolvedAuthorityType;
 
@@ -1049,6 +1049,39 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
         if (employeeId == null) {
             throw new IllegalArgumentException("Employee selection is required.");
         }
+        MappingRequest request = validateAuthorityChange(
+                List.of(employeeId), authorityUserId, managerType, managerEmployeeId);
+        EmployeeReportingMappingEntity mapping = mappingRepository
+                .findFirstByEmployeeIdOrderByMappingIdDesc(employeeId)
+                .orElseGet(EmployeeReportingMappingEntity::new);
+        mappingRepository.save(toEntity(mapping, request, employeeId));
+        log.info(
+                "Changed reporting assignment for employeeId={} to authorityUserId={}, managerType={}, managerEmployeeId={}",
+                employeeId, authorityUserId, request.managerType(), request.managerEmployeeId());
+    }
+
+    @Override
+    @Transactional
+    public int changeReportingAuthorities(List<Long> employeeIds, Long authorityUserId,
+            String managerType, Long managerEmployeeId) {
+        MappingRequest request = validateAuthorityChange(
+                employeeIds, authorityUserId, managerType, managerEmployeeId);
+        Map<Long, EmployeeReportingMappingEntity> latest = getLatestReportingMappingsByEmployeeId(
+                mappingRepository.findByEmployeeIdIn(request.employeeIds()));
+        List<EmployeeReportingMappingEntity> changes = request.employeeIds().stream().map(id -> {
+            EmployeeReportingMappingEntity mapping = latest.getOrDefault(id, new EmployeeReportingMappingEntity());
+            mapping.setEmployeeId(id);
+            mapping.setHodUserId(request.hodUserId());
+            mapping.setManagerType(request.managerType());
+            mapping.setManagerEmployeeId(request.managerEmployeeId());
+            return mapping;
+        }).toList();
+        mappingRepository.saveAll(changes);
+        return changes.size();
+    }
+
+    private MappingRequest validateAuthorityChange(List<Long> employeeIds, Long authorityUserId,
+            String managerType, Long managerEmployeeId) {
         if (authorityUserId == null) {
             throw new IllegalArgumentException("Reporting authority selection is required.");
         }
@@ -1063,22 +1096,14 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
         String effectiveManagerType = requestedManagerType.isEmpty()
                 ? (isDirectManagerAuthority(authorityType) ? authorityType : null)
                 : requestedManagerType;
-        MappingRequest request = validateRequest(
+        return validateRequest(
                 authorityUserId,
                 effectiveManagerType,
                 managerEmployeeId,
                 null,
-                List.of(employeeId),
+                employeeIds,
                 authorityType,
                 true);
-
-        EmployeeReportingMappingEntity mapping = mappingRepository
-                .findFirstByEmployeeIdOrderByMappingIdDesc(employeeId)
-                .orElseGet(EmployeeReportingMappingEntity::new);
-        mappingRepository.save(toEntity(mapping, request, employeeId));
-        log.info(
-                "Changed reporting assignment for employeeId={} to authorityUserId={}, managerType={}, managerEmployeeId={}",
-                employeeId, authorityUserId, request.managerType(), request.managerEmployeeId());
     }
 
     @Override
@@ -1336,7 +1361,7 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
             }
         }
 
-        Long authorityEmployeeId = TYPE_OTHER.equals(normalizedType) || directManagerAuthority
+        Long authorityEmployeeId = allowManagerSelection || TYPE_OTHER.equals(normalizedType) || directManagerAuthority
                 ? employeeRepository.findByUser_Id(hodUserId)
                         .map(EmployeeEntity::getEmployeeId)
                         .orElse(null)

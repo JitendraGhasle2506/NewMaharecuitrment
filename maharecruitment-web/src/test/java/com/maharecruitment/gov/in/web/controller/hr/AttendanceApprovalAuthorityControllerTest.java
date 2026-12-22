@@ -10,16 +10,58 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import com.maharecruitment.gov.in.web.controller.hr.ReportingManagerMappingController.AttendanceLevels;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import com.maharecruitment.gov.in.recruitment.service.ReportingManagerService;
 import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
+import com.maharecruitment.gov.in.web.service.AttendanceAuthorityService;
 import com.project.notification.dto.NotificationCreateRequest;
 import com.project.notification.service.NotificationService;
 
 class AttendanceApprovalAuthorityControllerTest {
+    @Test
+    void reportingChangesUseSameOrSeparateApproverAndRollBackOnFailure() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:h2:mem:;MODE=PostgreSQL")) {
+            var source = new SingleConnectionDataSource(connection, true);
+            var jdbc = new org.springframework.jdbc.core.JdbcTemplate(source);
+            jdbc.execute("create table changes(id bigint)");
+            var reporting = mock(ReportingManagerService.class);
+            var attendance = mock(AttendanceAuthorityService.class);
+            var controller = new ReportingManagerMappingController();
+            ReflectionTestUtils.setField(controller, "reportingManagerService", reporting);
+            ReflectionTestUtils.setField(controller, "attendance", attendance);
+            ReflectionTestUtils.setField(controller, "transactions",
+                    new TransactionTemplate(new DataSourceTransactionManager(source)));
+            var flash = new RedirectAttributesModelMap();
+            controller.changeReportingAuthority(1L, 7L, null, null, true, 8L, AttendanceLevels.KEEP, null, flash);
+            verify(attendance).replaceRoute(List.of(1L), 7L, null);
+            controller.changeReportingAuthority(1L, 7L, "PM", 20L, true, null, AttendanceLevels.KEEP, null, flash);
+            verify(attendance).replaceRoute(List.of(1L), 7L, 20L);
+            controller.changeReportingAuthority(1L, 7L, null, null, false, 8L, AttendanceLevels.TWO, 30L, flash);
+            verify(attendance).replaceRoute(List.of(1L), 8L, 30L);
+            var ids = List.of(1L, 2L);
+            controller.changeReportingAuthorities(ids, 7L, null, null, false, 8L, AttendanceLevels.KEEP, null, flash);
+            verify(attendance).changeFinalApprover(ids, 8L);
+            controller.changeReportingAuthority(1L, 7L, null, null, false, null, AttendanceLevels.KEEP, null, flash);
+            verifyNoMoreInteractions(attendance);
+
+            org.mockito.Mockito.when(reporting.changeReportingAuthorities(ids, 7L, null, null))
+                    .thenAnswer(call -> jdbc.update("insert into changes values (1)"));
+            org.mockito.Mockito.doThrow(new IllegalArgumentException("Invalid attendance approver"))
+                    .when(attendance).replaceRoute(ids, 7L, null);
+            controller.changeReportingAuthorities(ids, 7L, null, null, true, null, AttendanceLevels.KEEP, null, flash);
+            assertThat(flash.getFlashAttributes()).containsKey("errorMessage");
+            assertThat(jdbc.queryForObject("select count(*) from changes", Integer.class)).isZero();
+        }
+    }
+
     @Test
     void changesOnlyPendingCorrectionsAndNotifiesOncePerChange() throws Exception {
         try (var connection = DriverManager.getConnection("jdbc:h2:mem:;MODE=PostgreSQL");
@@ -48,9 +90,11 @@ class AttendanceApprovalAuthorityControllerTest {
                     (6,12,88,99,'PENDING','PENDING',null)
                     """);
             var notifications = mock(NotificationService.class);
-            var controller = new AttendanceApprovalAuthorityController(jdbc, notifications);
+            var service = new AttendanceAuthorityService(jdbc, notifications);
+            var controller = new AttendanceApprovalAuthorityController(jdbc, service);
             var redirect = new RedirectAttributesModelMap();
-            controller.save(10, List.of(21L, 31L), redirect);
+            assertThat(service.activeApprovers()).hasSize(2);
+            service.replaceRoute(List.of(10L), 31L, 20L);
             controller.save(10, List.of(21L, 31L), redirect);
             var message = ArgumentCaptor.forClass(NotificationCreateRequest.class);
             verify(notifications).createNotification(message.capture());
@@ -61,7 +105,14 @@ class AttendanceApprovalAuthorityControllerTest {
             assertThat(jdbc.getJdbcTemplate().queryForList(routes, String.class)).containsExactly(
                     "20/31/PENDING", "88/31/APPROVED", "20/31/PENDING",
                     "88/99/APPROVED", "88/99/REJECTED", "88/99/PENDING");
-            controller.save(10, List.of(21L), redirect);
+            sql.execute("insert into users values (41,'New approver',null,true)");
+            service.changeFinalApprover(List.of(10L), 41L);
+            assertThat(jdbc.getJdbcTemplate().queryForList(
+                    "select approver_user_id from attendance_approval_authority order by approval_level desc",
+                    Long.class)).containsExactly(21L, 41L);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.changeFinalApprover(List.of(10L), 21L))
+                    .isInstanceOf(IllegalArgumentException.class);
+            service.replaceRoute(List.of(10L), 21L, null);
             assertThat(jdbc.getJdbcTemplate().queryForList(routes, String.class)).containsExactly(
                     "0/21/APPROVED", "88/21/APPROVED", "0/21/APPROVED",
                     "88/99/APPROVED", "88/99/REJECTED", "88/99/PENDING");

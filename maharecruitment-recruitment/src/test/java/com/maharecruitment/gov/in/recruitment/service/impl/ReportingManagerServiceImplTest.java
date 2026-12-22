@@ -777,6 +777,42 @@ class ReportingManagerServiceImplTest {
     }
 
     @Test
+    void bulkChangeRejectsWholeGroupWhenAuthorityIsSelectedWithManager() {
+        EmployeeEntity first = employee(101L, "First", "EMP101", "INTERNAL", "ACTIVE");
+        EmployeeEntity authority = employee(102L, "Second", "EMP102", "MAHAIT", "ACTIVE");
+        when(userRepository.findById(8L)).thenReturn(Optional.of(userWithRole(8L, "New HOD", "ROLE_HOD")));
+        when(employeeRepository.findById(50L)).thenReturn(Optional.of(
+                employee(50L, "Manager", "EMP050", "INTERNAL", "ACTIVE")));
+        when(employeeRepository.findAllById(Set.of(101L, 102L))).thenReturn(List.of(first, authority));
+        when(employeeRepository.findByUser_Id(8L)).thenReturn(Optional.of(authority));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.changeReportingAuthorities(List.of(101L, 102L), 8L, "PM", 50L));
+        verify(mappingRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void bulkChangeUpdatesLatestMappingAndCreatesMissingMappingOnce() {
+        EmployeeEntity first = employee(101L, "First", "EMP101", "INTERNAL", "ACTIVE");
+        EmployeeEntity second = employee(102L, "Second", "EMP102", "MAHAIT", "ACTIVE");
+        EmployeeReportingMappingEntity previous = reportingMapping(899L, 101L, 7L, "PM", 60L);
+        EmployeeReportingMappingEntity current = reportingMapping(900L, 101L, 7L, "PM", 60L);
+        current.setProjectId(33L);
+        when(userRepository.findById(8L)).thenReturn(Optional.of(user(8L, "New HOD")));
+        when(employeeRepository.findAllById(Set.of(101L, 102L))).thenReturn(List.of(first, second));
+        when(mappingRepository.findByEmployeeIdIn(List.of(101L, 102L))).thenReturn(List.of(current, previous));
+
+        assertEquals(2, service.changeReportingAuthorities(List.of(101L, 102L, 101L), 8L, null, null));
+
+        verify(mappingRepository).saveAll(org.mockito.ArgumentMatchers.<List<EmployeeReportingMappingEntity>>argThat(
+                rows -> rows.size() == 2 && rows.contains(current) && rows.get(1).getEmployeeId().equals(102L)
+                        && rows.stream().allMatch(row -> row.getHodUserId().equals(8L)
+                                && row.getManagerEmployeeId() == null)));
+        assertEquals(33L, current.getProjectId());
+        assertEquals(7L, previous.getHodUserId());
+    }
+
+    @Test
     void changeReportingAuthorityUpdatesExistingMappingAsDirectReport() {
         EmployeeEntity employee = employee(101L, "Rahul Patil", "EMP101", "INTERNAL", "ACTIVE");
         EmployeeReportingMappingEntity existing = reportingMapping(900L, 101L, 7L, "PM", 60L);
@@ -831,6 +867,18 @@ class ReportingManagerServiceImplTest {
         assertEquals(8L, existing.getHodUserId());
         assertEquals("PM", existing.getManagerType());
         assertEquals(50L, existing.getManagerEmployeeId());
+    }
+
+    @Test
+    void reportingAssignmentsIncludeEmployeesWhenNoAuthoritiesExist() {
+        when(employeeRepository.findActiveEmployeesByRecruitmentTypes(Set.of("INTERNAL", "MAHAIT")))
+                .thenReturn(List.of(employee(101L, "Employee", "EMP101", "INTERNAL", "ACTIVE")));
+
+        List<Map<String, Object>> assignments = service.getEmployeeReportingAssignments();
+
+        assertEquals(1, assignments.size());
+        assertEquals("NONE", assignments.get(0).get("mappingSource"));
+        assertEquals("", assignments.get(0).get("authorityName"));
     }
 
     @Test

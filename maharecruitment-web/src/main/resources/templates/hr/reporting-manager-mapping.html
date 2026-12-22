@@ -9,7 +9,7 @@
     <link rel="stylesheet" th:href="@{/assets/vendor/datatables/dataTables.bootstrap5.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
-    <link rel="stylesheet" th:href="@{/css/reporting-manager-mapping.css(v='20261218-3')}">
+    <link rel="stylesheet" th:href="@{/css/reporting-manager-mapping.css(v='20261222-7')}">
 </head>
 
 <body>
@@ -37,33 +37,32 @@
                                     <div>
                                         <div class="reporting-manager-eyebrow">Human resources</div>
                                         <h2>Reporting authority mapping</h2>
-                                        <p>Manage cell defaults and employee-level overrides from one workspace.</p>
+                                        <p>Employee overrides take priority over cell defaults.</p>
                                     </div>
                                 </div>
                                 <div class="reporting-manager-actions">
+                                    <button type="button" class="btn btn-light" id="mapCellBtn">
+                                        <i class="fa-solid fa-sitemap" aria-hidden="true"></i> Map cell
+                                    </button>
+                                    <button type="button" class="btn btn-light" id="bulkAuthorityBtn">
+                                        <i class="fa-solid fa-users" aria-hidden="true"></i> Bulk change authority
+                                    </button>
+                                    <button type="button" class="btn btn-light" id="changeAuthorityBtn">
+                                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Change one employee
+                                    </button>
+                                    <button type="button" class="btn btn-warning" id="addMappingBtn">
+                                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add employee override
+                                    </button>
                                     <a class="btn btn-light" th:href="@{/hr/additional-charge}">
                                         <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Additional charge
                                     </a>
                                     <a class="btn btn-light" th:href="@{/hr/employee-hierarchy}">
                                         <i class="fa-solid fa-sitemap" aria-hidden="true"></i> Employee hierarchy
                                     </a>
-                                    <button type="button" class="btn btn-light" id="mapCellBtn">
-                                        <i class="fa-solid fa-sitemap" aria-hidden="true"></i> Map cell
-                                    </button>
-                                    <button type="button" class="btn btn-light" id="changeAuthorityBtn">
-                                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Change authority / type
-                                    </button>
-                                    <button type="button" class="btn btn-warning" id="addMappingBtn">
-                                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add employee override
-                                    </button>
+
                                 </div>
                             </div>
                             <div class="card-body reporting-manager-body">
-                                <div class="mapping-rule-callout">
-                                    <span class="mapping-rule-icon" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span>
-                                    <div><strong>How approval routing works</strong><p>A cell authority handles employees using the cell default. An employee override always takes priority.</p></div>
-                                </div>
-
                                 <div class="mapping-overview" aria-live="polite">
                                     <div class="summary-tile">
                                         <span class="summary-tile-icon summary-blue" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
@@ -198,8 +197,8 @@
                                     <span aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span>
                                     <div>
                                         <div class="reporting-manager-eyebrow">Direct reassignment</div>
-                                        <h2>Change reporting authority or manager type</h2>
-                                        <p>Update the reporting route of any active employee, including an employee who is a reporting manager.</p>
+                                        <h2 id="assignmentTitle">Change reporting authority or manager type</h2>
+                                        <p>Choose employees, then set their new reporting authority and optional manager.</p>
                                     </div>
                                 </div>
                                 <button type="button" class="btn btn-light" id="backFromAuthorityBtn">
@@ -211,24 +210,51 @@
                                     <input autocomplete="off" type="hidden" th:if="${_csrf != null}"
                                            th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                     <div class="alert alert-danger reporting-form-message hidden" id="authorityChangeMessage" role="alert" tabindex="-1"></div>
-                                    <div class="mapping-rule-callout mb-4">
-                                        <span class="mapping-rule-icon" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span>
-                                        <div>
-                                            <strong>Employee reporting change</strong>
-                                            <p>Choose direct reporting or a manager type and manager. If the employee is a manager, their existing team assignments will not change.</p>
+                                    <div class="assignment-toolbar">
+                                        <div class="assignment-search">
+                                            <label id="assignmentLabel" class="form-label" for="assignmentSearch">Select one employee or reporting manager</label>
+                                            <input type="search" class="form-control" id="assignmentSearch" placeholder="Search by name, code or authority">
+                                            <input type="hidden" name="employeeId" id="authorityEmployeeSelect">
+                                            <input type="hidden" name="employeeIds" id="bulkEmployeeIds" disabled>
                                         </div>
-                                    </div>
-                                    <div class="row g-3">
-                                        <div class="col-lg-6">
-                                            <label class="form-label" for="authorityEmployeeSelect">
-                                                Employee or reporting manager <span class="text-danger">*</span>
-                                            </label>
-                                            <select autocomplete="off" class="form-select searchable-select" id="authorityEmployeeSelect"
-                                                    name="employeeId" data-placeholder="Search employee by name or code" required>
-                                                <option value="">-- Select Employee --</option>
+                                        <div class="assignment-filter">
+                                            <label class="form-label" for="assignmentFilter">Show</label>
+                                            <select class="form-select" id="assignmentFilter">
+                                                <option value="">All employees</option>
+                                                <option value="EMPLOYEE">Employee overrides</option>
+                                                <option value="CELL">Cell defaults</option>
+                                                <option value="NONE">Unmapped</option>
+                                                <option value="selected" id="selectedOnly">Selected only</option>
                                             </select>
                                         </div>
-                                        <div class="col-lg-6">
+                                        <div id="bulkControls" hidden>
+                                            <button type="button" class="btn btn-outline-primary" id="selectMatching">Select all filtered</button>
+                                            <button type="button" class="btn btn-outline-secondary" id="clearBulk">Clear all</button>
+                                            <strong class="ms-2" id="bulkCount" aria-live="polite"></strong>
+                                        </div>
+                                    </div>
+                                    <div class="assignment-summary">
+                                        <strong id="assignmentMatches" role="status"></strong>
+                                        <span id="selectionHint"></span>
+                                    </div>
+                                    <div class="table-responsive assignment-scroll" tabindex="0" aria-label="Employee list">
+                                        <table class="table reporting-table assignment-table align-middle mb-0" aria-label="Current reporting assignments">
+                                            <thead>
+                                                <tr>
+                                                    <th><span class="visually-hidden">Select</span></th>
+                                                    <th>Employee</th>
+                                                    <th>Current reporting HOD / authority</th>
+                                                    <th>Current project manager</th>
+                                                    <th>Other direct manager</th>
+                                                    <th>Source</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="assignmentRows"></tbody>
+                                        </table>
+                                    </div>
+                                    <p class="assignment-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> When you reassign a manager, their existing team assignments will not change.</p>
+                                    <div class="row g-3">
+                                        <div class="col-lg-4">
                                             <label class="form-label" for="newAuthoritySelect">
                                                 New reporting authority <span class="text-danger">*</span>
                                             </label>
@@ -237,9 +263,8 @@
                                                 <option value="">-- Select New Reporting Authority --</option>
                                             </select>
                                         </div>
-                                    </div>
-                                    <div class="row g-3 mt-1">
-                                        <div class="col-lg-6">
+
+                                        <div class="col-lg-4">
                                             <label class="form-label" for="changeManagerTypeSelect">
                                                 Manager type
                                             </label>
@@ -253,7 +278,7 @@
                                             </select>
                                             <div class="form-text" id="changeManagerTypeHelp">Select an authority first.</div>
                                         </div>
-                                        <div class="col-lg-6 hidden" id="changeManagerSection">
+                                        <div class="col-lg-4 hidden" id="changeManagerSection">
                                             <label class="form-label" for="changeManagerSelect">
                                                 Reporting manager <span class="text-danger">*</span>
                                             </label>
@@ -262,6 +287,43 @@
                                                 <option value="">-- Select Reporting Manager --</option>
                                             </select>
                                         </div>
+                                    </div>
+                                    <div class="attendance-choice" role="group" aria-label="Attendance hierarchy, highest authority first">
+                                        <div class="attendance-heading">
+                                            <strong>Attendance approval</strong>
+                                            <label class="form-check">
+                                                <input class="form-check-input" id="sameAttendanceAuthority" type="checkbox"
+                                                       name="sameAttendanceAuthority" value="true" autocomplete="off">
+                                                Same as reporting hierarchy
+                                            </label>
+                                        </div>
+                                        <div class="attendance-level">
+                                            <label class="form-label" for="attendanceLevels">Approval levels</label>
+                                            <select id="attendanceLevels" name="attendanceLevels" class="form-select">
+                                                <option value="KEEP">Keep existing levels</option>
+                                                <option value="ONE">Level 1 only</option>
+                                                <option value="TWO">Levels 1 and 2</option>
+                                            </select>
+                                        </div>
+                                        <div class="attendance-level">
+                                            <label class="form-label" for="attendanceApproverId">Level 1 - HOD / highest authority</label>
+                                            <select id="attendanceApproverId" name="attendanceApproverId" autocomplete="off"
+                                                    class="form-select searchable-select" data-placeholder="Keep current attendance approver">
+                                                <option value="">Keep current attendance approver</option>
+                                                <option th:each="approver : ${attendanceApprovers}" th:value="${approver.id}"
+                                                        th:text="${(approver.name ?: 'User ' + approver.id) + (approver.email != null ? ' (' + approver.email + ')' : '')}"></option>
+                                            </select>
+                                        </div>
+                                        <div class="attendance-level" id="reviewerField" hidden>
+                                            <label class="form-label" for="reviewerEmployeeId">Level 2 - Reporting manager</label>
+                                            <select id="reviewerEmployeeId" name="reviewerEmployeeId" autocomplete="off"
+                                                    class="form-select searchable-select" data-placeholder="Select Level 2 reviewer">
+                                                <option value="">Select Level 2 reviewer</option>
+                                                <option th:each="approver : ${attendanceApprovers}" th:if="${approver.reviewer_id != null}" th:value="${approver.reviewer_id}"
+                                                        th:text="${(approver.name ?: 'User ' + approver.id) + (approver.email != null ? ' (' + approver.email + ')' : '')}"></option>
+                                            </select>
+                                        </div>
+                                        <div class="form-text" id="attendanceHelp" aria-live="polite"></div>
                                     </div>
                                     <div class="current-assignment hidden" id="currentAssignmentPanel" aria-live="polite">
                                         <div>
@@ -278,7 +340,9 @@
                                     </div>
                                     <div class="form-actions border-top pt-3 mt-4">
                                         <button type="button" class="btn btn-secondary" id="cancelAuthorityBtn">Cancel</button>
-                                        <button type="submit" class="btn btn-primary">
+                                        <button type="submit" class="btn btn-primary" id="saveBulk" hidden disabled
+                                                th:formaction="@{/hr/changeReportingAuthorities}">Save bulk changes</button>
+                                        <button type="submit" class="btn btn-primary" id="saveSingle">
                                             <i class="fa fa-save me-1"></i> Save Reporting Change
                                         </button>
                                     </div>
@@ -375,7 +439,7 @@
                                 <!-- Mapping targets -->
                                 <div class="workflow-panel hidden" id="employeeSection">
                                     <label class="form-label" id="employeeLabel">3. Select Internal Employees to Map <span class="text-danger">*</span></label>
-                                    
+
                                     <div class="employee-toolbar">
                                         <div class="employee-search-control">
                                             <label for="employeeSearch">Filter employees</label>
@@ -431,7 +495,7 @@
             var activeManagerTargetsRequest = null;
             var activeChangeManagersRequest = null;
             var reportingAssignments = [];
-            var searchableSelectSelector = '#cellSelect, #cellAuthoritySelect, #authoritySelect, #managerSelect, #authorityEmployeeSelect, #newAuthoritySelect, #changeManagerSelect';
+            var searchableSelectSelector = '#cellSelect, #cellAuthoritySelect, #authoritySelect, #managerSelect, #newAuthoritySelect, #changeManagerSelect, #attendanceApproverId, #reviewerEmployeeId';
 
             function escapeHtml(value) {
                 return $('<div>').text(value == null ? '' : value).html();
@@ -584,13 +648,37 @@
                 scrollToCard('#cellFormCard');
             }
 
-            function showAuthorityChangeForm() {
+            var bulkMode = false;
+            var bulkIds = new Set();
+
+            function updateBulkSelection() {
+                $('#bulkEmployeeIds').val(Array.from(bulkIds).join(','));
+                $('#clearBulk').prop('disabled', !bulkIds.size);
+                $('#bulkCount').text(bulkIds.size + ' selected');
+                $('#saveBulk').prop('disabled', !bulkMode || !bulkIds.size);
+            }
+
+            function showAuthorityChangeForm(bulk) {
+                bulkMode = bulk === true;
+                bulkIds.clear();
+                $('#selectedOnly').prop('hidden', !bulkMode);
+                $('#selectionHint').text(bulkMode ? 'Selections stay checked across searches. Changes apply to everyone selected.' : 'Select one row to change the reporting authority.');
+                $('#assignmentMatches').empty();
+                $('#bulkControls, #saveBulk').prop('hidden', !bulkMode);
+                $('#bulkEmployeeIds').prop('disabled', !bulkMode);
+                $('#saveSingle').prop('hidden', bulkMode).prop('disabled', bulkMode);
+                $('#authorityEmployeeSelect').prop('disabled', bulkMode);
+                $('#assignmentTitle').text(bulkMode ? 'Bulk change reporting authority' : 'Change reporting authority or manager type');
+                $('#assignmentLabel').text(bulkMode ? 'Search and select employees' : 'Select one employee or reporting manager');
                 clearFormMessages();
                 $('#gridCard, #formCard, #cellFormCard').hide();
                 $('#authorityChangeCard').show();
                 $('#changeAuthorityForm')[0].reset();
                 $('#currentAssignmentPanel, #selectedManagerBadge').addClass('hidden');
-                replaceSelectOptions('#authorityEmployeeSelect', '-- Loading employees... --', []);
+                $('#authorityEmployeeSelect').val('');
+                resetAttendanceChoice();
+                updateBulkSelection();
+                assignmentMessage('Loading employees...');
                 replaceSelectOptions('#newAuthoritySelect', '-- Select New Reporting Authority --', []);
                 $('#newAuthoritySelect').prop('disabled', true);
                 $('#changeManagerTypeSelect').val('');
@@ -600,11 +688,12 @@
                 $('#changeManagerTypeHelp').text('Select an authority first.');
                 $.when(reportingAssignmentsRequest, reportingAuthoritiesRequest).done(function() {
                     populateAuthorityChangeEmployees();
+                    if(bulkMode) populateNewAuthorities(null);
                 }).fail(function() {
-                    replaceSelectOptions('#authorityEmployeeSelect', '-- Unable to load employees --', []);
+                    assignmentMessage('Unable to load employees.');
                     showFormMessage('#authorityChangeMessage', 'Unable to load reporting assignments. Please try again.');
                 });
-                syncSearchableSelect('#authorityEmployeeSelect, #newAuthoritySelect, #changeManagerSelect');
+                syncSearchableSelect('#newAuthoritySelect, #changeManagerSelect, #attendanceApproverId, #reviewerEmployeeId');
                 scrollToCard('#authorityChangeCard');
             }
 
@@ -673,7 +762,8 @@
                 openCellMappingForm(null, 1, null, null);
             });
 
-            $('#changeAuthorityBtn').click(showAuthorityChangeForm);
+            $('#changeAuthorityBtn').click(function() { showAuthorityChangeForm(false); });
+            $('#bulkAuthorityBtn').click(function() { showAuthorityChangeForm(true); });
 
             $('#cancelBtn').click(function() {
                 showGrid();
@@ -954,21 +1044,92 @@
                 reportingAssignments = data || [];
             });
 
-            function populateAuthorityChangeEmployees() {
-                replaceSelectOptions(
-                    '#authorityEmployeeSelect',
-                    '-- Select Employee --',
-                    reportingAssignments.map(function(assignment) {
-                        return {
-                            value: assignment.employeeId,
-                            text: (assignment.reportingManager ? '[Reporting manager] ' : '')
-                                + assignment.employeeName
-                        };
-                    })
-                );
-                $('#authorityEmployeeSelect').prop('disabled', false);
-                updateSearchableSelect('#authorityEmployeeSelect');
+            function assignmentMessage(message) {
+                $('#assignmentRows').empty().append($('<tr>').append($('<td colspan="6">').text(message)));
             }
+
+            function personCell(display, role) {
+                var cell = $('<td>');
+                if(!display) return cell.text('-');
+                var parts = display.match(/^(.+?)(?: \(([^)]+)\))?(?: - (.+))?$/);
+                $('<strong>').text(parts ? parts[1] : display).appendTo(cell);
+                var details = [role, parts && parts[2], parts && parts[3]].filter(Boolean);
+                if(details.length) $('<small>').text(details.join(' \u00b7 ')).appendTo(cell);
+                return cell;
+            }
+
+            function populateAuthorityChangeEmployees() {
+                var filter = $('#assignmentFilter').val();
+                var query = $('#assignmentSearch').val().trim().toLowerCase();
+                var selected = $('#authorityEmployeeSelect').val();
+                var rows = $('#assignmentRows').empty();
+                reportingAssignments.forEach(function(assignment) {
+                    if(filter === 'selected' ? !bulkIds.has(String(assignment.employeeId))
+                            : filter && assignment.mappingSource !== filter) return;
+                    var employee = (assignment.reportingManager ? '[Reporting manager] ' : '') + assignment.employeeName;
+                    var authority = (assignment.authorityType ? '[' + assignment.authorityType + '] ' : '')
+                        + (assignment.authorityName || (assignment.authorityUserId ? 'Unavailable' : 'Unmapped'));
+                    var manager = assignment.managerEmployeeId ? assignment.managerName || 'Unavailable' : '';
+                    var pm = assignment.managerType === 'PM' ? manager : '';
+                    if(!pm && assignment.authorityType === 'PM') pm = assignment.authorityName;
+                    var other = manager && assignment.managerType !== 'PM'
+                        ? (assignment.managerType || 'Other') + ' - ' + manager : '';
+                    var source = assignment.mappingSource === 'CELL' ? 'Cell - ' + assignment.cellName
+                        : assignment.mappingSource === 'EMPLOYEE' ? 'Employee' : 'Unmapped';
+                    var cells = [employee, authority, pm, other, source];
+                    if(!cells.join(' ').toLowerCase().includes(query)) return;
+
+                    var checkbox = $('<input type="checkbox" class="form-check-input">')
+                        .val(assignment.employeeId).attr('aria-label', 'Select ' + employee)
+                        .prop('checked', bulkMode ? bulkIds.has(String(assignment.employeeId)) : String(assignment.employeeId) === selected);
+                    var row = $('<tr>').append($('<td>').append(checkbox));
+                    row.append(personCell(assignment.employeeName, assignment.reportingManager ? 'Reporting manager' : ''));
+                    row.append(personCell(assignment.authorityName || authority, assignment.authorityName && assignment.authorityType));
+                    row.append(personCell(pm));
+                    row.append(personCell(other && manager, assignment.managerType));
+                    var sourceCell = $('<td>');
+                    $('<span class="assignment-source">').attr('data-source', assignment.mappingSource)
+                        .text(assignment.mappingSource === 'CELL' ? 'Cell' : source).appendTo(sourceCell);
+                    if(assignment.mappingSource === 'CELL') $('<small>').text(assignment.cellName).appendTo(sourceCell);
+                    rows.append(row.append(sourceCell));
+                });
+                var count = rows.children().length;
+                $('#assignmentMatches').text(count + ' of ' + reportingAssignments.length + ' employees');
+                $('#selectMatching').prop('disabled', !count || filter === 'selected');
+                rows.closest('.assignment-scroll').scrollTop(0);
+                if(!count) assignmentMessage('No employees found.');
+            }
+
+            $('#assignmentFilter').change(function() {
+                if(this.value === 'selected') $('#assignmentSearch').val('');
+                populateAuthorityChangeEmployees();
+            });
+            $('#assignmentRows').on('click', 'tr', function(event) {
+                if(!$(event.target).is('input') && !window.getSelection().toString()) $(this).find('input').trigger('click');
+            });
+            $('#assignmentSearch').on('input', populateAuthorityChangeEmployees);
+            $('#assignmentRows').on('change', 'input', function() {
+                if(bulkMode) {
+                    if(this.checked) bulkIds.add(this.value);
+                    else bulkIds.delete(this.value);
+                    if($('#assignmentFilter').val() === 'selected') populateAuthorityChangeEmployees();
+                    updateBulkSelection();
+                    return;
+                }
+                $('#assignmentRows input').not(this).prop('checked', false);
+                $('#authorityEmployeeSelect').val(this.checked ? this.value : '').trigger('change');
+            });
+
+            $('#selectMatching').click(function() {
+                $('#assignmentRows input').prop('checked', true).each(function() { bulkIds.add(this.value); });
+                updateBulkSelection();
+            });
+            $('#clearBulk').click(function() {
+                bulkIds.clear();
+                $('#assignmentRows input').prop('checked', false);
+                if($('#assignmentFilter').val() === 'selected') $('#assignmentFilter').val('').trigger('change');
+                updateBulkSelection();
+            });
 
             function populateNewAuthorities(employeeUserId) {
                 replaceSelectOptions(
@@ -997,8 +1158,45 @@
                 $('#changeManagerSelect').prop({ disabled: true, required: false });
             }
 
+            function syncAttendanceChoice() {
+                var same = $('#sameAttendanceAuthority').is(':checked');
+                var levels = $('#attendanceLevels').prop('disabled', same);
+                var final = $('#attendanceApproverId').prop('disabled', same);
+                var reviewer = $('#reviewerEmployeeId');
+                if(same) {
+                    levels.val($('#changeManagerTypeSelect').val() ? 'TWO' : 'ONE');
+                    final.val($('#newAuthoritySelect').val());
+                    reviewer.val($('#changeManagerSelect').val());
+                }
+                var two = levels.val() === 'TWO';
+                var keep = levels.val() === 'KEEP';
+                $('#reviewerField').prop('hidden', !two);
+                reviewer.prop({disabled: same || !two, required: !same && two}).trigger('change.select2');
+                var placeholder = keep ? 'Keep current attendance approver' : 'Select Level 1 approver';
+                if(final.data('placeholder') !== placeholder) {
+                    if(final.data('select2')) final.select2('destroy');
+                    final.data('placeholder', placeholder).find('option:first').text(placeholder);
+                    syncSearchableSelect(final);
+                }
+                final.prop('required', !same && !keep).trigger('change.select2');
+                $('#attendanceHelp').text(keep
+                    ? 'Leave Level 1 blank to keep the current route, or change only the final approver.'
+                    : two ? 'Level 1 gives final approval after Level 2 reviews the request.'
+                    : 'Level 1 has sole approval authority. Saving removes any lower-level reviewer.');
+            }
+
+            function resetAttendanceChoice() {
+                $('#attendanceLevels').val('KEEP');
+                $('#attendanceApproverId, #reviewerEmployeeId').val('');
+                syncAttendanceChoice();
+            }
+
+            $('#sameAttendanceAuthority').change(resetAttendanceChoice);
+            $('#attendanceLevels, #changeManagerSelect').change(syncAttendanceChoice);
+
             $('#newAuthoritySelect').change(function() {
                 resetChangeManagerSelection();
+                syncAttendanceChoice();
                 var authorityUserId = $(this).val();
                 var authority = reportingAuthorities.find(function(item) {
                     return String(item.id) === String(authorityUserId);
@@ -1028,6 +1226,7 @@
                     disabled: !managerType,
                     required: !!managerType
                 });
+                syncAttendanceChoice();
                 if(!managerType) {
                     return;
                 }
@@ -1082,6 +1281,7 @@
                 });
                 $('#newAuthoritySelect').val('').prop('disabled', !assignment);
                 resetChangeManagerSelection();
+                resetAttendanceChoice();
                 $('#changeManagerTypeHelp').text('Select an authority first.');
                 $('#currentAssignmentPanel, #selectedManagerBadge').addClass('hidden');
                 if(!assignment) {
@@ -1563,7 +1763,7 @@
             $('#changeAuthorityForm').submit(function(e) {
                 var employeeId = $('#authorityEmployeeSelect').val();
                 var authorityUserId = $('#newAuthoritySelect').val();
-                if(!employeeId || !authorityUserId) {
+                if((bulkMode ? !bulkIds.size : !employeeId) || !authorityUserId) {
                     showFormMessage(
                         '#authorityChangeMessage',
                         'Please select an employee and the new reporting authority.');
@@ -1573,6 +1773,30 @@
                 var assignment = reportingAssignments.find(function(item) {
                     return String(item.employeeId) === String(employeeId);
                 });
+                var attendanceId = $('#sameAttendanceAuthority').is(':checked')
+                    ? authorityUserId : $('#attendanceApproverId').val();
+                if($('#sameAttendanceAuthority').is(':checked') && $('#attendanceLevels').val() === 'TWO'
+                        && !$('#reviewerEmployeeId').val() && $('#changeManagerSelect').val()) {
+                    showFormMessage('#authorityChangeMessage', 'This manager cannot review attendance. Select a separate Level 2 reviewer.');
+                    e.preventDefault();
+                    return;
+                }
+                if(attendanceId && reportingAssignments.some(function(item) {
+                    var selected = bulkMode ? bulkIds.has(String(item.employeeId)) : String(item.employeeId) === employeeId;
+                    return selected && String(item.employeeUserId) === attendanceId;
+                })) {
+                    showFormMessage('#authorityChangeMessage', 'Employees cannot approve their own attendance.');
+                    e.preventDefault();
+                    return;
+                }
+                if(bulkMode && reportingAssignments.some(function(item) {
+                    return bulkIds.has(String(item.employeeId)) && (String(item.employeeUserId) === authorityUserId
+                        || String(item.employeeId) === $('#changeManagerSelect').val());
+                })) {
+                    showFormMessage('#authorityChangeMessage', 'Remove the new authority or manager from the selected employees.');
+                    e.preventDefault();
+                    return;
+                }
                 if(assignment && assignment.employeeUserId != null
                         && String(assignment.employeeUserId) === String(authorityUserId)) {
                     showFormMessage(
@@ -1585,6 +1809,9 @@
                     showFormMessage(
                         '#authorityChangeMessage',
                         'Please select a reporting manager for the selected manager type.');
+                    e.preventDefault();
+                } else if(bulkMode && !window.confirm('Change reporting authority to '
+                        + $('#newAuthoritySelect option:selected').text() + ' for ' + bulkIds.size + ' selected employees?')) {
                     e.preventDefault();
                 }
             });

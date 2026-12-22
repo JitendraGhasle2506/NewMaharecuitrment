@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.transaction.support.TransactionTemplate;
+import com.maharecruitment.gov.in.web.service.AttendanceAuthorityService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,9 +31,16 @@ public class ReportingManagerMappingController {
     @Autowired
     private ReportingManagerService reportingManagerService;
 
+    @Autowired
+    private AttendanceAuthorityService attendance;
+
+    @Autowired
+    private TransactionTemplate transactions;
+
     @GetMapping({ "/reportingManager", "/reportingManagers" })
     public String reportingManagerView(Model model) {
         model.addAttribute("sidebarActive", "Reporting Manager");
+        model.addAttribute("attendanceApprovers", attendance.activeApprovers());
         return "hr/reporting-manager-mapping";
     }
 
@@ -179,16 +188,75 @@ public class ReportingManagerMappingController {
         return "redirect:/hr/reportingManagers";
     }
 
+    public enum AttendanceLevels { KEEP, ONE, TWO }
+
+    private void updateAttendance(List<Long> employeeIds, Long authorityUserId, Long managerEmployeeId,
+            boolean sameAttendanceAuthority, Long attendanceApproverId,
+            AttendanceLevels attendanceLevels, Long reviewerEmployeeId) {
+        if (sameAttendanceAuthority) {
+            attendance.replaceRoute(employeeIds, authorityUserId, managerEmployeeId);
+            return;
+        }
+        if (attendanceLevels == AttendanceLevels.KEEP) {
+            if (attendanceApproverId != null) {
+                attendance.changeFinalApprover(employeeIds, attendanceApproverId);
+            }
+            return;
+        }
+        if (attendanceApproverId == null || (attendanceLevels == AttendanceLevels.TWO && reviewerEmployeeId == null)) {
+            throw new IllegalArgumentException("Select an attendance approver for each level.");
+        }
+        attendance.replaceRoute(employeeIds, attendanceApproverId,
+                attendanceLevels == AttendanceLevels.TWO ? reviewerEmployeeId : null);
+    }
+
+    @PostMapping("/changeReportingAuthorities")
+    public String changeReportingAuthorities(
+            @RequestParam(required = false) List<Long> employeeIds,
+            @RequestParam Long authorityUserId,
+            @RequestParam(required = false) String managerType,
+            @RequestParam(required = false) Long managerEmployeeId,
+            @RequestParam(defaultValue = "false") boolean sameAttendanceAuthority,
+            @RequestParam(required = false) Long attendanceApproverId,
+            @RequestParam(defaultValue = "KEEP") AttendanceLevels attendanceLevels,
+            @RequestParam(required = false) Long reviewerEmployeeId,
+            RedirectAttributes flash) {
+        try {
+            int count = transactions.execute(status -> {
+                int updated = reportingManagerService.changeReportingAuthorities(
+                        employeeIds, authorityUserId, managerType, managerEmployeeId);
+                updateAttendance(employeeIds, authorityUserId, managerEmployeeId,
+                        sameAttendanceAuthority, attendanceApproverId, attendanceLevels, reviewerEmployeeId);
+                return updated;
+            });
+            flash.addFlashAttribute("successMessage", "Reporting assignments updated for " + count + " employees.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            flash.addFlashAttribute("errorMessage", "No assignments changed. " + e.getMessage());
+        } catch (Exception e) {
+            log.error("Bulk assignment failed for authorityUserId={}", authorityUserId, e);
+            flash.addFlashAttribute("errorMessage", "Unable to save reporting assignments. Please try again.");
+        }
+        return "redirect:/hr/reportingManager";
+    }
+
     @PostMapping("/changeReportingAuthority")
     public String changeReportingAuthority(
             @RequestParam Long employeeId,
             @RequestParam Long authorityUserId,
             @RequestParam(required = false) String managerType,
             @RequestParam(required = false) Long managerEmployeeId,
+            @RequestParam(defaultValue = "false") boolean sameAttendanceAuthority,
+            @RequestParam(required = false) Long attendanceApproverId,
+            @RequestParam(defaultValue = "KEEP") AttendanceLevels attendanceLevels,
+            @RequestParam(required = false) Long reviewerEmployeeId,
             RedirectAttributes redirectAttributes) {
         try {
-            reportingManagerService.changeReportingAuthority(
-                    employeeId, authorityUserId, managerType, managerEmployeeId);
+            transactions.executeWithoutResult(status -> {
+                reportingManagerService.changeReportingAuthority(
+                        employeeId, authorityUserId, managerType, managerEmployeeId);
+                updateAttendance(List.of(employeeId), authorityUserId, managerEmployeeId,
+                        sameAttendanceAuthority, attendanceApproverId, attendanceLevels, reviewerEmployeeId);
+            });
             redirectAttributes.addFlashAttribute(
                     "successMessage", "Employee reporting assignment changed successfully.");
         } catch (IllegalArgumentException | IllegalStateException e) {

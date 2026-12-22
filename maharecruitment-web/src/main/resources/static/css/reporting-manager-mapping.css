@@ -824,3 +824,135 @@
 .reporting-manager-page .workflow-panel { padding: 12px 14px; }
 .reporting-manager-page .workflow-panel .row.g-3 { --bs-gutter-y: 0.6rem; --bs-gutter-x: 0.8rem; }
 .reporting-manager-page .alert { font-size: 0.76rem; padding: 7px 12px; }
+
+/* Reporting overview and employee selection */
+#gridCard .reporting-manager-hero { flex-wrap: wrap; }
+#gridCard .reporting-manager-actions { flex: 1 1 100%; gap: 8px; }
+#gridCard .reporting-manager-actions a { background: transparent; color: white; border-color: #ffffff80; }
+#gridCard .reporting-manager-actions a:hover,
+#gridCard .reporting-manager-actions a:focus { background: #103c62; }
+#gridCard #bulkAuthorityBtn { background: #def7ed; color: #105b46; border-color: #def7ed; }
+#gridCard #bulkAuthorityBtn:hover { background: #b7f0db; }
+
+.assignment-toolbar, #bulkControls:not([hidden]), .assignment-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.assignment-toolbar { align-items: end; gap: 12px; }
+.assignment-search { flex: 2 1 245px; }
+.assignment-filter { flex: 1 1 165px; }
+#bulkControls .btn {
+    border-radius: 7px;
+    font-size: .76rem !important;
+    padding: 5px 11px !important;
+    min-height: 34px;
+}
+#bulkCount, .assignment-source {
+    display: inline-block;
+    border-radius: 20px;
+    background: #e4f1ff;
+    color: #15548a;
+    font-size: .7rem;
+    font-weight: 600;
+    padding: 3px 9px;
+}
+#bulkCount { background: #d8f5e9; color: #125d49; }
+.assignment-summary, #authorityChangeCard .assignment-note {
+    font-size: .72rem;
+    color: #52657a;
+    margin: 10px 0;
+    justify-content: space-between;
+}
+#assignmentMatches { color: #243e58; }
+.assignment-scroll {
+    max-height: clamp(245px, 42vh, 560px);
+    border: 1px solid #d4e1ed;
+    border-radius: 10px;
+    background: white;
+    overflow: auto;
+}
+.assignment-scroll .assignment-table {
+    table-layout: fixed;
+    min-width: 850px;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.assignment-scroll .assignment-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #edf4fa;
+    color: #294864;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: normal;
+    font-size: .73rem !important;
+    vertical-align: middle;
+}
+.assignment-table th:first-child { width: 46px; }
+.assignment-table th:nth-child(2), .assignment-table th:nth-child(3) { width: 22%; }
+.assignment-table th:last-child { width: 13%; }
+.assignment-scroll .assignment-table td { overflow-wrap: anywhere; white-space: normal; }
+.assignment-table td:first-child { text-align: center; }
+.assignment-table input[type="checkbox"] { margin: 0; width: 16px; height: 16px; cursor: pointer; }
+.assignment-table strong { font-weight: 600; color: #203c55; }
+.assignment-table td small { display: block; margin-top: 2px; color: #536981; }
+.assignment-source[data-source="NONE"] { color: #884504; background: #fff0cf; }
+.assignment-source[data-source="CELL"] { color: #116348; background: #dff5eb; }
+.assignment-table tr:has(input) { cursor: pointer; }
+#assignmentRows tr:has(input:checked) td { background: #e2f6ee; }
+#assignmentRows tr:has(input:checked) td:first-child { border-left: 3px solid #17856a; }
+#assignmentRows tr:has(input:focus-visible) { outline: 2px solid #1467b0; outline-offset: -2px; }
+#authorityChangeCard .assignment-note i { color: #147765; margin-right: 4px; }
+@media (max-width: 767px) {
+    #gridCard .reporting-manager-actions .btn { flex: 1 1 145px; white-space: normal; }
+    .assignment-summary { gap: 3px; }
+    .assignment-search, .assignment-filter { flex-basis: 100%; }
+    #bulkControls { gap: 6px; }
+}
+
+#authorityChangeCard .attendance-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 10px 12px;
+    background: #edf5fa;
+    border-radius: 8px;
+}
+#authorityChangeCard .attendance-level:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(230px, 28%) minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+}
+#authorityChangeCard .attendance-level .form-label { margin: 0; }
+#authorityChangeCard .attendance-level .select2-container { min-width: 0; }
+#authorityChangeCard .attendance-heading { border-bottom: 1px solid #d0e1eb; padding-bottom: 8px; }
+#authorityChangeCard .attendance-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 14px;
+}
+#authorityChangeCard .attendance-choice .form-check { min-height: 0; cursor: pointer; }
+#authorityChangeCard .assignment-table :is(th, td, strong),
+#authorityChangeCard :is(label, .form-control, .form-select, .select2-selection__rendered, .btn),
+#authorityChangeCard #bulkControls .btn {
+    font-size: 13px !important;
+    line-height: 1.35;
+}
+#authorityChangeCard .assignment-table td { padding: 5px 9px !important; }
+#authorityChangeCard .assignment-table small,
+#authorityChangeCard :is(.assignment-note, .assignment-summary, .form-text, .assignment-source, #bulkCount) {
+    font-size: 12px !important;
+}
+#authorityChangeCard .assignment-table input[type="checkbox"] { width: 14px; height: 14px; }
+@media (max-width: 767px) {
+    #authorityChangeCard .attendance-level:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

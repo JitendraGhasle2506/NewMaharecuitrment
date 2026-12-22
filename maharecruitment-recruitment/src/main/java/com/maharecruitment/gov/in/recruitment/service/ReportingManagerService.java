@@ -33,6 +33,9 @@ public interface ReportingManagerService {
     void updateMapping(Long mappingId, Long hodUserId, String managerType, Long managerEmployeeId,
             Long projectId, Long employeeId);
 
+    int changeReportingAuthorities(List<Long> employeeIds, Long authorityUserId,
+            String managerType, Long managerEmployeeId);
+
     void changeReportingAuthority(
             Long employeeId, Long authorityUserId, String managerType, Long managerEmployeeId);
 

@@ -58,19 +58,35 @@ class ReportingManagerTemplateTest {
     }
 
     @Test
+    void bulkScreenSubmitsSelectedEmployeesToBulkAction() throws Exception {
+        assertThat(Files.readString(TEMPLATE_PATH))
+                .contains("id=\"bulkAuthorityBtn\"", "id=\"bulkEmployeeIds\"", "Select all filtered", "Selected only", "Cell defaults",
+                        "id=\"assignmentMatches\"", "class=\"assignment-source\"",
+                        "th:formaction=\"@{/hr/changeReportingAuthorities}\"", "bulkIds.has(String(assignment.employeeId))");
+    }
+
+    @Test
     void changeAuthorityScreenSupportsEmployeesAndReportingManagers() throws Exception {
         String template = Files.readString(TEMPLATE_PATH);
 
         assertThat(template)
+                .containsSubsequence("Level 1 - HOD / highest authority", "Level 2 - Reporting manager")
                 .contains("id=\"changeAuthorityBtn\"",
                         "id=\"authorityChangeCard\"",
                         "th:action=\"@{/hr/changeReportingAuthority}\"",
                         "name=\"employeeId\"",
                         "name=\"authorityUserId\"",
+                        "id=\"sameAttendanceAuthority\"", "name=\"attendanceApproverId\"",
+                        "Keep current attendance approver", "syncAttendanceChoice()",
+                        "Same as reporting hierarchy", "Levels 1 and 2",
                         "id=\"changeManagerTypeSelect\"",
                         "name=\"managerType\"",
                         "id=\"changeManagerSelect\"",
                         "name=\"managerEmployeeId\"",
+                        "Current reporting HOD / authority",
+                        "Current project manager",
+                        "id=\"assignmentRows\"",
+                        "$('#assignmentRows').on('change', 'input'",
                         "[Reporting manager] ",
                         "their existing team assignments will not change",
                         "Change reporting authority or manager type");
