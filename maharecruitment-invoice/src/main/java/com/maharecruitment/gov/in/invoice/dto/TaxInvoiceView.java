@@ -105,6 +105,17 @@ public class TaxInvoiceView {
         return display.replaceFirst("0+$", "").replaceFirst("\\.$", "");
     }
 
+    public String displayRate(String rate, boolean proforma) {
+        return proforma && rate != null && rate.matches("[0-9]+") ? rate + ".0" : rate;
+    }
+
+    public String displayWords(boolean proforma) {
+        if (!proforma || amountInWords == null || amountInWords.isBlank() || amountInWords.startsWith("Indian Rupee")) {
+            return amountInWords;
+        }
+        return "Indian Rupee " + amountInWords.replaceFirst(" Rupees? ", " ");
+    }
+
     public String getCgstRateDisplay() {
         return compactRate(cgstRateDisplay);
     }

@@ -24,5 +24,7 @@ public interface DepartmentTaxInvoiceGenerationService {
     /** Employees mapped to the selected project, i.e. the rows the employee invoice will bill. */
     List<TaxInvoiceEmployeePreviewView> loadProjectEmployees(TaxInvoiceGenerationFilter filter);
 
+    TaxInvoiceView buildProformaInvoice(TaxInvoiceGenerationFilter filter);
+
     TaxInvoiceView buildEmployeeInvoice(TaxInvoiceGenerationFilter filter);
 }

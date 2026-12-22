@@ -73,7 +73,7 @@ class ProformaInvoiceControllerTest {
                 .requiredPeriodDisplay("01-12-2026 to 08-12-2026").designationName("Developer").levelCode("L1")
                 .ratePerMonthDisplay("1,000.00").totalAmountDisplay("1,000.00").employeeId(1L)
                 .billedFrom(LocalDate.of(2026, 12, 1)).billedTo(LocalDate.of(2026, 12, 8)).build()));
-        when(generation.buildEmployeeInvoice(any())).thenReturn(invoice);
+        when(generation.buildProformaInvoice(any())).thenReturn(invoice);
         when(generation.loadProjectEmployees(any())).thenReturn(List.of());
         when(repository.history(7L)).thenReturn(List.of(new ProformaActionView("SUBMITTED", "gen@x.org", 3, null,
                 java.time.LocalDateTime.of(2026, 12, 8, 18, 0), ProformaStatus.PENDING_REVIEW)));
@@ -240,7 +240,8 @@ class ProformaInvoiceControllerTest {
                 "Fix GST")));
         String html = mvc.perform(get(URL).principal(auditor("gen@x.org", 3))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("PI-1226-00001", "Returned for correction", "Remark: Fix GST", "Correct",
+        assertThat(html).contains("name=\"search\"", "name=\"fromDate\"", "name=\"toDate\"", "name=\"size\"",
+                URL + "/export", "PI-1226-00001", "Returned for correction", "Remark: Fix GST", "Correct",
                 URL + "/7/pdf", "aria-label=\"Download PDF\" data-app-loader=\"off\"",
                 "Generate Proforma Invoice");
         String reviewerHtml = mvc.perform(get(URL).principal(auditor("rev@x.org", 2))).andExpect(status().isOk())

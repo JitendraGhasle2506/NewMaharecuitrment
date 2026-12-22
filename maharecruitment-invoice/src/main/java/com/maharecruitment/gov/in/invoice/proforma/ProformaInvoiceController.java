@@ -83,7 +83,7 @@ public class ProformaInvoiceController {
         model.addAttribute("actor", actor);
         model.addAttribute("awaiting", awaiting);
         model.addAttribute("awaitingCount", awaiting == null ? 0L : proformaService.list(actor,
-                filter(awaiting, null, null, null, null), org.springframework.data.domain.PageRequest.of(0, 1))
+                filter(awaiting, month, fromDate, toDate, search), org.springframework.data.domain.PageRequest.of(0, 1))
                 .getTotalElements());
         model.addAttribute("status", status);
         model.addAttribute("statuses", List.of(ProformaStatus.PENDING_REVIEW, ProformaStatus.PENDING_APPROVAL,
@@ -91,10 +91,9 @@ public class ProformaInvoiceController {
         model.addAttribute("proformas", result.getContent());
         model.addAttribute("page", result);
         model.addAttribute("month", blankToNull(month));
-        model.addAttribute("fromDate", filter.fromDate() == null || month != null && !month.isBlank() ? null
-                : filter.fromDate());
-        model.addAttribute("toDate", filter.toDate() == null || month != null && !month.isBlank() ? null
-                : filter.toDate());
+        // Show the effective date range even when opened from a month-specific link.
+        model.addAttribute("fromDate", filter.fromDate());
+        model.addAttribute("toDate", filter.toDate());
         model.addAttribute("search", filter.search());
         model.addAttribute("size", pageSize);
         model.addAttribute("pageSizes", PAGE_SIZES);
@@ -255,7 +254,7 @@ public class ProformaInvoiceController {
                 throw new IllegalArgumentException(
                         "The selection has changed or expired. Load employees again before Preview.");
             }
-            TaxInvoiceView invoice = generationService.buildEmployeeInvoice(filter);
+            TaxInvoiceView invoice = generationService.buildProformaInvoice(filter);
             session.setAttribute(DRAFT_KEY, new Draft(draft.token(), draft.selection(), invoice));
             model.addAttribute("billingDetails", TaxInvoiceBillingDetails.from(invoice));
             return generationDocument(invoice, draft.token(), model);

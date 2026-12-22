@@ -52,6 +52,21 @@
         .mi-invoice .meta .right table td { border: 0; padding: .35mm 0; }
         .mi-invoice .meta .right table td:first-child { width: 34%; font-weight: bold; white-space: nowrap; }
         .mi-invoice .meta input.form-control, .mi-invoice .meta textarea.form-control { font-size: 11px; padding: 1px 4px; height: auto; }
+        .mi-invoice.proforma { font-family: "Times New Roman", serif; font-size: 8pt; }
+        .mi-invoice.proforma .mi-head { font-family: Arial, sans-serif; }
+        .mi-invoice.proforma .company-heading h1 { color: #194482; font-size: 12pt; }
+        .mi-invoice.proforma .meta .left { width: 50%; border: 1px solid #222; }
+        .mi-invoice.proforma .meta .right { width: 50%; }
+        .mi-invoice.proforma .invoice-title { font-size: 11pt; }
+        .mi-invoice.proforma .items :is(th, td) { padding: .65mm 1mm; }
+        .mi-invoice.proforma .items .sr { width: 7%; }
+        .mi-invoice.proforma .items .desc { width: 27%; }
+        .mi-invoice.proforma .items .gr { width: 9%; text-align: center; }
+        .mi-invoice.proforma .items .per { width: 20%; }
+        .mi-invoice.proforma .items .qty { width: 5%; }
+        .mi-invoice.proforma .items .rate { width: 11%; }
+        .mi-invoice.proforma .items .total { width: 12%; }
+        .mi-invoice.proforma .signatures { height: 30mm; }
         .mi-invoice .items { table-layout: fixed; margin-top: 1.5mm; }
         .mi-invoice .items th, .mi-invoice .items td { border: 1px solid #222; padding: 1.15mm 1.6mm; }
         .mi-invoice .items th { text-align: center; font-weight: bold; }
@@ -292,7 +307,8 @@
                 </table>
             </section>
 
-            <main class="mi-invoice" id="print-content">
+            <main class="mi-invoice" id="print-content" th:with="pi=${docTitle == 'PROFORMA INVOICE'}"
+                  th:classappend="${docTitle == 'PROFORMA INVOICE' ? 'proforma' : ''}">
                 <div class="pf-fixed pf-fixed-head" aria-hidden="true">
                 <header class="mi-head">
                     <div class="logo"><img th:src="@{/img/mahait_logo.png}" alt="MahaIT Logo"></div>
@@ -348,7 +364,7 @@
                                     <td class="sep">:</td>
                                     <td class="val"><span th:text="${invoice.clientGstinAvailable ? 'Yes' : 'No'}">Yes</span></td>
                                 </tr>
-                                <tr th:if="${invoice.clientTan != null}">
+                                <tr th:if="${!pi and invoice.clientTan != null}">
                                     <td>Client TAN</td>
                                     <td class="sep">:</td>
                                     <td class="val" th:text="${invoice.clientTan}"></td>
@@ -419,7 +435,7 @@
                     <thead>
                         <tr>
                             <th class="sr">Sr No.</th><th class="desc">Description</th><th class="gr">GR Rate</th><th class="per">Required Period</th>
-                            <th class="sac">SAC/HSN</th><th class="qty">Qty</th><th class="rate">Rate</th><th class="total">Total Amount</th>
+                            <th class="sac">SAC/HSN</th><th class="qty">Qty</th><th class="rate" th:text="${pi ? 'Rate/Month' : 'Rate'}">Rate</th><th class="total">Total Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -429,19 +445,19 @@
                         <tr th:each="item, stat : ${invoice.designationLines}">
                             <td class="sr" th:text="${stat.count}">1</td>
                             <td class="desc" th:text="${item.description}">Business Analyst</td>
-                            <td class="gr" th:text="|&#8377;&#160;${item.grossRateDisplay}|">1,65,705.00</td>
+                            <td class="gr" th:text="${pi ? #strings.replace(item.grossRateDisplay, ',', '') : '&#8377;&#160;' + item.grossRateDisplay}">1,65,705.00</td>
                             <td class="per" th:text="${item.requiredPeriodDisplay}">01/09/2026 to 30/09/2026</td>
                             <td class="sac" th:text="${item.sacHsn}">998313</td>
                             <td class="qty" th:text="${#numbers.formatDecimal(item.quantity, 1, 2, 'POINT')}">2.00</td>
-                            <td class="rate" th:text="|&#8377;&#160;${item.ratePerMonthDisplay}|">1,65,705.00</td>
-                            <td class="total" th:text="|&#8377;&#160;${item.totalAmountDisplay}|">3,31,410.00</td>
+                            <td class="rate" th:text="${pi ? item.ratePerMonthDisplay : '&#8377;&#160;' + item.ratePerMonthDisplay}">1,65,705.00</td>
+                            <td class="total" th:text="${pi ? item.totalAmountDisplay : '&#8377;&#160;' + item.totalAmountDisplay}">3,31,410.00</td>
                         </tr>
-                        <tr class="summary"><td colspan="7" class="label">BASIC Amount</td><td class="total" th:text="|&#8377;&#160;${invoice.baseAmountDisplay}|">12,28,775.00</td></tr>
-                        <tr th:if="${invoice.igstRate != null}" class="summary"><td colspan="7" class="label" th:text="${'IGST @ ' + invoice.igstRateDisplay + '%'}">IGST @ 9%</td><td class="total" th:text="|&#8377;&#160;${invoice.igstAmountDisplay}|">1,10,589.00</td></tr>
-                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'SGST @ ' + invoice.sgstRateDisplay + '%'}">SGST @ 9%</td><td class="total" th:text="|&#8377;&#160;${invoice.sgstAmountDisplay}|">1,10,589.00</td></tr>
-                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'CGST @ ' + invoice.cgstRateDisplay + '%'}">CGST @ 9%</td><td class="total" th:text="|&#8377;&#160;${invoice.cgstAmountDisplay}|">1,10,589.00</td></tr>
+                        <tr class="summary"><td colspan="7" class="label">BASIC Amount</td><td class="total" th:text="${pi ? invoice.baseAmountDisplay : '&#8377;&#160;' + invoice.baseAmountDisplay}">12,28,775.00</td></tr>
+                        <tr th:if="${invoice.igstRate != null}" class="summary"><td colspan="7" class="label" th:text="${'IGST @ ' + invoice.displayRate(invoice.igstRateDisplay, pi) + '%'}">IGST @ 9%</td><td class="total" th:text="${pi ? invoice.igstAmountDisplay : '&#8377;&#160;' + invoice.igstAmountDisplay}">1,10,589.00</td></tr>
+                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'SGST @ ' + invoice.displayRate(invoice.sgstRateDisplay, pi) + '%'}">SGST @ 9%</td><td class="total" th:text="${pi ? invoice.sgstAmountDisplay : '&#8377;&#160;' + invoice.sgstAmountDisplay}">1,10,589.00</td></tr>
+                        <tr th:if="${invoice.igstRate == null}" class="summary"><td colspan="7" class="label" th:text="${'CGST @ ' + invoice.displayRate(invoice.cgstRateDisplay, pi) + '%'}">CGST @ 9%</td><td class="total" th:text="${pi ? invoice.cgstAmountDisplay : '&#8377;&#160;' + invoice.cgstAmountDisplay}">1,10,589.00</td></tr>
                         <tr class="words">
-                            <td colspan="7" th:text="${'Total (In words): ' + invoice.amountInWords}">Total (In words): Indian Rupee Only</td>
+                            <td colspan="7" th:text="${'Total (In words): ' + invoice.displayWords(pi)}">Total (In words): Indian Rupee Only</td>
                             <td class="amount">&#8377;&#160;<span th:text="${invoice.totalAmountDisplay}">14,49,954.00</span></td>
                         </tr>
                     </tbody>
@@ -482,13 +498,13 @@
                 <table class="signatures">
                     <tr>
                         <td>Customer's Seal and Signature</td>
-                        <td class="qr-cell">
+                        <td class="qr-cell" th:unless="${pi}">
                             <th:block th:if="${!#strings.isEmpty(invoice.qrCodeDataUrl)}">
                                 <img th:src="${invoice.qrCodeDataUrl}" alt="Tax Invoice QR Code">
                                 <span th:text="${#bools.isTrue(employeeBillingPreview) ? 'Preview QR (updated when invoice is generated)' : 'Scan for invoice details'}">Scan for invoice details</span>
                             </th:block>
                         </td>
-                        <td>Authorised Signatory<br><span th:text="${invoice.companyName}">Maharashtra Information Technology Corporation Ltd</span></td>
+                        <td><span th:text="${pi ? 'Authorized Signatory' : 'Authorised Signatory'}">Authorized Signatory</span><br><span th:text="${invoice.companyName}">Maharashtra Information Technology Corporation Ltd</span></td>
                     </tr>
                 </table>
 

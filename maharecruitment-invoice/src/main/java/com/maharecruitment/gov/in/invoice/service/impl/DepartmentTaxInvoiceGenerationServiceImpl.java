@@ -199,7 +199,16 @@ public class DepartmentTaxInvoiceGenerationServiceImpl implements DepartmentTaxI
     }
 
     @Override
+    public TaxInvoiceView buildProformaInvoice(TaxInvoiceGenerationFilter filter) {
+        return buildEmployeeInvoice(filter, true);
+    }
+
+    @Override
     public TaxInvoiceView buildEmployeeInvoice(TaxInvoiceGenerationFilter filter) {
+        return buildEmployeeInvoice(filter, false);
+    }
+
+    private TaxInvoiceView buildEmployeeInvoice(TaxInvoiceGenerationFilter filter, boolean proforma) {
         ResolvedFilter resolvedFilter = validateAndResolveFilter(filter);
         if (resolvedFilter.projectId() == null) {
             throw new TaxInvoiceException("Select a project to generate the employee-wise tax invoice.");
@@ -228,7 +237,8 @@ public class DepartmentTaxInvoiceGenerationServiceImpl implements DepartmentTaxI
                 resolvedFilter.subDepartmentId(),
                 mappings,
                 resolvedFilter.startDate(),
-                resolvedFilter.endDate());
+                resolvedFilter.endDate(),
+                proforma);
     }
 
     private List<TaxInvoiceEmployeePreviewView> loadEmployeePreview(ResolvedFilter filter) {

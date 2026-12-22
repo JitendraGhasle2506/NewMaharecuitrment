@@ -90,6 +90,12 @@ public class EmployeeTaxInvoiceBuilder {
             List<EmployeeProjectMappingEntity> mappings,
             LocalDate periodStart,
             LocalDate periodEnd) {
+        return build(project, departmentId, subDepartmentId, mappings, periodStart, periodEnd, false);
+    }
+
+    public TaxInvoiceView build(ProjectMst project, Long departmentId, Long subDepartmentId,
+            List<EmployeeProjectMappingEntity> mappings, LocalDate periodStart, LocalDate periodEnd,
+            boolean proforma) {
         if (project == null) {
             throw new TaxInvoiceException("Select a project to generate the tax invoice.");
         }
@@ -109,7 +115,7 @@ public class EmployeeTaxInvoiceBuilder {
                     periodStart,
                     periodEnd,
                     agencyCommissionMultiplier,
-                    mahaItCommissionMultiplier);
+                    mahaItCommissionMultiplier, proforma);
             if (line != null) {
                 lines.add(line);
             }
@@ -207,7 +213,7 @@ public class EmployeeTaxInvoiceBuilder {
             LocalDate periodStart,
             LocalDate periodEnd,
             BigDecimal agencyCommissionMultiplier,
-            BigDecimal mahaItCommissionMultiplier) {
+            BigDecimal mahaItCommissionMultiplier, boolean proforma) {
         if (employee == null) {
             return null;
         }
@@ -238,7 +244,8 @@ public class EmployeeTaxInvoiceBuilder {
 
         // Prorate per calendar month: full month = full monthly rate, partial month = days worked / days in month.
         BigDecimal manpowerAmount = ZERO;
-        BigDecimal latestMonthlyRate = ZERO;
+        BigDecimal loadedMonthlyRate = ZERO;
+        BigDecimal proformaAmount = ZERO;
         for (LocalDate segmentStart = from; !segmentStart.isAfter(to);
                 segmentStart = segmentStart.withDayOfMonth(1).plusMonths(1)) {
             LocalDate monthEnd = segmentStart.withDayOfMonth(segmentStart.lengthOfMonth());
@@ -248,17 +255,21 @@ public class EmployeeTaxInvoiceBuilder {
             manpowerAmount = manpowerAmount.add(monthlyRate
                     .multiply(BigDecimal.valueOf(daysWorked))
                     .divide(BigDecimal.valueOf(segmentStart.lengthOfMonth()), 2, RoundingMode.HALF_UP));
-            latestMonthlyRate = monthlyRate;
+            loadedMonthlyRate = ManpowerMarginFormula.compute(
+                    monthlyRate, agencyCommissionMultiplier, mahaItCommissionMultiplier).resourceRate();
+            if (proforma) {
+                // Round the effective monthly GR rate once, before prorating days and calculating GST.
+                loadedMonthlyRate = loadedMonthlyRate.setScale(0, RoundingMode.HALF_UP).setScale(2);
+                proformaAmount = proformaAmount.add(loadedMonthlyRate.multiply(BigDecimal.valueOf(daysWorked))
+                        .divide(BigDecimal.valueOf(segmentStart.lengthOfMonth()), 2, RoundingMode.HALF_UP));
+            }
         }
 
         ManpowerMarginFormula.Result margin = ManpowerMarginFormula.compute(
                 manpowerAmount, agencyCommissionMultiplier, mahaItCommissionMultiplier);
         BigDecimal agencyCommissionAmount = margin.agencyMargin();
         BigDecimal mahaItCommissionAmount = margin.mahaItServiceCharges();
-        BigDecimal taxableAmount = margin.resourceRate();
-
-        BigDecimal loadedMonthlyRate = ManpowerMarginFormula.compute(
-                latestMonthlyRate, agencyCommissionMultiplier, mahaItCommissionMultiplier).resourceRate();
+        BigDecimal taxableAmount = proforma ? proformaAmount : margin.resourceRate();
 
         TaxInvoiceLineItemView lineItem = TaxInvoiceLineItemView.builder()
                 .description(buildDescription(employeeName, designation))

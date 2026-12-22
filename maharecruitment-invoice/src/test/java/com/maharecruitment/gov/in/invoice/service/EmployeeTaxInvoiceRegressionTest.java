@@ -122,6 +122,18 @@ class EmployeeTaxInvoiceRegressionTest {
     }
 
     @Test
+    void proformaRoundsMonthlyRateBeforeProrationAndGst() {
+        when(mappings.findCurrentProjectEmployeesForTaxInvoice(1L, null, 2L))
+                .thenReturn(List.of(mapping(10, null, null), mapping(11, start.plusDays(15), null)));
+        TaxInvoiceView invoice = service.buildProformaInvoice(filter());
+        assertThat(invoice.getLineItems()).allSatisfy(line ->
+                assertThat(line.getRatePerMonth()).isEqualByComparingTo("36667.00"));
+        assertThat(invoice.getBaseAmount()).isEqualByComparingTo("55000.50");
+        assertThat(invoice.getCgstAmount()).isEqualByComparingTo("4950.05");
+        assertThat(invoice.getSgstAmount()).isEqualByComparingTo("4950.05");
+    }
+
+    @Test
     void repeatedIdsAreBilledOnceWhileSameNamesRemainSeparateInBothPaths() {
         List<EmployeeProjectMappingEntity> duplicated = List.of(mapping(10, null, null),
                 mapping(10, null, null), mapping(11, null, null));
