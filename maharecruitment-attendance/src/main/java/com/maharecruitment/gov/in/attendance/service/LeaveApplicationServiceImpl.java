@@ -239,7 +239,7 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
     public List<LeaveApplicationEntity> getLeaveApplicationsByEmployee(Long employeeId) {
         List<LeaveApplicationEntity> applications =
                 leaveApplicationRepository.findByEmployeeIdOrderByApplicationDateDesc(employeeId);
-        populateApproverNames(applications);
+        populateApproverNames(applications, additionalChargeApprovals.snapshot(), true);
         return applications;
     }
 
@@ -264,12 +264,20 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
         return new Long[] { manager, hod };
     }
 
-    private void populateApproverNames(List<LeaveApplicationEntity> applications) {
+    private void populateApproverNames(List<LeaveApplicationEntity> applications,
+            AdditionalChargeApprovalService.Snapshot coverage, boolean employeeView) {
+        Map<Long, Boolean> roleChecks = new LinkedHashMap<>();
         LinkedHashSet<Long> approverIds = new LinkedHashSet<>();
         Map<LeaveApplicationEntity, Long[]> pending = new java.util.IdentityHashMap<>();
         for (LeaveApplicationEntity application : applications) {
             if ("PENDING".equalsIgnoreCase(trim(application.getStatus()))) {
+                if (!employeeView && application.getManagerApproverUserId() == null
+                        && application.getHodApproverUserId() == null) {
+                    continue;
+                }
                 Long[] who = pendingApprovers(application);
+                who[0] = coverage.effectiveApprover(application.getEmployeeId(), who[0]);
+                who[1] = coverage.effectiveApprover(application.getEmployeeId(), who[1]);
                 pending.put(application, who);
                 for (Long id : who) {
                     if (id != null) {
@@ -283,6 +291,9 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             if (application.getHodApproverUserId() != null) {
                 approverIds.add(application.getHodApproverUserId());
             }
+            if (application.getManagerDecisionByUserId() != null) {
+                approverIds.add(application.getManagerDecisionByUserId());
+            }
             if (decidedByUserId(application) != null) {
                 approverIds.add(decidedByUserId(application));
             }
@@ -293,7 +304,7 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
 
         Map<Long, User> approvers = userRepository.findAllById(approverIds).stream()
                 .collect(Collectors.toMap(User::getId, user -> user));
-        Map<Long, String> designations = employeeRepository.findByUser_IdIn(approverIds).stream()
+        Map<Long, String> designations = !employeeView ? Map.of() : employeeRepository.findByUser_IdIn(approverIds).stream()
                 .filter(employee -> employee.getUser() != null
                         && employee.getDesignation() != null
                         && StringUtils.hasText(employee.getDesignation().getDesignationName()))
@@ -306,10 +317,16 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
                     approverName(approvers.get(application.getManagerApproverUserId())));
             application.setHodApproverName(
                     approverName(approvers.get(application.getHodApproverUserId())));
+            if (application.getManagerDecisionByUserId() != null
+                    && ("PENDING".equalsIgnoreCase(application.getStatus())
+                        || RecruitmentTypeApprovalRoutingService.STAGE_HOD.equalsIgnoreCase(application.getApprovalStage()))) {
+                application.setManagerApprovedByName(
+                        approverName(approvers.get(application.getManagerDecisionByUserId())));
+            }
             Long[] who = pending.get(application);
             if (who != null) {
                 boolean atManager = RecruitmentTypeApprovalRoutingService.STAGE_MANAGER
-                        .equalsIgnoreCase(application.getApprovalStage()) && who[0] != null;
+                        .equalsIgnoreCase(effectiveStage(application, coverage, null, roleChecks)) && who[0] != null;
                 Long currentId = atManager ? who[0] : (who[1] != null ? who[1] : who[0]);
                 User current = currentId == null ? null : approvers.get(currentId);
                 if (current != null) {
@@ -387,8 +404,9 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             return List.of();
         }
 
+        populateApproverNames(leaves, coverage, false);
         return convertToHODDTO(leaves, applicationEmployeeIds(leaves), search,
-                decisionRule(hodUserId, coverage, teamIds));
+                hodUserId, decisionRule(hodUserId, coverage, teamIds));
     }
 
     @Override
@@ -403,10 +421,13 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
                 searchPattern(search),
                 searchDate);
         leaves = additionalChargePending(hodUserId, coverage, leaves, teamIds, searchPattern(search), searchDate);
+        if (!leaves.isEmpty()) {
+            populateApproverNames(leaves, coverage, false);
+        }
         return leaves.isEmpty()
                 ? List.of()
                 : convertToHODDTO(leaves, applicationEmployeeIds(leaves), null,
-                        decisionRule(hodUserId, coverage, teamIds));
+                        hodUserId, decisionRule(hodUserId, coverage, teamIds));
     }
 
     @Override
@@ -420,7 +441,7 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             return List.of();
         }
 
-        return convertToHODDTO(leaves, applicationEmployeeIds(leaves), search, PROCESSED);
+        return historyRows(leaves, search, hodUserId);
     }
 
     @Override
@@ -436,13 +457,31 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
         if (page.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, page.getTotalElements());
         }
-        List<LeaveApplicationHODDTO> content = convertToHODDTO(
-                page.getContent(), applicationEmployeeIds(page.getContent()), null, PROCESSED);
+        List<LeaveApplicationHODDTO> content = historyRows(page.getContent(), null, hodUserId);
         return new PageImpl<>(content, pageable, page.getTotalElements());
     }
 
     private String searchPattern(String search) {
         return StringUtils.hasText(search) ? "%" + search.trim().toUpperCase(Locale.ROOT) + "%" : null;
+    }
+
+    private List<LeaveApplicationHODDTO> historyRows(List<LeaveApplicationEntity> leaves, String search, Long actor) {
+        List<LeaveApplicationEntity> pending = leaves.stream()
+                .filter(leave -> "PENDING".equals(leave.getStatus())).toList();
+        if (!pending.isEmpty()) {
+            populateApproverNames(pending, additionalChargeApprovals.snapshot(), false);
+        }
+        return convertToHODDTO(leaves, applicationEmployeeIds(leaves), search, actor, PROCESSED);
+    }
+
+    private String viewerDecision(LeaveApplicationEntity leave, Long actor) {
+        if (actor == null) return null;
+        if (actor.equals(leave.getHodDecisionByUserId())) return leave.getStatus();
+        if (!actor.equals(leave.getManagerDecisionByUserId())) return null;
+        // A later HOD rejection does not undo the manager's approval.
+        return "REJECTED".equals(leave.getStatus()) && leave.getHodDecisionByUserId() == null
+                && !RecruitmentTypeApprovalRoutingService.STAGE_HOD.equalsIgnoreCase(leave.getApprovalStage())
+                ? "REJECTED" : "APPROVED";
     }
 
     /** Processed history carries no pending decision. */
@@ -522,7 +561,7 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
     }
 
     private List<LeaveApplicationHODDTO> convertToHODDTO(List<LeaveApplicationEntity> leaves, List<Long> employeeIds,
-            String search, BiFunction<LeaveApplicationEntity, EmployeeEntity, String> decisionRule) {
+            String search, Long actor, BiFunction<LeaveApplicationEntity, EmployeeEntity, String> decisionRule) {
         Map<Long, EmployeeEntity> employeeMap = employeeRepository.findAllById(employeeIds).stream()
                 .collect(Collectors.toMap(EmployeeEntity::getEmployeeId, emp -> emp));
 
@@ -545,6 +584,10 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
 
             LeaveApplicationHODDTO dto = new LeaveApplicationHODDTO();
             dto.setLeaveId(leave.getLeaveId());
+            dto.setManagerApprovedByName(leave.getManagerApprovedByName());
+            dto.setPendingWithName(leave.getPendingWithName());
+            dto.setPendingWithRole(leave.getPendingWithRole());
+            dto.setNextApproverName(leave.getNextApproverName());
             dto.setEmployeeId(leave.getEmployeeId());
             dto.setEmployeeCode(emp != null ? emp.getEmployeeCode() : "");
             dto.setEmployeeName(emp != null ? emp.getFullName() : "Unknown");
@@ -561,8 +604,10 @@ public class LeaveApplicationServiceImpl implements LeaveApplicationService {
             dto.setApplicationDate(leave.getApplicationDate());
             dto.setStatus(leave.getStatus());
             dto.setHodRemarks(leave.getHodRemarks());
+            dto.setManagerRemarks(leave.getManagerRemarks());
+            dto.setViewerDecision(viewerDecision(leave, actor));
             String decisionNote = decisionRule.apply(leave, emp);
-            dto.setDecisionAllowed(decisionNote == null);
+            dto.setDecisionAllowed(decisionRule != PROCESSED && decisionNote == null);
             dto.setDecisionNote(decisionNote);
             dtos.add(dto);
         }

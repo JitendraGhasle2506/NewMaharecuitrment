@@ -296,6 +296,36 @@ class LeaveApplicationServiceImplTest {
     }
 
     @Test
+    void managerHistoryKeepsApprovalSeparateFromHodDecision() {
+        PageRequest page = PageRequest.of(0, 10);
+        LeaveApplicationEntity leave = new LeaveApplicationEntity();
+        leave.setEmployeeId(101L);
+        leave.setManagerDecisionByUserId(7L);
+        leave.setApprovalStage("HOD");
+        leave.setHodApproverUserId(9L);
+        leave.setStatus("PENDING");
+        User hod = new User();
+        hod.setId(9L);
+        hod.setName("Head Two");
+        when(userRepository.findAllById(any())).thenReturn(List.of(hod));
+        when(reportingManagerService.getTeamEmployeeIdsForAuthority(7L)).thenReturn(List.of(101L));
+        when(leaveApplicationRepository.findProcessedForApproverPage(7L, List.of(101L), null, null, page))
+                .thenReturn(new PageImpl<>(List.of(leave)));
+
+        var row = service.getProcessedLeavesForHOD(7L, null, null, page).getContent().getFirst();
+        assertEquals("APPROVED", row.getViewerDecision());
+        assertEquals("PENDING", row.getStatus());
+        assertEquals("Head Two", row.getPendingWithName());
+        assertEquals(false, row.isDecisionAllowed());
+
+        leave.setStatus("REJECTED");
+        leave.setHodDecisionByUserId(9L);
+        row = service.getProcessedLeavesForHOD(7L, null, null, page).getContent().getFirst();
+        assertEquals("APPROVED", row.getViewerDecision());
+        assertEquals("REJECTED", row.getStatus());
+    }
+
+    @Test
     void processedLeaveHistoryIsFilteredAndPaginatedInRepository() {
         LocalDate searchDate = LocalDate.of(2026, 8, 10);
         PageRequest pageable = PageRequest.of(1, 10);
@@ -522,6 +552,37 @@ class LeaveApplicationServiceImplTest {
 
         assertEquals(false, dto.isDecisionAllowed());
         org.junit.jupiter.api.Assertions.assertTrue(dto.getDecisionNote().contains("reporting HOD"));
+    }
+
+    @Test
+    void employeeSeesBothStepsOfApproval() {
+        LeaveApplicationEntity leave = new LeaveApplicationEntity();
+        leave.setEmployeeId(101L);
+        leave.setStatus("PENDING");
+        leave.setApprovalStage("HOD");
+        leave.setManagerDecisionByUserId(7L);
+        leave.setHodApproverUserId(9L);
+        User manager = new User();
+        manager.setId(7L);
+        manager.setName("Manager One");
+        User hod = new User();
+        hod.setId(9L);
+        hod.setName("Head Two");
+        hod.setRoles(List.of());
+        when(leaveApplicationRepository.findByEmployeeIdOrderByApplicationDateDesc(101L))
+                .thenReturn(List.of(leave));
+        when(userRepository.findAllById(any())).thenReturn(List.of(manager, hod));
+
+        service.getLeaveApplicationsByEmployee(101L);
+        assertEquals("Manager One", leave.getManagerApprovedByName());
+        assertEquals("Head Two", leave.getPendingWithName());
+        assertEquals(null, leave.getDecidedByName());
+
+        leave.setStatus("APPROVED");
+        leave.setHodDecisionByUserId(9L);
+        service.getLeaveApplicationsByEmployee(101L);
+        assertEquals("Manager One", leave.getManagerApprovedByName());
+        assertEquals("Head Two", leave.getDecidedByName());
     }
 
     @Test

@@ -86,15 +86,19 @@
                                         <div class="lt-clamp" th:title="${leave.description}" th:text="${leave.description ?: '-'}"></div>
                                     </td>
                                     <td data-label="Approved / Rejected By">
+                                        <div class="lt-strong text-success" th:if="${leave.managerApprovedByName != null}"
+                                             th:text="${'Approved by ' + leave.managerApprovedByName + ' (Manager)'}"></div>
                                         <div th:if="${leave.decidedByName != null}"
                                              th:with="decisionRemarks=${leave.approvalStage == 'MANAGER' ? leave.managerRemarks : leave.hodRemarks}">
+                                            <small class="lt-sub" th:if="${leave.approvalStage == 'HOD'}"
+                                                   th:text="${leave.status == 'REJECTED' ? 'Rejected by HOD' : 'Approved by HOD'}"></small>
                                             <div class="lt-strong" th:text="${leave.decidedByName}"></div>
                                             <small class="lt-sub" th:text="${leave.decidedByDesignation ?: '-'}"></small>
                                             <small class="lt-sub" th:if="${not #strings.isEmpty(decisionRemarks)}"
                                                    th:title="${decisionRemarks}" th:text="${'Remarks: ' + decisionRemarks}"></small>
                                         </div>
                                         <span class="small lt-muted"
-                                              th:if="${leave.decidedByName == null and leave.status == 'PENDING'}">Awaiting approval</span>
+                                              th:if="${leave.managerApprovedByName == null and leave.decidedByName == null and leave.status == 'PENDING'}">Awaiting approval</span>
                                         <span class="small lt-muted"
                                               th:if="${leave.decidedByName == null and (leave.status == 'APPROVED' or leave.status == 'ACCEPTED' or leave.status == 'REJECTED')}"
                                               title="This leave was decided before approver details were recorded.">Approver not recorded</span>
@@ -108,6 +112,7 @@
                                                     <span class="lt-avatar" th:text="${#strings.substring(leave.pendingWithName, 0, 1).toUpperCase()}">A</span>
                                                     <span class="lt-strong" th:text="${leave.pendingWithName}"></span>
                                                 </div>
+                                                <small class="lt-sub" th:text="${leave.pendingWithRole}"></small>
                                                 <small class="lt-sub" th:if="${leave.nextApproverName != null}"
                                                        th:text="${'Then HOD: ' + leave.nextApproverName}"></small>
                                             </div>

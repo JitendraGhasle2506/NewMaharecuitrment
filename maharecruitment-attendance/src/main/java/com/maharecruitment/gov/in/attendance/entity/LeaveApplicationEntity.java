@@ -105,6 +105,9 @@ public class LeaveApplicationEntity {
     private String nextApproverName;
 
     @Transient
+    private String managerApprovedByName;
+
+    @Transient
     private String decidedByName;
 
     @Transient

@@ -101,7 +101,8 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
 
     @Query("""
             select leave from LeaveApplicationEntity leave
-            where leave.status in :statuses
+            where (leave.status in :statuses
+                   or (leave.status = 'PENDING' and leave.managerDecisionByUserId = :actorUserId))
               and (
                     leave.managerDecisionByUserId = :actorUserId
                  or leave.hodDecisionByUserId = :actorUserId
@@ -120,7 +121,8 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
             select leave from LeaveApplicationEntity leave
             join EmployeeEntity employee on employee.employeeId = leave.employeeId
             left join employee.designation designation
-            where leave.status in ('APPROVED', 'REJECTED')
+            where (leave.status in ('APPROVED', 'REJECTED')
+                   or (leave.status = 'PENDING' and leave.managerDecisionByUserId = :actorUserId))
               and (
                     leave.managerDecisionByUserId = :actorUserId
                  or leave.hodDecisionByUserId = :actorUserId
@@ -141,7 +143,8 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
             select count(leave) from LeaveApplicationEntity leave
             join EmployeeEntity employee on employee.employeeId = leave.employeeId
             left join employee.designation designation
-            where leave.status in ('APPROVED', 'REJECTED')
+            where (leave.status in ('APPROVED', 'REJECTED')
+                   or (leave.status = 'PENDING' and leave.managerDecisionByUserId = :actorUserId))
               and (
                     leave.managerDecisionByUserId = :actorUserId
                  or leave.hodDecisionByUserId = :actorUserId

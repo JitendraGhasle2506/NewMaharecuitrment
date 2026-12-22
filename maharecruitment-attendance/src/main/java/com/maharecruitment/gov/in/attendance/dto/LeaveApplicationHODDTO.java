@@ -13,6 +13,8 @@ public class LeaveApplicationHODDTO {
     private String employeeName;
     private String designation;
     private String hodRemarks;
+    private String managerRemarks;
+    private String viewerDecision;
     private String leaveType;
     private String leaveCategory;
     private LocalDate startDate;
@@ -21,6 +23,10 @@ public class LeaveApplicationHODDTO {
     private String description;
     private LocalDateTime applicationDate;
     private String status;
+    private String managerApprovedByName;
+    private String pendingWithName;
+    private String pendingWithRole;
+    private String nextApproverName;
     private boolean decisionAllowed = true;
     /** Why a visible request is view-only for the signed-in approver; null when a decision is allowed. */
     private String decisionNote;
