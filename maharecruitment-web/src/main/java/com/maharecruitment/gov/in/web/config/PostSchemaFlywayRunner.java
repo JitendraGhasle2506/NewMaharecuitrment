@@ -338,6 +338,7 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V191__project_invoice_billing(),
                 new db.postmigration.V192__rename_auditor_role_to_finance(),
                 new db.postmigration.V193__defer_employee_invoice_number(),
+                new db.postmigration.V194__finance_service_menu(),
 
                 new R__hr_employee_cell_mapping_navigation(),
                 new db.postmigration.R__hr_employee_project_mapping_navigation(),

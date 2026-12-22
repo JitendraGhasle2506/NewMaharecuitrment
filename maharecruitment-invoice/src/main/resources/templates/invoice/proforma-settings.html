@@ -71,6 +71,7 @@
                                         <td>
                                             <select class="form-select form-select-sm" th:name="${'user_' + auditor.id}">
                                                 <option value="" th:if="${auditor.level == null}" selected>Not assigned</option>
+                                                <option value="" th:if="${auditor.level != null and !levels.contains(auditor.level)}" selected>Keep current level</option>
                                                 <option th:each="lvl : ${levels}" th:value="${lvl}"
                                                     th:selected="${auditor.level != null and auditor.level == lvl}"
                                                     th:text="${lvl == 1 ? 'Level 1 (Highest)' : 'Level ' + lvl}">Level</option>

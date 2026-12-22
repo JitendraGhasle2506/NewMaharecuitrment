@@ -104,9 +104,6 @@
                         </div>
                     </div>
                     <div class="pi-tools">
-                        <a class="pi-link" th:if="${actor.canConfigure()}" th:href="@{/auditor/gst-master}">GST Master</a>
-                        <a class="pi-link" th:if="${actor.canConfigure()}" th:href="@{/invoice/proforma/settings}">
-                            <i class="fa-solid fa-sliders" aria-hidden="true"></i>Level settings</a>
                         <a class="pi-link" th:if="${page.totalElements > 0}" data-app-loader="off"
                            th:href="@{/invoice/proforma/export(status=${status},month=${month},fromDate=${fromDate},toDate=${toDate},search=${search})}">
                             <i class="fa-solid fa-download" aria-hidden="true"></i>Export CSV</a>

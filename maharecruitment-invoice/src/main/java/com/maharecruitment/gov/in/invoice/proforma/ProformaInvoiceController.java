@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.maharecruitment.gov.in.auth.constant.RoleLevels;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceBillingDetails;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceGenerationFilter;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
@@ -40,6 +39,7 @@ public class ProformaInvoiceController {
     private static final String GENERATE_VIEW = "invoice/tax-invoice-generation";
     private static final String DOCUMENT_VIEW = "invoice/employee-tax-invoice-preview";
     private static final String LIST_VIEW = "invoice/proforma-list";
+    private static final int MAX_SETTINGS_LEVEL = 3;
     private static final String SETTINGS_VIEW = "invoice/proforma-settings";
 
     private final DepartmentTaxInvoiceGenerationService generationService;
@@ -155,8 +155,8 @@ public class ProformaInvoiceController {
     public String saveSettings(@RequestParam Map<String, String> params, Authentication authentication,
             Model model, RedirectAttributes redirectAttributes) {
         ProformaActor actor = requireConfigurer(authentication);
-        Map<Integer, LevelSetting> requested = new LinkedHashMap<>();
-        for (int level = 1; level <= RoleLevels.MAX_LEVEL; level++) {
+        Map<Integer, LevelSetting> requested = new LinkedHashMap<>(levelService.settings());
+        for (int level = 1; level <= MAX_SETTINGS_LEVEL; level++) {
             String value = params.get("stage_" + level);
             ProformaStage stage;
             try {
@@ -194,11 +194,13 @@ public class ProformaInvoiceController {
     }
 
     private String settingsPage(Model model, Map<Integer, LevelSetting> settings) {
-        model.addAttribute("settings", settings);
+        Map<Integer, LevelSetting> visible = new LinkedHashMap<>(settings);
+        visible.keySet().removeIf(level -> level > MAX_SETTINGS_LEVEL);
+        model.addAttribute("settings", visible);
         model.addAttribute("stageOptions", ProformaStage.values());
         model.addAttribute("settingsLevel", ProformaActor.SETTINGS_LEVEL);
         model.addAttribute("auditors", levelService.auditorUsers());
-        model.addAttribute("levels", java.util.stream.IntStream.rangeClosed(1, RoleLevels.MAX_LEVEL).boxed().toList());
+        model.addAttribute("levels", visible.keySet());
         return SETTINGS_VIEW;
     }
 

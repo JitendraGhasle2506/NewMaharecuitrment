@@ -175,17 +175,16 @@ class ProformaInvoiceControllerTest {
     void levelOneSeesAndSavesTheLevelSettingsOthersAreDenied() throws Exception {
         String page = mvc.perform(get(URL + "/settings").principal(auditor("app@x.org", 1))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(page).contains("Proforma Invoice Level Settings", "stage_2", "stage_5", "No access",
-                "Level 1 always approves");
+        assertThat(page).contains("Proforma Invoice Level Settings", "stage_2", "stage_3", "No access",
+                "Level 1 always approves").doesNotContain("stage_4", "stage_5", "Level 4", "Level 5");
 
         mvc.perform(post(URL + "/settings").principal(auditor("app@x.org", 1)).param("stage_1", "APPROVE")
-                .param("stage_2", "REVIEW").param("stage_3", "REVIEW").param("stage_4", "GENERATE")
-                .param("stage_5", "NONE").param("tax_1", "true")).andExpect(redirectedUrl(URL + "/settings"));
+                .param("stage_2", "REVIEW").param("stage_3", "REVIEW")
+                .param("tax_1", "true")).andExpect(redirectedUrl(URL + "/settings"));
         org.mockito.Mockito.verify(levelRepository).upsert(3, ProformaStage.REVIEW, false, "app@x.org");
 
         String invalid = mvc.perform(post(URL + "/settings").principal(auditor("app@x.org", 1))
-                .param("stage_1", "APPROVE").param("stage_2", "GENERATE").param("stage_3", "GENERATE")
-                .param("stage_4", "GENERATE").param("stage_5", "GENERATE")).andExpect(status().isOk())
+                .param("stage_1", "APPROVE").param("stage_2", "GENERATE").param("stage_3", "GENERATE")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(invalid).contains("At least one level must review");
 
@@ -209,11 +208,11 @@ class ProformaInvoiceControllerTest {
     }
 
     @Test
-    void levelOneSeesTheSettingsLinkOnTheList() throws Exception {
+    void financeSettingsAreNotDuplicatedOnTheList() throws Exception {
         when(repository.count(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(0L);
         String html = mvc.perform(get(URL).principal(auditor("app@x.org", 1))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).contains(URL + "/settings", "Level settings");
+        assertThat(html).doesNotContain(URL + "/settings", "/auditor/gst-master", "Level settings", "GST Master");
         String reviewer = mvc.perform(get(URL).principal(auditor("rev@x.org", 2))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(reviewer).doesNotContain(URL + "/settings");

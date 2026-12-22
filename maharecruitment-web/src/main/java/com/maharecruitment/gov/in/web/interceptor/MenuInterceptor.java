@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -89,6 +90,10 @@ public class MenuInterceptor implements HandlerInterceptor {
         session.setAttribute(HOMEPAGE_URL_KEY, navigationService.resolveHomeUrl(roles));
 
         String roleSignature = String.join("|", roles) + "|payroll-last-v1";
+        boolean finance = roles.contains("ROLE_FINANCE");
+        if (finance) {
+            roleSignature += "|finance-service-v1";
+        }
         if (roles.contains("ROLE_AGENCY")) {
             roleSignature += "|preboarding-v1";
         }
@@ -109,12 +114,20 @@ public class MenuInterceptor implements HandlerInterceptor {
                 .filter(Objects::nonNull)
                 .toList();
 
+        boolean allowMasters = finance && canManageFinanceMasters(authentication);
         List<MstSubMenu> subMenus = mstSubMenuService.getSubMenusByMenuIdsAndRoleNames(menuIds, roles).stream()
                 .filter(subMenu -> navigationService.canAccessUrl(subMenu.getUrl(), roles))
                 .filter(subMenu -> !MY_PAYSLIPS_URL.equalsIgnoreCase(subMenu.getUrl()) || isMahaitEmployee(session))
-                .filter(subMenu -> !DepartmentBillingMasterController.PATH.equals(subMenu.getUrl())
-                        || canManageFinanceMasters(authentication))
+                .filter(subMenu -> allowMasters || !isFinanceMaster(subMenu.getUrl()))
                 .toList();
+        if (finance) {
+            // Existing HR and Finance Management links may also be used by other roles.
+            // Prefer the new parent only for routes actually present in this user's finance menu.
+            Set<String> routes = subMenus.stream().filter(MenuInterceptor::underFinanceService)
+                    .map(MstSubMenu::getUrl).collect(Collectors.toSet());
+            subMenus = subMenus.stream().filter(sub -> underFinanceService(sub)
+                    || !routes.contains(financeRoute(sub.getUrl()))).toList();
+        }
         if (roles.contains("ROLE_AGENCY") && navigationService.canAccessUrl(PREBOARDING_URL, roles)) {
             subMenus = withPreboarding(menus, subMenus);
         }
@@ -195,6 +208,19 @@ public class MenuInterceptor implements HandlerInterceptor {
         return employeeRepository.findByUser_Id(user.id())
                 .map(employee -> "MAHAIT".equalsIgnoreCase(employee.getRecruitmentType()))
                 .orElse(false);
+    }
+
+    private static boolean underFinanceService(MstSubMenu sub) {
+        return sub.getMenu() != null && "Finance Service".equals(sub.getMenu().getMenuNameEnglish());
+    }
+
+    private static String financeRoute(String url) {
+        return "/hr/department/payment/list".equals(url) ? "/auditor/department/payment/list" : url;
+    }
+
+    private static boolean isFinanceMaster(String url) {
+        return DepartmentBillingMasterController.PATH.equals(url) || "/auditor/gst-master".equals(url)
+                || "/invoice/proforma/settings".equals(url);
     }
 
     private boolean canManageFinanceMasters(Authentication authentication) {
