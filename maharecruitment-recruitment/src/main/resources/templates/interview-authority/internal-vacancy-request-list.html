@@ -71,11 +71,30 @@
             text-decoration: underline;
         }
 
-        .project-subtext {
-            margin-top: 4px;
-            color: #6d7d96;
-            font-size: 12px;
+        .vacancy-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            color: #163868;
         }
+
+        .vacancy-toolbar label { margin: 0 auto 0 0; font-size: 15px; font-weight: 700; }
+        #vacancySearch { width: min(100%, 350px); font-size: 13px; border-radius: 8px; }
+        #vacancyMatches { font-size: 12px; color: #526581; }
+        #vacancyList .table :is(th, td) { padding: 10px 8px; font-size: 13px; vertical-align: middle; }
+        #vacancyList .table th { font-size: 12px; white-space: normal; text-transform: none; }
+        #vacancyList .table :is(.vacancy-designation, .vacancy-project) {
+            min-width: 145px;
+            max-width: 260px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        #vacancyList .vacancy-project .request-link { color: #425773; font-weight: 500; }
+        #vacancyList .btn { font-size: 12px; border-radius: 7px; }
+        #vacancyList .metric-chip { min-width: 36px; font-variant-numeric: tabular-nums; }
+        #vacancyList [hidden] { display: none; }
 
         .metric-chip {
             display: inline-flex;
@@ -187,7 +206,7 @@
                 <div class="header d-flex justify-content-between align-items-center">
                     <div>
                         <h2 class="mb-0">Interview Shortlisting</h2>
-                        <small class="text-muted">Manage assigned internal vacancy requests, shortlist actions, rejected candidates, and interview progress</small>
+                        <small class="text-muted">Select a designation to view candidates or a count to review a specific stage.</small>
                     </div>
                     <a class="btn btn-outline-secondary btn-sm" th:href="@{/home}">
                         Back to Home
@@ -200,19 +219,19 @@
 
                     <div class="overview-grid">
                         <div class="overview-card">
-                            <div class="overview-label">Available Requests</div>
+                            <div class="overview-label">Assigned requests</div>
                             <div class="overview-value" th:text="${requestCount}">0</div>
-                            <div class="overview-note">Requests raised by you or assigned for interview feedback</div>
+                            <div class="overview-note">Created by you or assigned to you</div>
                         </div>
                         <div class="overview-card">
                             <div class="overview-label">Total Candidates</div>
                             <div class="overview-value" th:text="${totalCandidates}">0</div>
-                            <div class="overview-note">All submitted candidates across assigned requests</div>
+                            <div class="overview-note">Across all assigned requests</div>
                         </div>
                         <div class="overview-card">
                             <div class="overview-label">Pending Review</div>
                             <div class="overview-value" th:text="${pendingReviewCandidates}">0</div>
-                            <div class="overview-note">Candidates still waiting for shortlist decision</div>
+                            <div class="overview-note">Awaiting a shortlist decision</div>
                         </div>
                         <div class="overview-card">
                             <div class="overview-label">Rejected</div>
@@ -234,13 +253,19 @@
                         <div>No internal vacancy requests with candidate submissions are currently mapped to your interview authority.</div>
                     </div>
 
-                    <div th:if="${!#lists.isEmpty(requestSummaries)}" class="request-shell">
+                    <div th:if="${!#lists.isEmpty(requestSummaries)}" class="request-shell" id="vacancyList">
+                        <div class="vacancy-toolbar">
+                            <label for="vacancySearch">Internal vacancies</label>
+                            <input type="search" class="form-control" id="vacancySearch" autocomplete="off"
+                                   aria-label="Search by designation, cell or project" placeholder="Search by designation, cell or project">
+                            <span id="vacancyMatches" role="status"></span>
+                        </div>
                         <div class="table-responsive">
-                            <table class="table table-bordered table-sm align-middle mb-0">
+                            <table class="table table-hover table-sm align-middle mb-0">
                                 <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Request ID</th>
+                                    <th scope="col">Designation</th>
                                     <th>Cell or Project</th>
                                     <th class="text-center">Total</th>
                                     <th class="text-center">Pending</th>
@@ -248,22 +273,20 @@
                                     <th class="text-center">Rejected</th>
                                     <th class="text-center">Feedback Pending</th>
                                     <th class="text-center">My Feedback</th>
-                                    <th>Latest Submitted At</th>
+                                    <th>Latest submission</th>
                                     <th class="action-cell">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="summary, stat : ${requestSummaries}">
                                     <td th:text="${stat.count}">1</td>
-                                    <td>
+                                    <td class="vacancy-designation" th:with="designation=${#strings.isEmpty(summary.designationNames) ? 'Designation unavailable' : summary.designationNames}">
                                         <a th:if="${summary.requestId != null}" class="request-link"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId})}"
-                                           th:text="${summary.requestId}">
-                                            REQ-0000
-                                        </a>
-                                        <span th:if="${summary.requestId == null}" class="text-muted">-</span>
+                                           th:text="${designation}">Designation</a>
+                                        <span th:unless="${summary.requestId != null}" th:text="${designation}"></span>
                                     </td>
-                                    <td>
+                                    <td class="vacancy-project">
                                         <a th:if="${summary.requestId != null}" class="request-link"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId})}"
                                            th:text="${summary.projectName != null ? summary.projectName : '-'}">
@@ -273,7 +296,6 @@
                                             th:text="${summary.projectName != null ? summary.projectName : '-'}">
                                             Project
                                         </span>
-                                        <div class="project-subtext">Candidate activity by review stage</div>
                                     </td>
                                     <td class="text-center">
                                         <a th:if="${summary.requestId != null and summary.totalCandidates != null and summary.totalCandidates > 0}"
@@ -354,12 +376,39 @@
                                         <span th:if="${summary.requestId == null}" class="text-muted">-</span>
                                     </td>
                                 </tr>
+                                <tr id="vacancyNoResults" hidden>
+                                    <td colspan="11" class="text-center py-4">No matching vacancies. Try another designation, cell or project.</td>
+                                </tr>
                             </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
             </div>
+            <script>
+                (function () {
+                    const search = document.getElementById('vacancySearch');
+                    if (!search) return;
+                    const rows = Array.from(document.querySelectorAll('#vacancyList tbody tr:not(#vacancyNoResults)'),
+                        row => ({
+                            row,
+                            text: Array.from(row.querySelectorAll('.vacancy-designation, .vacancy-project'),
+                                cell => cell.textContent.trim()).join(' ').toLowerCase()
+                        }));
+                    function filterVacancies() {
+                        const query = search.value.trim().toLowerCase();
+                        let matches = 0;
+                        rows.forEach(({row, text}) => {
+                            row.hidden = !text.includes(query);
+                            if (!row.hidden) row.cells[0].textContent = ++matches;
+                        });
+                        document.getElementById('vacancyMatches').textContent = matches + ' of ' + rows.length;
+                        document.getElementById('vacancyNoResults').hidden = matches > 0;
+                    }
+                    search.addEventListener('input', filterVacancies);
+                    filterVacancies();
+                })();
+            </script>
         </section>
     </th:block>
 </body>

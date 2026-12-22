@@ -69,70 +69,70 @@
                 <div class="header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h2 class="mb-0">Resource Requirement Application</h2>
                     <span class="status-badge"
-                        th:classappend="${' ' + application.statusCssClass}"
-                        th:text="${application.statusLabel}">UNKNOWN</span>
+                        th:classappend="${' ' + requestDetails.statusCssClass}"
+                        th:text="${requestDetails.statusLabel}">UNKNOWN</span>
                 </div>
 
                 <div class="card-body">
                     <div class="application-summary mb-4">
                         <div class="application-summary-item">
                             <div class="application-label">Request ID</div>
-                            <div class="application-value" th:text="${application.requestId}">REQ-0000</div>
+                            <div class="application-value" th:text="${requestDetails.requestId}">REQ-0000</div>
                         </div>
                         <div class="application-summary-item">
                             <div class="application-label">Cell or Project</div>
-                            <div class="application-value" th:text="${application.projectName}">Cell or Project</div>
+                            <div class="application-value" th:text="${requestDetails.projectName}">Cell or Project</div>
                         </div>
                         <div class="application-summary-item">
                             <div class="application-label">Request Type</div>
                             <div class="application-value"
-                                th:text="${application.hiringRequestTypeLabel}">NEW CANDIDATE</div>
+                                th:text="${requestDetails.hiringRequestTypeLabel}">NEW CANDIDATE</div>
                         </div>
                         <div class="application-summary-item">
                             <div class="application-label">Total Vacancies</div>
-                            <div class="application-value" th:text="${application.totalVacancies}">0</div>
+                            <div class="application-value" th:text="${requestDetails.totalVacancies}">0</div>
                         </div>
                         <div class="application-summary-item">
                             <div class="application-label">Created At</div>
                             <div class="application-value"
-                                th:text="${application.createdDateTime == null ? '-' : #temporals.format(application.createdDateTime, 'dd-MMM-yyyy HH:mm')}">-</div>
+                                th:text="${requestDetails.createdDateTime == null ? '-' : #temporals.format(requestDetails.createdDateTime, 'dd-MMM-yyyy HH:mm')}">-</div>
                         </div>
                         <div class="application-summary-item">
                             <div class="application-label">Last Updated</div>
                             <div class="application-value"
-                                th:text="${application.updatedDateTime == null ? '-' : #temporals.format(application.updatedDateTime, 'dd-MMM-yyyy HH:mm')}">-</div>
+                                th:text="${requestDetails.updatedDateTime == null ? '-' : #temporals.format(requestDetails.updatedDateTime, 'dd-MMM-yyyy HH:mm')}">-</div>
                         </div>
                     </div>
 
-                    <div class="mb-4" th:if="${application.employeeReplacement}">
+                    <div class="mb-4" th:if="${requestDetails.employeeReplacement}">
                         <h5>Employees to be Replaced</h5>
-                        <div class="text-muted" th:if="${#lists.isEmpty(application.replacementEmployeeLabels)}">
+                        <div class="text-muted" th:if="${#lists.isEmpty(requestDetails.replacementEmployeeLabels)}">
                             No replacement employees selected.
                         </div>
-                        <ul class="mb-0" th:unless="${#lists.isEmpty(application.replacementEmployeeLabels)}">
-                            <li th:each="employeeLabel : ${application.replacementEmployeeLabels}"
+                        <ul class="mb-0" th:unless="${#lists.isEmpty(requestDetails.replacementEmployeeLabels)}">
+                            <li th:each="employeeLabel : ${requestDetails.replacementEmployeeLabels}"
                                 th:text="${employeeLabel}">Employee Name</li>
                         </ul>
                     </div>
 
-                    <div class="mb-4" th:if="${application.newCandidate}">
+                    <div class="mb-4" th:if="${requestDetails.newCandidate}">
                         <h5>E-office Approval Document</h5>
-                        <a th:if="${!#strings.isEmpty(application.eOfficeApprovalFileName)}"
+                        <a th:if="${!#strings.isEmpty(requestDetails.eOfficeApprovalFileName)}"
                             class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener"
-                            th:href="@{/hod1/internal-vacancies/{id}/e-office-approval(id=${application.internalVacancyOpeningId})}"
-                            th:text="${application.eOfficeApprovalFileName}">View approval</a>
-                        <span class="text-muted" th:if="${#strings.isEmpty(application.eOfficeApprovalFileName)}">
+                            th:href="@{/hod1/internal-vacancies/{id}/e-office-approval(id=${requestDetails.internalVacancyOpeningId})}"
+                            th:text="${requestDetails.eOfficeApprovalFileName}">View approval</a>
+                        <span class="text-muted" th:if="${#strings.isEmpty(requestDetails.eOfficeApprovalFileName)}">
                             No approval document uploaded.
                         </span>
                     </div>
 
                     <div class="mb-4">
                         <h5>Job Description Document</h5>
-                        <a th:if="${!#strings.isEmpty(application.jobDescriptionFileName)}"
+                        <a th:if="${!#strings.isEmpty(requestDetails.jobDescriptionFileName)}"
                             class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener"
-                            th:href="@{/hod1/internal-vacancies/{id}/job-description(id=${application.internalVacancyOpeningId})}"
-                            th:text="${application.jobDescriptionFileName}">View job description</a>
-                        <span class="text-muted" th:if="${#strings.isEmpty(application.jobDescriptionFileName)}">
+                            th:href="@{/hod1/internal-vacancies/{id}/job-description(id=${requestDetails.internalVacancyOpeningId})}"
+                            th:text="${requestDetails.jobDescriptionFileName}">View job description</a>
+                        <span class="text-muted" th:if="${#strings.isEmpty(requestDetails.jobDescriptionFileName)}">
                             No job description uploaded.
                         </span>
                     </div>
@@ -140,7 +140,7 @@
                     <div class="mb-4">
                         <h5>Remarks / Justification</h5>
                         <p class="mb-0 text-break"
-                            th:text="${#strings.isEmpty(application.remarks) ? 'No remarks provided.' : application.remarks}">
+                            th:text="${#strings.isEmpty(requestDetails.remarks) ? 'No remarks provided.' : requestDetails.remarks}">
                             No remarks provided.
                         </p>
                     </div>
@@ -157,10 +157,10 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:if="${#lists.isEmpty(application.requirements)}">
+                                <tr th:if="${#lists.isEmpty(requestDetails.requirements)}">
                                     <td colspan="4" class="text-center py-3 text-muted">No designation requirements added.</td>
                                 </tr>
-                                <tr th:each="requirement, stat : ${application.requirements}">
+                                <tr th:each="requirement, stat : ${requestDetails.requirements}">
                                     <td th:text="${stat.count}">1</td>
                                     <td th:text="${requirement.designationName}">Designation</td>
                                     <td th:text="${requirement.levelName}">Level</td>
@@ -171,9 +171,9 @@
                     </div>
 
                     <div class="mt-4 d-flex flex-wrap justify-content-center gap-2">
-                        <a th:if="${application.editable}"
+                        <a th:if="${requestDetails.editable}"
                             class="btn btn-primary"
-                            th:href="@{/hod1/internal-vacancies/{id}/edit(id=${application.internalVacancyOpeningId})}">Edit Application</a>
+                            th:href="@{/hod1/internal-vacancies/{id}/edit(id=${requestDetails.internalVacancyOpeningId})}">Edit Application</a>
                         <a class="btn btn-secondary" th:href="@{/hod1/internal-vacancies}">Back to List</a>
                     </div>
                 </div>

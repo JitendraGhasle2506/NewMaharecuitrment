@@ -116,9 +116,9 @@ public class HODInternalVacancyOpeningController {
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
-            InternalVacancyOpeningDetailsView application = internalVacancyOpeningService
+            InternalVacancyOpeningDetailsView requestDetails = internalVacancyOpeningService
                     .getOpeningDetailsForOwner(internalVacancyOpeningId, resolveActorEmail(principal));
-            model.addAttribute("application", application);
+            model.addAttribute("requestDetails", requestDetails);
             return "hod/internal-vacancy-opening-view";
         } catch (RecruitmentNotificationException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());

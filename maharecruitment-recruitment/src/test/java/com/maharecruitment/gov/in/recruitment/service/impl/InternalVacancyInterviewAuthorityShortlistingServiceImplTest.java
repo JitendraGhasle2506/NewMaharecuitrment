@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 import com.maharecruitment.gov.in.auth.entity.User;
+import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
+import com.maharecruitment.gov.in.recruitment.entity.RecruitmentDesignationVacancyEntity;
 import com.maharecruitment.gov.in.auth.repository.UserRepository;
 import com.maharecruitment.gov.in.recruitment.entity.InternalVacancyOpeningEntity;
 import com.maharecruitment.gov.in.recruitment.entity.InternalVacancyOpeningStatus;
@@ -41,7 +43,37 @@ class InternalVacancyInterviewAuthorityShortlistingServiceImplTest {
 
     private final AtomicReference<String> queriedOwnerEmail = new AtomicReference<>();
     private RecruitmentInterviewDetailEntity candidate;
+    private final List<RecruitmentInterviewDetailEntity> assigned = new java.util.ArrayList<>();
     private InternalVacancyInterviewAuthorityShortlistingServiceImpl service;
+
+    @Test
+    void showsDistinctDesignationsWithoutSplittingRequestTotals() throws Exception {
+        var notification = new RecruitmentNotificationEntity();
+        notification.setRequestId("REQ-123");
+        for (String name : List.of("Developer", "Analyst", "Developer", "-")) {
+            var designation = new ManpowerDesignationMaster();
+            designation.setDesignationName(name);
+            var vacancy = new RecruitmentDesignationVacancyEntity();
+            vacancy.setDesignationMst(designation);
+            var applicant = new RecruitmentInterviewDetailEntity();
+            applicant.setRecruitmentInterviewDetailId(10L + assigned.size());
+            applicant.setRecruitmentNotification(notification);
+            applicant.setDesignationVacancy(vacancy);
+            assigned.add(applicant);
+        }
+        var summaries = service.getAssignedRequestSummaries(REQUEST_OWNER_EMAIL);
+        assertEquals(1, summaries.size());
+        assertEquals("Analyst, Developer", summaries.getFirst().getDesignationNames());
+        assertEquals(4L, summaries.getFirst().getTotalCandidates());
+        assertEquals("REQ-123", summaries.getFirst().getRequestId());
+
+        String template = new ClassPathResource("templates/interview-authority/internal-vacancy-request-list.html")
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(template.contains("summary.designationNames"));
+        assertFalse(template.contains("Request ID"));
+        assertFalse(template.contains("th:text=\"${summary.requestId}\""));
+        assertTrue(template.contains("/request/{requestId}/candidates"));
+    }
 
     @BeforeEach
     void setUp() {
@@ -76,6 +108,7 @@ class InternalVacancyInterviewAuthorityShortlistingServiceImplTest {
         RecruitmentInterviewDetailRepository interviewDetailRepository = proxyWithDefaults(
                 RecruitmentInterviewDetailRepository.class,
                 (proxy, method, args) -> switch (method.getName()) {
+                    case "findActiveCandidatesForInternalVacanciesAccessibleToActor" -> assigned;
                     case "findByIdForInternalVacancyRequesterReviewUpdate" -> {
                         String actorEmail = (String) args[2];
                         queriedOwnerEmail.set(actorEmail);

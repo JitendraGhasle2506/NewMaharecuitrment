@@ -11,6 +11,7 @@ public class InternalVacancyCandidateRequestSummaryView {
 
     private String requestId;
     private String projectName;
+    private String designationNames;
     private Long totalCandidates;
     private Long pendingReviewCandidates;
     private Long shortlistedCandidates;

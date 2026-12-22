@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -94,6 +95,10 @@ public class InternalVacancyInterviewAuthorityShortlistingServiceImpl
                             0L,
                             0L,
                             candidate.getSubmittedAt()));
+            String designation = candidate.getDesignationName();
+            if (StringUtils.hasText(designation) && !"-".equals(designation.trim())) {
+                accumulator.designations.add(designation.trim());
+            }
             accumulator.totalCandidates++;
             if (candidate.getCandidateStatus() == null) {
                 accumulator.pendingReviewCandidates++;
@@ -121,6 +126,7 @@ public class InternalVacancyInterviewAuthorityShortlistingServiceImpl
                 .map(accumulator -> InternalVacancyCandidateRequestSummaryView.builder()
                         .requestId(accumulator.requestId)
                         .projectName(accumulator.projectName)
+                        .designationNames(String.join(", ", accumulator.designations))
                         .totalCandidates(accumulator.totalCandidates)
                         .pendingReviewCandidates(accumulator.pendingReviewCandidates)
                         .shortlistedCandidates(accumulator.shortlistedCandidates)
@@ -453,6 +459,7 @@ public class InternalVacancyInterviewAuthorityShortlistingServiceImpl
     private static final class SummaryAccumulator {
         private final String requestId;
         private final String projectName;
+        private final Set<String> designations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         private long totalCandidates;
         private long pendingReviewCandidates;
         private long shortlistedCandidates;

@@ -7,8 +7,42 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockServletContext;
+import org.thymeleaf.context.WebContext;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templateresolver.StringTemplateResolver;
+import org.thymeleaf.web.servlet.JakartaServletWebApplication;
+
+import com.maharecruitment.gov.in.recruitment.service.model.InternalVacancyOpeningDetailsView;
+import com.maharecruitment.gov.in.recruitment.dto.hr.InternalVacancyRequirementForm;
+import com.maharecruitment.gov.in.recruitment.entity.InternalVacancyOpeningStatus;
 
 class HodInternalVacancyOpeningTemplateTest {
+
+    @Test
+    void rendersOwnerDetailsInServletContext() throws IOException {
+        String template = new ClassPathResource("templates/hod/internal-vacancy-opening-view.html")
+                .getContentAsString(StandardCharsets.UTF_8);
+        String section = template.substring(template.indexOf("<section>"), template.indexOf("</section>") + 10);
+        var servlet = new MockServletContext();
+        var exchange = JakartaServletWebApplication.buildApplication(servlet)
+                .buildExchange(new MockHttpServletRequest(servlet), new MockHttpServletResponse());
+        var context = new WebContext(exchange);
+        var requirement = new InternalVacancyRequirementForm();
+        requirement.setDesignationName("System Specialist");
+        requirement.setLevelName("Level 1");
+        requirement.setNumberOfVacancy(6L);
+        context.setVariable("requestDetails", InternalVacancyOpeningDetailsView.builder()
+                .internalVacancyOpeningId(46L).requestId("REQ-TEST").projectName("Test Cell")
+                .requirements(java.util.List.of(requirement)).totalVacancies(6L)
+                .status(InternalVacancyOpeningStatus.OPEN).remarks("Test remarks").build());
+        var engine = new SpringTemplateEngine();
+        engine.setTemplateResolver(new StringTemplateResolver());
+        assertThat(engine.process(section, context))
+                .contains("REQ-TEST", "Test Cell", "System Specialist", "Level 1", "OPEN", "Test remarks");
+    }
 
     @Test
     void listSeparatesRequestDetailsFromSubmittedApplications() throws IOException {
@@ -23,8 +57,8 @@ class HodInternalVacancyOpeningTemplateTest {
                         "data-label=\"Vacancies\"", "item.numberOfVacancy",
                         "data-label=\"Total Applications\"", "opening.totalApplications",
                         "data-label=\"New Applications\"", "opening.newApplications")
-                .contains("View Request")
-                .contains("View Applications")
+                .contains("aria-label=\"View Request\"", "fa-eye", "aria-label=\"View Applications\"", "fa-users",
+                        "aria-label=\"Edit\"", "fa-pen-to-square", "aria-label=\"Search\"", "fa-magnifying-glass")
                 .contains("@{/hod1/internal-vacancies/{id}/view(id=${opening.internalVacancyOpeningId})}")
                 .contains("@{/hod1/internal-vacancies/request/{requestId}/applications(requestId=${opening.requestId})}");
     }
@@ -72,16 +106,16 @@ class HodInternalVacancyOpeningTemplateTest {
 
         assertThat(template)
                 .contains("Resource Requirement Application")
-                .contains("${application.requestId}")
-                .contains("${application.projectName}")
-                .contains("${application.requirements}")
-                .contains("${application.replacementEmployeeLabels}")
-                .contains("@{/hod1/internal-vacancies/{id}/e-office-approval(id=${application.internalVacancyOpeningId})}")
-                .contains("application.statusCssClass")
-                .contains("${application.statusLabel}")
-                .contains("${application.hiringRequestTypeLabel}")
-                .doesNotContain("application.status.name()")
-                .doesNotContain("application.hiringRequestType.name()")
+                .contains("${requestDetails.requestId}")
+                .contains("${requestDetails.projectName}")
+                .contains("${requestDetails.requirements}")
+                .contains("${requestDetails.replacementEmployeeLabels}")
+                .contains("@{/hod1/internal-vacancies/{id}/e-office-approval(id=${requestDetails.internalVacancyOpeningId})}")
+                .contains("requestDetails.statusCssClass")
+                .contains("${requestDetails.statusLabel}")
+                .contains("${requestDetails.hiringRequestTypeLabel}")
+                .doesNotContain("requestDetails.status.name()")
+                .doesNotContain("requestDetails.hiringRequestType.name()")
                 .doesNotContain("<form");
     }
 

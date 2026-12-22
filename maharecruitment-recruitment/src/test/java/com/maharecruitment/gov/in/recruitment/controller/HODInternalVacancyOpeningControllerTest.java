@@ -49,7 +49,7 @@ class HODInternalVacancyOpeningControllerTest {
                         .principal(() -> "hod@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("hod/internal-vacancy-opening-view"))
-                .andExpect(model().attribute("application", application));
+                .andExpect(model().attribute("requestDetails", application));
 
         verify(service).getOpeningDetailsForOwner(7L, "hod@example.com");
     }
