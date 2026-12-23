@@ -14,4 +14,11 @@ public interface PayrollEmployeeRepository extends JpaRepository<EmployeeEntity,
             + "where upper(trim(coalesce(e.recruitmentType, ''))) = 'MAHAIT' "
             + "order by lower(e.fullName), e.employeeId")
     List<EmployeeEntity> findAllMahait();
+
+    /** MAHAIT employees whose status is ACTIVE (excludes RESIGNED, INACTIVE, etc.). */
+    @Query("select e from EmployeeEntity e left join fetch e.designation "
+            + "where upper(trim(coalesce(e.recruitmentType, ''))) = 'MAHAIT' "
+            + "and upper(trim(coalesce(e.status, ''))) = 'ACTIVE' "
+            + "order by lower(e.fullName), e.employeeId")
+    List<EmployeeEntity> findActiveMahait();
 }
