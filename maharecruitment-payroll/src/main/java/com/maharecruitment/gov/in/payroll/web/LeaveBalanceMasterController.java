@@ -150,17 +150,28 @@ public class LeaveBalanceMasterController extends AbstractMasterController<Leave
         return List.of(new MasterPage.Filter("year", "Year", yearOptions(), null),
                 new MasterPage.Filter("month", "Month", months, null),
                 new MasterPage.Filter("leave", "Leave", types, null),
-                new MasterPage.Filter("employee", "Employee", employeeOptions, null));
+                new MasterPage.Filter("employee", "Employee", employeeOptions, null),
+                new MasterPage.Filter("runRows", "Payroll-run rows",
+                        List.of(new MasterPage.Option("all", "Show all, including zero balances")), null));
     }
 
     @Override
     protected List<LeaveBalance> findAll(Map<String, String> selected) {
+        boolean showAll = "all".equals(selected.get("runRows"));
         return findAll().stream()
+                // by default hide payroll-run rows that carry nothing (all zero), they are only noise
+                .filter(b -> showAll || !isEmptyRunRow(b))
                 .filter(b -> matches(selected.get("year"), String.valueOf(b.getYear())))
                 .filter(b -> matches(selected.get("month"), String.valueOf(b.getMonth())))
                 .filter(b -> matches(selected.get("leave"), b.getLeaveTypeCode()))
                 .filter(b -> matches(selected.get("employee"), String.valueOf(b.getEmployeeId())))
                 .toList();
+    }
+
+    private static boolean isEmptyRunRow(LeaveBalance b) {
+        return !"MANUAL".equals(b.getSource())
+                && b.getOpening().signum() == 0 && b.getAddition().signum() == 0
+                && b.getAdjusted().signum() == 0 && b.getClosing().signum() == 0;
     }
 
     private static boolean matches(String wanted, String actual) {
@@ -236,8 +247,18 @@ public class LeaveBalanceMasterController extends AbstractMasterController<Leave
         if (closing.signum() < 0) {
             throw new IllegalArgumentException("Balance cannot be negative");
         }
+        String leaveTypeCode = required(params, "leaveTypeCode", "Leave type").toUpperCase(Locale.ROOT);
+        boolean duplicate = repository
+                .findByEmployeeIdAndLeaveTypeCodeAndYearAndMonthAndSourceAndActiveTrue(employeeId, leaveTypeCode, year, month,
+                        "MANUAL")
+                .stream().anyMatch(existing -> !existing.getId().equals(balance.getId()));
+        if (duplicate) {
+            throw new IllegalArgumentException("A " + leaveTypeCode + " balance for "
+                    + Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + year
+                    + " already exists for this employee; edit that row instead");
+        }
         balance.setEmployeeId(employeeId);
-        balance.setLeaveTypeCode(required(params, "leaveTypeCode", "Leave type").toUpperCase(Locale.ROOT));
+        balance.setLeaveTypeCode(leaveTypeCode);
         balance.setMonth(month);
         balance.setYear(year);
         balance.setOpening(closing);
