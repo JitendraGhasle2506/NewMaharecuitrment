@@ -18,6 +18,10 @@ public interface LeaveBalanceRepository extends JpaRepository<LeaveBalance, Long
 
     List<LeaveBalance> findByYearAndMonthAndActiveTrueOrderByIdAsc(int year, int month);
 
+    /** Active hand-entered rows for the same employee, leave type and month (used to block duplicates). */
+    List<LeaveBalance> findByEmployeeIdAndLeaveTypeCodeAndYearAndMonthAndSourceAndActiveTrue(
+            Long employeeId, String leaveTypeCode, int year, int month, String source);
+
     /** Latest hand-entered balance change; rows written by payroll runs themselves are not counted. */
     @Query("select max(b.updatedDate) from LeaveBalance b where b.source = 'MANUAL'")
     java.time.LocalDateTime latestManualChange();
