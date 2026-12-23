@@ -267,8 +267,7 @@ public final class ProformaPdfWriter {
         for (TaxInvoiceLineItemView line : lines) {
             table.addCell(cell(String.valueOf(number++), normal, Element.ALIGN_CENTER));
             table.addCell(cell(value(line.getDescription()), normal, Element.ALIGN_LEFT));
-            table.addCell(pi ? cell(value(line.getGrossRateDisplay()).replace(",", ""), normal, Element.ALIGN_CENTER)
-                    : money(pi ? null : rupee, line.getGrossRateDisplay(), normal));
+            table.addCell(money(rupee, line.getGrossRateDisplay(), normal));
             table.addCell(cell(line.getRequiredPeriodDisplay(), normal, Element.ALIGN_CENTER));
             table.addCell(cell(line.getSacHsn(), normal, Element.ALIGN_CENTER));
             table.addCell(cell(line.getQuantity() + ".00", normal, Element.ALIGN_CENTER));

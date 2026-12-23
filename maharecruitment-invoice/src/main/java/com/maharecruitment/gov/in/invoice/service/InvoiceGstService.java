@@ -91,8 +91,11 @@ public class InvoiceGstService {
     }
 
     public void recalculate(TaxInvoiceView invoice) {
-        TaxInvoiceAmountBreakdown gst = calculator.calculateGst(invoice.getBaseAmount(), invoice.getClientGstNumber(),
-                rates.findApplicableTaxRates(invoice.getTiDate()));
+        TaxInvoiceAmountBreakdown gst = invoice.getGrGstPercentage() == null
+                ? calculator.calculateGst(invoice.getBaseAmount(), invoice.getClientGstNumber(),
+                        rates.findApplicableTaxRates(invoice.getTiDate()))
+                : calculator.calculateGrGst(invoice.getBaseAmount(), invoice.getClientGstNumber(),
+                        invoice.getGrGstPercentage());
         invoice.setCgstRate(gst.cgstRate());
         invoice.setCgstAmount(gst.cgstAmount());
         invoice.setCgstRateDisplay(formatter.formatRate(gst.cgstRate()));

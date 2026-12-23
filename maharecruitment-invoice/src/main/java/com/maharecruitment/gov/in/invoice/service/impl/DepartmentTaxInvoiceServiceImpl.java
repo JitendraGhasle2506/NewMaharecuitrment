@@ -30,7 +30,6 @@ import com.maharecruitment.gov.in.department.entity.DepartmentProjectApplication
 import com.maharecruitment.gov.in.department.entity.DepartmentProjectResourceRequirementEntity;
 import com.maharecruitment.gov.in.department.repository.DepartmentProjectApplicationRepository;
 import com.maharecruitment.gov.in.department.repository.DepartmentProjectApplicationActivityRepository;
-import com.maharecruitment.gov.in.department.repository.DepartmentTaxRateMasterRepository;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceAuditEntryView;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceListItemView;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
@@ -43,15 +42,13 @@ import com.maharecruitment.gov.in.invoice.repository.DepartmentTaxInvoiceReposit
 import com.maharecruitment.gov.in.invoice.service.DepartmentTaxInvoiceService;
 import com.maharecruitment.gov.in.invoice.service.DepartmentBillingMaster;
 import com.maharecruitment.gov.in.invoice.service.IndianCurrencyToWordsConverter;
-import com.maharecruitment.gov.in.invoice.service.ManpowerMarginFormula;
+import com.maharecruitment.gov.in.invoice.service.GrRateService;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceAmountCalculator;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceNumberGenerator;
 import com.maharecruitment.gov.in.invoice.service.TaxInvoiceViewMapper;
 import com.maharecruitment.gov.in.invoice.service.model.TaxInvoiceAmountBreakdown;
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationRate;
-import com.maharecruitment.gov.in.master.entity.RateMaster;
 import com.maharecruitment.gov.in.master.repository.ManpowerDesignationRateRepository;
-import com.maharecruitment.gov.in.master.repository.RateMasterRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -66,13 +63,12 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
 
     private final DepartmentProjectApplicationRepository applicationRepository;
     private final DepartmentRegistrationRepository registrationRepository;
-    private final DepartmentTaxRateMasterRepository taxRateMasterRepository;
     private final DepartmentProjectApplicationActivityRepository activityRepository;
     private final MahaItProfileRepository mahaItProfileRepository;
     private final UserService userService;
     private final DepartmentTaxInvoiceRepository invoiceRepository;
     private final ManpowerDesignationRateRepository designationRateRepository;
-    private final RateMasterRepository rateMasterRepository;
+    private final GrRateService grRates;
     private final TaxInvoiceNumberGenerator numberGenerator;
     private final TaxInvoiceAmountCalculator amountCalculator;
     private final IndianCurrencyToWordsConverter currencyToWordsConverter;
@@ -82,26 +78,24 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
     public DepartmentTaxInvoiceServiceImpl(
             DepartmentProjectApplicationRepository applicationRepository,
             DepartmentRegistrationRepository registrationRepository,
-            DepartmentTaxRateMasterRepository taxRateMasterRepository,
             DepartmentProjectApplicationActivityRepository activityRepository,
             MahaItProfileRepository mahaItProfileRepository,
             UserService userService,
             DepartmentTaxInvoiceRepository invoiceRepository,
             ManpowerDesignationRateRepository designationRateRepository,
-            RateMasterRepository rateMasterRepository,
+            GrRateService grRates,
             TaxInvoiceNumberGenerator numberGenerator,
             TaxInvoiceAmountCalculator amountCalculator,
             IndianCurrencyToWordsConverter currencyToWordsConverter,
             TaxInvoiceViewMapper viewMapper, DepartmentBillingMaster billingMaster) {
         this.applicationRepository = applicationRepository;
         this.registrationRepository = registrationRepository;
-        this.taxRateMasterRepository = taxRateMasterRepository;
         this.activityRepository = activityRepository;
         this.mahaItProfileRepository = mahaItProfileRepository;
         this.userService = userService;
         this.invoiceRepository = invoiceRepository;
         this.designationRateRepository = designationRateRepository;
-        this.rateMasterRepository = rateMasterRepository;
+        this.grRates = grRates;
         this.numberGenerator = numberGenerator;
         this.amountCalculator = amountCalculator;
         this.currencyToWordsConverter = currencyToWordsConverter;
@@ -295,7 +289,8 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
 
         LocalDate issueDate = resolveIssueDate(application);
         LocalDate referenceDate = resolveReferenceDate(application, issueDate);
-        List<InvoiceLineBuildResult> lineItemResults = buildLineItems(requirements, issueDate);
+        var schedule = grRates.schedule();
+        List<InvoiceLineBuildResult> lineItemResults = buildLineItems(requirements, issueDate, schedule);
         List<DepartmentTaxInvoiceLineItemEntity> lineItems = lineItemResults.stream()
                 .map(InvoiceLineBuildResult::lineItem)
                 .toList();
@@ -322,8 +317,8 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
         var billing = billingMaster.findByCode(application.getDepartmentId(), application.getProjectCode())
                 .orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
                         trimToNull(registration.getGstNo()), resolveBillingAddress(registration), null, null));
-        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
-                taxableBase, billing.gstin(), taxRateMasterRepository.findApplicableTaxRates(issueDate));
+        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGrGst(
+                taxableBase, billing.gstin(), schedule.config().gst());
         MahaItProfile profile = resolveActiveProfile();
 
         String requestId = requireText(application.getRequestId(), "Request id");
@@ -376,10 +371,8 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
 
     private List<InvoiceLineBuildResult> buildLineItems(
             List<DepartmentProjectResourceRequirementEntity> requirements,
-            LocalDate issueDate) {
+            LocalDate issueDate, GrRateService.Schedule schedule) {
         List<InvoiceLineBuildResult> lineItems = new ArrayList<>();
-        BigDecimal agencyCommissionMultiplier = resolveCommissionMultiplier("AGENCY");
-        BigDecimal mahaItCommissionMultiplier = resolveCommissionMultiplier("MAHAIT");
 
         int lineNumber = 1;
         for (DepartmentProjectResourceRequirementEntity requirement : requirements) {
@@ -393,28 +386,16 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
             Integer quantity = requirePositive(requirement.getRequiredQuantity(), "Resource requirement quantity");
             Integer durationInMonths = requirePositive(requirement.getDurationInMonths(),
                     "Resource requirement duration");
-            BigDecimal ratePerMonth = resolveMasterMonthlyRate(requirement, issueDate);
-            if (ratePerMonth.compareTo(ZERO) <= 0) {
+            var source = resolveMasterMonthlyRate(requirement, issueDate);
+            if (source.getGrossMonthlyCtc() == null || source.getGrossMonthlyCtc().signum() <= 0) {
                 throw new TaxInvoiceException("Resource requirement monthly rate must be greater than zero.");
             }
-
-            BigDecimal manpowerAmount = ratePerMonth
-                    .multiply(BigDecimal.valueOf(quantity))
-                    .multiply(BigDecimal.valueOf(durationInMonths))
-                    .setScale(2, RoundingMode.HALF_UP);
-            ManpowerMarginFormula.Result margin = ManpowerMarginFormula.compute(
-                    manpowerAmount, agencyCommissionMultiplier, mahaItCommissionMultiplier);
-            BigDecimal agencyCommissionAmount = margin.agencyMargin();
-            BigDecimal mahaItCommissionAmount = margin.mahaItServiceCharges();
-            BigDecimal taxableAmount = margin.resourceRate();
-
-            if (taxableAmount.compareTo(ZERO) <= 0) {
-                throw new TaxInvoiceException("Resource requirement total cost must be greater than zero.");
-            }
-
-            BigDecimal loadedRate = taxableAmount.divide(
-                    BigDecimal.valueOf(quantity.longValue() * durationInMonths.longValue()),
-                    2, RoundingMode.HALF_UP);
+            var price = schedule.price(source);
+            BigDecimal units = BigDecimal.valueOf(quantity.longValue() * durationInMonths.longValue());
+            BigDecimal loadedRate = price.rate();
+            BigDecimal agencyCommissionAmount = price.agencyMargin().multiply(units);
+            BigDecimal mahaItCommissionAmount = price.mahaItMargin().multiply(units);
+            BigDecimal taxableAmount = loadedRate.multiply(units);
 
             DepartmentTaxInvoiceLineItemEntity lineItem = DepartmentTaxInvoiceLineItemEntity.builder()
                     .departmentProjectResourceRequirementId(requirement.getDepartmentProjectResourceRequirementId())
@@ -436,7 +417,7 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
         return lineItems;
     }
 
-    private BigDecimal resolveMasterMonthlyRate(
+    private ManpowerDesignationRate resolveMasterMonthlyRate(
             DepartmentProjectResourceRequirementEntity requirement,
             LocalDate issueDate) {
         Long designationId = requirement.getDesignationId();
@@ -456,15 +437,7 @@ public class DepartmentTaxInvoiceServiceImpl implements DepartmentTaxInvoiceServ
                                 + " (designationId=" + designationId
                                 + ", levelCode=" + levelCode
                                 + ", date=" + lookupDate + ")."));
-        return normalizeCurrency(rate.getGrossMonthlyCtc());
-    }
-
-    private BigDecimal resolveCommissionMultiplier(String type) {
-        BigDecimal percentage = rateMasterRepository.findByTypeIgnoreCase(type)
-                .filter(rate -> "Y".equalsIgnoreCase(trimToNull(rate.getActiveFlag())))
-                .map(RateMaster::getRate)
-                .orElse(new BigDecimal("10.00"));
-        return percentage.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+        return rate;
     }
 
     private MahaItProfile resolveActiveProfile() {

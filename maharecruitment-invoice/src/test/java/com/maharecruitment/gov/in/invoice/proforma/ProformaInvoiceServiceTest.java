@@ -148,7 +148,7 @@ class ProformaInvoiceServiceTest {
         TaxInvoiceGenerationFilter selection = new TaxInvoiceGenerationFilter();
         selection.setProjectId(2L);
         when(repository.findSelection(7L)).thenReturn(Optional.of(selection));
-        when(taxInvoices.generate(eq("PI-7"), eq(selection), any(TaxInvoiceView.class),
+        when(taxInvoices.generateFromProforma(eq("PI-7"), eq(selection), any(TaxInvoiceView.class),
                 any(TaxInvoiceBillingDetails.class), eq("gen@x.org"))).thenReturn(42L);
         when(repository.linkTaxInvoice(7L, 42L)).thenReturn(true);
 
@@ -157,7 +157,7 @@ class ProformaInvoiceServiceTest {
         org.mockito.ArgumentCaptor<TaxInvoiceView> view = org.mockito.ArgumentCaptor.forClass(TaxInvoiceView.class);
         org.mockito.ArgumentCaptor<TaxInvoiceBillingDetails> details =
                 org.mockito.ArgumentCaptor.forClass(TaxInvoiceBillingDetails.class);
-        verify(taxInvoices).generate(eq("PI-7"), eq(selection), view.capture(), details.capture(), eq("gen@x.org"));
+        verify(taxInvoices).generateFromProforma(eq("PI-7"), eq(selection), view.capture(), details.capture(), eq("gen@x.org"));
         assertThat(view.getValue().getDocumentTitle()).isEqualTo("TAX INVOICE");
         assertThat(view.getValue().getLineItems()).hasSize(1);
         assertThat(details.getValue().getDeptRefNumber()).isEqualTo("WO-1");
@@ -178,7 +178,7 @@ class ProformaInvoiceServiceTest {
 
         when(repository.lockById(7L)).thenReturn(Optional.of(approved("{}", 99L)));
         assertThat(service.generateTaxInvoice(7L, GENERATOR)).isEqualTo(99L);
-        verify(taxInvoices, never()).generate(any(), any(), any(), any(), any());
+        verify(taxInvoices, never()).generateFromProforma(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -189,12 +189,12 @@ class ProformaInvoiceServiceTest {
                 Optional.of(approved("{}", 42L)));
         var selection = new TaxInvoiceGenerationFilter();
         when(repository.findSelection(7L)).thenReturn(Optional.of(selection));
-        when(taxInvoices.generate(eq("PI-7-after-99"), eq(selection), any(), any(), eq("gen@x.org"))).thenReturn(42L);
+        when(taxInvoices.generateFromProforma(eq("PI-7-after-99"), eq(selection), any(), any(), eq("gen@x.org"))).thenReturn(42L);
         when(repository.linkTaxInvoice(7L, 42L)).thenReturn(true);
 
         assertThat(service.generateTaxInvoice(7L, GENERATOR)).isEqualTo(42L);
         assertThat(service.generateTaxInvoice(7L, GENERATOR)).isEqualTo(42L);
-        verify(taxInvoices).generate(eq("PI-7-after-99"), eq(selection), any(), any(), eq("gen@x.org"));
+        verify(taxInvoices).generateFromProforma(eq("PI-7-after-99"), eq(selection), any(), any(), eq("gen@x.org"));
         verify(repository).addAction(7L, "TAX_INVOICE_GENERATED", ProformaStatus.APPROVED, "gen@x.org", 3,
                 "Replaced tax invoice ID 99 with tax invoice ID 42");
     }

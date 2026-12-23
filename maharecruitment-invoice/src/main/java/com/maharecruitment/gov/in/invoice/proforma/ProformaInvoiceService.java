@@ -56,6 +56,12 @@ public class ProformaInvoiceService {
                 || preview.getTotalAmount() == null || preview.getTotalAmount().signum() <= 0) {
             throw new TaxInvoiceException("Preview an invoice with billable employees before generating it.");
         }
+        taxInvoiceService.lockBillingLines(preview.getLineItems());
+        existing = repository.findIdByToken(token).orElse(null);
+        if (existing != null) {
+            return existing;
+        }
+        taxInvoiceService.checkProformaDays(selection.getProjectId(), preview.getLineItems());
         TaxInvoiceView invoice = objectMapper.convertValue(preview, TaxInvoiceView.class);
         details.applyTo(invoice);
         taxInvoiceService.recalculateGst(invoice);
@@ -203,7 +209,7 @@ public class ProformaInvoiceService {
         if (record.taxInvoiceInactive()) {
             token += "-after-" + record.taxInvoiceId();
         }
-        long taxInvoiceId = taxInvoiceService.generate(token, selection, invoice, details, actor.loginId());
+        long taxInvoiceId = taxInvoiceService.generateFromProforma(token, selection, invoice, details, actor.loginId());
         if (!repository.linkTaxInvoice(id, taxInvoiceId)) {
             throw new TaxInvoiceException("Unable to link the tax invoice to its approved proforma invoice.");
         }

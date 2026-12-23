@@ -24,6 +24,16 @@ public class TaxInvoiceAmountCalculator {
             List<DepartmentTaxRateMasterEntity> rates) {
         BigDecimal cgstRate = componentRate(rates, "CGST");
         BigDecimal sgstRate = componentRate(rates, "SGST");
+        return applyGst(baseAmount, gstin, cgstRate, sgstRate);
+    }
+
+    public TaxInvoiceAmountBreakdown calculateGrGst(BigDecimal baseAmount, String gstin, BigDecimal totalPercentage) {
+        BigDecimal half = totalPercentage.divide(BigDecimal.valueOf(2));
+        return applyGst(baseAmount, gstin, half, half);
+    }
+
+    private TaxInvoiceAmountBreakdown applyGst(BigDecimal baseAmount, String gstin,
+            BigDecimal cgstRate, BigDecimal sgstRate) {
         String number = gstin == null ? "" : gstin.trim();
         if (number.matches("[0-9]{2}.*") && !number.startsWith("27")) {
             return calculate(baseAmount, BigDecimal.ZERO, BigDecimal.ZERO, cgstRate.add(sgstRate));

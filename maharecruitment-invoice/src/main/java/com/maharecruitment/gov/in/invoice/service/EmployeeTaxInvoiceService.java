@@ -50,6 +50,17 @@ public class EmployeeTaxInvoiceService {
     @Transactional
     public long generate(String token, TaxInvoiceGenerationFilter selection, TaxInvoiceView preview,
             TaxInvoiceBillingDetails details, String actor) {
+        return generate(token, selection, preview, details, actor, false);
+    }
+
+    @Transactional
+    public long generateFromProforma(String token, TaxInvoiceGenerationFilter selection, TaxInvoiceView preview,
+            TaxInvoiceBillingDetails details, String actor) {
+        return generate(token, selection, preview, details, actor, true);
+    }
+
+    private long generate(String token, TaxInvoiceGenerationFilter selection, TaxInvoiceView preview,
+            TaxInvoiceBillingDetails details, String actor, boolean converting) {
         Long existingId = repository.findIdByGenerationToken(token).orElse(null);
         if (existingId != null) {
             return existingId;
@@ -59,17 +70,12 @@ public class EmployeeTaxInvoiceService {
             throw new TaxInvoiceException("Preview an invoice with billable employees before generating it.");
         }
         List<TaxInvoiceLineItemView> lines = preview.getLineItems();
-        if (lines.stream().anyMatch(line -> line.getEmployeeId() == null || line.getBilledFrom() == null
-                || line.getBilledTo() == null)) {
-            throw new TaxInvoiceException("The preview is out of date. Load employees and preview the invoice again.");
-        }
-        // Lock the employees, then re-check, so two users cannot bill the same employee days at the same time.
-        repository.lockEmployeesForInvoicing(lines.stream().map(TaxInvoiceLineItemView::getEmployeeId).toList());
+        lockBillingLines(lines);
         existingId = repository.findIdByGenerationToken(token).orElse(null);
         if (existingId != null) {
             return existingId;
         }
-        rejectAlreadyInvoicedEmployees(lines);
+        checkBillingDays(selection.getProjectId(), lines, converting);
         // Copy the trusted preview so a failed save or concurrent request cannot change the session draft.
         TaxInvoiceView invoice = objectMapper.convertValue(preview, TaxInvoiceView.class);
         details.applyTo(invoice);
@@ -95,7 +101,29 @@ public class EmployeeTaxInvoiceService {
         gstService.recalculate(invoice);
     }
 
-    private void rejectAlreadyInvoicedEmployees(List<TaxInvoiceLineItemView> lines) {
+    @Transactional
+    public void lockBillingLines(List<TaxInvoiceLineItemView> lines) {
+        if (lines.stream().anyMatch(line -> line.getEmployeeId() == null || line.getBilledFrom() == null
+                || line.getBilledTo() == null || line.getBilledTo().isBefore(line.getBilledFrom()))) {
+            throw new TaxInvoiceException("The preview is out of date. Load employees and preview the invoice again.");
+        }
+        repository.lockEmployeesForInvoicing(lines.stream().map(TaxInvoiceLineItemView::getEmployeeId).toList());
+    }
+
+    public void checkProformaDays(Long projectId, List<TaxInvoiceLineItemView> lines) {
+        checkBillingDays(projectId, lines, false);
+    }
+
+    private void checkBillingDays(Long projectId, List<TaxInvoiceLineItemView> lines, boolean converting) {
+        var requested = lines.stream().collect(java.util.stream.Collectors.groupingBy(TaxInvoiceLineItemView::getEmployeeId));
+        for (var employeeLines : requested.values()) {
+            employeeLines.sort(java.util.Comparator.comparing(TaxInvoiceLineItemView::getBilledFrom));
+            for (int i = 1; i < employeeLines.size(); i++) {
+                if (!employeeLines.get(i).getBilledFrom().isAfter(employeeLines.get(i - 1).getBilledTo())) {
+                    throw new TaxInvoiceException("The same employee has overlapping billing dates in this invoice.");
+                }
+            }
+        }
         for (TaxInvoiceLineItemView line : lines) {
             List<InvoicedEmployee> invoiced = repository.findInvoicedEmployees(
                     List.of(line.getEmployeeId()), line.getBilledFrom(), line.getBilledTo());
@@ -105,6 +133,24 @@ public class EmployeeTaxInvoiceService {
                         + existing.tiNumber() + " for " + DATE_FORMAT.format(existing.billedFrom()) + " to "
                         + DATE_FORMAT.format(existing.billedTo())
                         + ". Load employees and preview the invoice again.");
+            }
+        }
+        // Conversion consumes an existing reservation. The tax-line check above still applies.
+        if (converting) {
+            return;
+        }
+        LocalDate from = lines.stream().map(TaxInvoiceLineItemView::getBilledFrom).min(LocalDate::compareTo).orElseThrow();
+        LocalDate to = lines.stream().map(TaxInvoiceLineItemView::getBilledTo).max(LocalDate::compareTo).orElseThrow();
+        for (String snapshot : repository.overlappingProformas(projectId, from, to)) {
+            TaxInvoiceView saved = readInvoice(snapshot);
+            for (var prior : saved.getLineItems()) {
+                for (var line : requested.getOrDefault(prior.getEmployeeId(), List.of())) {
+                    if ((prior.getBilledFrom() == null || !prior.getBilledFrom().isAfter(line.getBilledTo()))
+                            && (prior.getBilledTo() == null || !prior.getBilledTo().isBefore(line.getBilledFrom()))) {
+                        throw new TaxInvoiceException(line.getEmployeeName() + " is already included in proforma "
+                                + saved.getTiNumber() + " for overlapping dates. Use the existing proforma.");
+                    }
+                }
             }
         }
     }
@@ -121,6 +167,10 @@ public class EmployeeTaxInvoiceService {
     public TaxInvoiceView getInvoice(long id) {
         String snapshot = repository.findSnapshotById(id)
                 .orElseThrow(() -> new TaxInvoiceNotFoundException("Generated tax invoice was not found."));
+        return readInvoice(snapshot);
+    }
+
+    private TaxInvoiceView readInvoice(String snapshot) {
         try {
             return objectMapper.readValue(snapshot, TaxInvoiceView.class);
         } catch (JsonProcessingException ex) {

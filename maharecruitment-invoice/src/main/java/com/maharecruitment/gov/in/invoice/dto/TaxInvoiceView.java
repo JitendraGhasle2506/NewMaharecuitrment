@@ -26,6 +26,8 @@ public class TaxInvoiceView {
     @Builder.Default
     private String documentTitle = "PROFORMA INVOICE";
 
+    // Keep the original GST percentage through preview and submission.
+    private BigDecimal grGstPercentage;
     private Long departmentTaxInvoiceId;
     private Long departmentProjectApplicationId;
     private Long departmentRegistrationId;
@@ -145,7 +147,7 @@ public class TaxInvoiceView {
                         .description(designation)
                         .requiredPeriodDisplay(item.getRequiredPeriodDisplay() == null ? null
                                 : item.getRequiredPeriodDisplay().replace('-', '/'))
-                        .grossRateDisplay(IndianAmount.format(item.getRatePerMonth()))
+                        .grossRateDisplay(IndianAmount.format(item.getRatePerMonth()).replaceFirst("\\.00$", ""))
                         .sacHsn(item.getSacHsn())
                         .quantity(1)
                         .ratePerMonth(item.getRatePerMonth())

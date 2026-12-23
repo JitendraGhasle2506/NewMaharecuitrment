@@ -446,7 +446,7 @@
                         <tr th:each="item, stat : ${invoice.designationLines}">
                             <td class="sr" th:text="${stat.count}">1</td>
                             <td class="desc" th:text="${item.description}">Business Analyst</td>
-                            <td class="gr" th:text="${pi ? #strings.replace(item.grossRateDisplay, ',', '') : '&#8377;&#160;' + item.grossRateDisplay}">1,65,705.00</td>
+                            <td class="gr" th:text="${'&#8377;&#160;' + item.grossRateDisplay}">1,65,705.00</td>
                             <td class="per" th:text="${item.requiredPeriodDisplay}">01/09/2026 to 30/09/2026</td>
                             <td class="sac" th:text="${item.sacHsn}">998313</td>
                             <td class="qty" th:text="${#numbers.formatDecimal(item.quantity, 1, 2, 'POINT')}">2.00</td>

@@ -78,6 +78,7 @@ class EmployeeTaxInvoicePersistenceTest {
             try (var statement = connection.createStatement()) {
                 statement.execute("""
                         create table employee_proforma_invoice (
+                            project_id bigint, period_start date, period_end date, invoice_snapshot text,
                             id bigint primary key, pi_number varchar(30) not null, tax_invoice_id bigint,
                             status varchar(30) not null default 'APPROVED',
                             generated_by varchar(255) not null default 'auditor@example.com',
@@ -351,6 +352,32 @@ class EmployeeTaxInvoicePersistenceTest {
         assertThat(proformas.linkTaxInvoice(7L, replacement)).isTrue();
         assertThat(proformas.findAvailableForTaxInvoice(null)).isEmpty();
         assertThat(proformas.linkTaxInvoice(7L, direct)).isFalse();
+    }
+
+    @Test
+    void proformaReservesEmployeeDaysUntilConversion() throws Exception {
+        var line = preview.getLineItems().getFirst();
+        line.setEmployeeId(501L);
+        line.setBilledTo(LocalDate.of(2026, 9, 15));
+        jdbc.update("""
+                insert into employee_proforma_invoice
+                    (id, pi_number, project_id, period_start, period_end, invoice_snapshot)
+                values (7, 'PI-7', 2, date '2026-09-01', date '2026-09-30', ?)
+                """, JsonMapper.builder().findAndAddModules().build().writeValueAsString(preview));
+        line.setBilledFrom(LocalDate.of(2026, 9, 15));
+        assertThatThrownBy(() -> service.checkProformaDays(2L, preview.getLineItems()))
+                .isInstanceOf(TaxInvoiceException.class).hasMessageContaining("proforma");
+        assertThatThrownBy(() -> generate(UUID.randomUUID().toString(), 501L))
+                .isInstanceOf(TaxInvoiceException.class).hasMessageContaining("proforma");
+        service.checkProformaDays(3L, preview.getLineItems());
+        line.setBilledFrom(LocalDate.of(2026, 9, 16));
+        line.setBilledTo(LocalDate.of(2026, 9, 30));
+        service.checkProformaDays(2L, preview.getLineItems());
+        line.setBilledFrom(LocalDate.of(2026, 9, 1));
+        line.setBilledTo(LocalDate.of(2026, 9, 15));
+        service.generateFromProforma("PI-7", filter, preview, details, "auditor@example.com");
+        assertThatThrownBy(() -> service.generateFromProforma("PI-8", filter, preview, details, "auditor@example.com"))
+                .isInstanceOf(TaxInvoiceException.class).hasMessageContaining("already invoiced");
     }
 
     @Test

@@ -31,6 +31,7 @@
                 <div class="card-body">
                     <nav class="designation-rate-nav mb-3" aria-label="Master data links">
                         <span class="designation-rate-nav-label">Master data</span>
+                        <a class="btn btn-outline-secondary btn-sm" th:if="${canConfigureGr}" th:href="@{/admin/gr-rates}">GR rate settings</a>
                         <a class="btn btn-outline-secondary btn-sm" th:href="@{/master/resource-levels}">Resource Levels</a>
                         <a class="btn btn-outline-secondary btn-sm" th:href="@{/master/designations}">Designations</a>
                         <a class="btn btn-primary btn-sm" th:href="@{/master/designation-rates}" aria-current="page">Designation Rates</a>

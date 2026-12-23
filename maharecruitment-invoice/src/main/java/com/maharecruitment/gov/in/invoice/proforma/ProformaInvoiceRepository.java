@@ -178,7 +178,7 @@ public class ProformaInvoiceRepository {
     }
 
     private static final String FILTER = """
-            where (cast(:generatedBy as varchar) is null or generated_by = :generatedBy)
+            where (cast(:generatedBy as varchar) is null or lower(generated_by) = lower(:generatedBy))
               and (cast(:status as varchar) is null or status = :status)
               and (cast(:fromDate as date) is null or pi_date >= cast(:fromDate as date))
               and (cast(:toDate as date) is null or pi_date <= cast(:toDate as date))

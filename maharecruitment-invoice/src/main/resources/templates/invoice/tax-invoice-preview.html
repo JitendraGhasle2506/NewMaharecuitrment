@@ -691,7 +691,7 @@
                         <th>Required Period</th>
                         <th>SAC/HSN</th>
                         <th>Qty</th>
-                        <th>Rate</th>
+                        <th>GR Rate</th>
                         <th>Total Amount</th>
                     </tr>
                 </thead>
@@ -705,7 +705,7 @@
                         <td class="text-center" data-label="Required Period" th:text="${item.requiredPeriodDisplay}">01-12-2025 to 31-12-2025</td>
                         <td class="text-center" data-label="SAC/HSN" th:text="${item.sacHsn}">998313</td>
                         <td class="text-center" data-label="Qty" th:text="${item.quantity}">2</td>
-                        <td class="text-right" data-label="Rate">&#8377; <span th:text="${item.ratePerMonthDisplay}">1,65,705.00</span>
+                        <td class="text-right" data-label="GR Rate">&#8377; <span th:text="${item.grossRateDisplay ?: item.ratePerMonthDisplay}">1,65,705.00</span>
                         </td>
                         <td class="text-right" data-label="Total Amount">&#8377; <span th:text="${item.totalAmountDisplay}">3,31,410.00</span>
                         </td>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>GR rate settings</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Master', 'GR rate settings', ~{::section})}">
+<section class="container-fluid py-3">
+    <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
+        <h1 class="h4 mb-0">GR rate settings</h1>
+        <a th:href="@{/master/designation-rates}">Designation rates</a>
+    </div>
+    <p class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></p>
+    <p class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></p>
+    <div class="card p-3 mb-3">
+        <h2 class="h6">Resource man-month rate</h2>
+        <p class="small text-muted">Each margin is rounded separately before adding it to CTC. GST applies to the taxable amount after proration. Changes affect new invoices only.</p>
+        <form method="post" th:action="@{/admin/gr-rates}" class="row g-2 align-items-end">
+            <label class="col-6 col-lg-2">Salary (%)
+                <input class="form-control form-control-sm" required type="number" min="0.0001" max="100" step="0.0001" name="salary" th:value="${config.salary()}">
+            </label>
+            <label class="col-6 col-lg-2">Agency (%)
+                <input class="form-control form-control-sm" required type="number" min="0" max="100" step="0.0001" name="agency" th:value="${config.agency()}">
+            </label>
+            <label class="col-6 col-lg-2">MahaIT (%)
+                <input class="form-control form-control-sm" required type="number" min="0" max="100" step="0.0001" name="mahaIt" th:value="${config.mahaIt()}">
+            </label>
+            <label class="col-6 col-lg-2">GST (%)
+                <input class="form-control form-control-sm" required type="number" min="0" max="100" step="0.001" name="gst" th:value="${config.gst()}">
+            </label>
+            <label class="col-6 col-lg-2">Decimal places
+                <input class="form-control form-control-sm" required type="number" min="0" max="2" name="scale" th:value="${config.scale()}">
+            </label>
+            <label class="col-6 col-lg-2">Rounding mode
+                <select name="mode" class="form-select form-select-sm">
+                    <option th:each="mode : ${modes}" th:value="${mode}" th:text="${mode}" th:selected="${mode == config.mode()}"></option>
+                </select>
+            </label>
+            <div><button class="btn btn-sm btn-primary">Save settings</button></div>
+        </form>
+    </div>
+    <div class="card p-3">
+        <h2 class="h6">Approved rates by designation</h2>
+        <p class="small text-muted">Leave the approved amount blank to use the formula alone. A mismatch blocks billing unless you select Override for a difference of up to one rupee. Clear the amount and uncheck Override to remove an approval.</p>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle small">
+                <thead><tr><th>Designation / level</th><th>Effective from</th><th>CTC</th><th>Agency</th><th>MahaIT</th><th>GR before GST</th><th>Validation</th><th>Approved amount (INR)</th></tr></thead>
+                <tbody>
+                <tr th:each="row : ${rows}" th:id="|rate-${row.id()}|" th:with="a=${row.approval()},price=${row.calculated()}">
+                    <td th:text="|${row.designation()} / ${row.level()}|"></td>
+                    <td th:text="${row.effectiveFrom()}"></td>
+                    <td th:text="${row.ctc()}"></td>
+                    <td th:text="${price.agencyMargin()}"></td>
+                    <td th:text="${price.mahaItMargin()}"></td>
+                    <td class="fw-semibold" th:text="${price.rate()}"></td>
+                    <td>
+                        <span th:if="${a == null}">Unverified</span>
+                        <span class="text-success" th:if="${a != null and a.amount().compareTo(price.rate()) == 0}">Matched</span>
+                        <th:block th:if="${a != null and a.amount().compareTo(price.rate()) != 0}">
+                            <span class="text-primary" th:if="${a.override() and a.withinRounding(price.rate())}">Override applied</span>
+                            <span class="text-danger" th:unless="${a.override() and a.withinRounding(price.rate())}">Mismatch</span>
+                        </th:block>
+                    </td>
+                    <td>
+                        <form method="post" th:action="@{/admin/gr-rates/approval}" class="d-flex gap-2 align-items-center">
+                            <input type="hidden" name="id" th:value="${row.id()}">
+                            <input type="number" name="amount" min="0.01" step="0.01" class="form-control form-control-sm" style="min-width:110px"
+                                   th:aria-label="|Approved GR for ${row.designation()} ${row.level()}|" th:value="${a?.amount()}">
+                            <label class="text-nowrap"><input type="checkbox" name="override" value="true" th:checked="${a != null and a.override()}"> Override</label>
+                            <button class="btn btn-outline-primary btn-sm">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</th:block>
+</body>
+</html>

@@ -64,6 +64,9 @@ public class DesignationRatePageController {
                 designation -> designation,
                 (first, second) -> first));
 
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        model.addAttribute("canConfigureGr", authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(role -> "ROLE_ADMIN".equals(role.getAuthority())));
         model.addAttribute("rates", rates);
         model.addAttribute("designationId", designationId);
         model.addAttribute("includeInactive", includeInactive);

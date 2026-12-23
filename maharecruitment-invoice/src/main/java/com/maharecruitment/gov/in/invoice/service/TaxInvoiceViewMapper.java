@@ -131,6 +131,7 @@ public class TaxInvoiceViewMapper {
                 .durationInMonths(entity.getDurationInMonths())
                 .ratePerMonth(entity.getRatePerMonth())
                 .totalAmount(entity.getTotalAmount())
+                .grossRateDisplay(com.maharecruitment.gov.in.invoice.dto.IndianAmount.format(entity.getRatePerMonth()).replaceFirst("\\.00$", ""))
                 .ratePerMonthDisplay(displayFormatter.formatAmount(entity.getRatePerMonth()))
                 .totalAmountDisplay(displayFormatter.formatAmount(entity.getTotalAmount()))
                 .build();

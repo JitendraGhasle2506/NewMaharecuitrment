@@ -19,7 +19,6 @@ import com.maharecruitment.gov.in.common.mahaitprofile.entity.MahaItProfile;
 import com.maharecruitment.gov.in.common.mahaitprofile.repository.MahaItProfileRepository;
 import com.maharecruitment.gov.in.department.entity.DepartmentProjectApplicationEntity;
 import com.maharecruitment.gov.in.department.repository.DepartmentProjectApplicationRepository;
-import com.maharecruitment.gov.in.department.repository.DepartmentTaxRateMasterRepository;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceLineItemView;
 import com.maharecruitment.gov.in.invoice.dto.TaxInvoiceView;
 import com.maharecruitment.gov.in.invoice.entity.DepartmentTaxInvoiceEntity;
@@ -28,9 +27,7 @@ import com.maharecruitment.gov.in.invoice.service.model.TaxInvoiceAmountBreakdow
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationMaster;
 import com.maharecruitment.gov.in.master.entity.ManpowerDesignationRate;
 import com.maharecruitment.gov.in.master.entity.ProjectMst;
-import com.maharecruitment.gov.in.master.entity.RateMaster;
 import com.maharecruitment.gov.in.master.repository.ManpowerDesignationRateRepository;
-import com.maharecruitment.gov.in.master.repository.RateMasterRepository;
 import com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity;
 import com.maharecruitment.gov.in.recruitment.entity.EmployeeProjectMappingEntity;
 
@@ -48,10 +45,9 @@ public class EmployeeTaxInvoiceBuilder {
 
     private final DepartmentRegistrationRepository registrationRepository;
     private final DepartmentProjectApplicationRepository applicationRepository;
-    private final DepartmentTaxRateMasterRepository taxRateMasterRepository;
     private final MahaItProfileRepository mahaItProfileRepository;
     private final ManpowerDesignationRateRepository designationRateRepository;
-    private final RateMasterRepository rateMasterRepository;
+    private final GrRateService grRates;
     private final TaxInvoiceAmountCalculator amountCalculator;
     private final IndianCurrencyToWordsConverter currencyToWordsConverter;
     private final TaxInvoiceDisplayFormatter displayFormatter;
@@ -61,20 +57,18 @@ public class EmployeeTaxInvoiceBuilder {
     public EmployeeTaxInvoiceBuilder(
             DepartmentRegistrationRepository registrationRepository,
             DepartmentProjectApplicationRepository applicationRepository,
-            DepartmentTaxRateMasterRepository taxRateMasterRepository,
             MahaItProfileRepository mahaItProfileRepository,
             ManpowerDesignationRateRepository designationRateRepository,
-            RateMasterRepository rateMasterRepository,
+            GrRateService grRates,
             TaxInvoiceAmountCalculator amountCalculator,
             IndianCurrencyToWordsConverter currencyToWordsConverter,
             TaxInvoiceDisplayFormatter displayFormatter,
             TaxInvoiceViewMapper viewMapper, DepartmentBillingMaster billingMaster) {
         this.registrationRepository = registrationRepository;
         this.applicationRepository = applicationRepository;
-        this.taxRateMasterRepository = taxRateMasterRepository;
         this.mahaItProfileRepository = mahaItProfileRepository;
         this.designationRateRepository = designationRateRepository;
-        this.rateMasterRepository = rateMasterRepository;
+        this.grRates = grRates;
         this.amountCalculator = amountCalculator;
         this.currencyToWordsConverter = currencyToWordsConverter;
         this.displayFormatter = displayFormatter;
@@ -104,8 +98,7 @@ public class EmployeeTaxInvoiceBuilder {
         }
 
         LocalDate issueDate = LocalDate.now();
-        BigDecimal agencyCommissionMultiplier = resolveCommissionMultiplier("AGENCY");
-        BigDecimal mahaItCommissionMultiplier = resolveCommissionMultiplier("MAHAIT");
+        var schedule = grRates.schedule();
 
         List<EmployeeLine> lines = new ArrayList<>();
         for (EmployeeProjectMappingEntity mapping : mappings) {
@@ -113,8 +106,7 @@ public class EmployeeTaxInvoiceBuilder {
                     mapping.getEmployee(),
                     periodStart,
                     periodEnd,
-                    agencyCommissionMultiplier,
-                    mahaItCommissionMultiplier, proforma);
+                    schedule);
             if (line != null) {
                 lines.add(line);
             }
@@ -139,9 +131,9 @@ public class EmployeeTaxInvoiceBuilder {
         Long billingDepartmentId = departmentId != null ? departmentId : project.getDepartmentId();
         var billing = billingMaster.find(billingDepartmentId, project.getProjectId()).orElseGet(() -> new DepartmentBillingMaster.BillingDetails(
                 registration == null ? null : trimToNull(registration.getGstNo()), resolveBillingAddress(registration), null, null));
-        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGst(
+        TaxInvoiceAmountBreakdown breakdown = amountCalculator.calculateGrGst(
                 taxableBase, billing.gstin(),
-                taxRateMasterRepository.findApplicableTaxRates(issueDate));
+                schedule.config().gst());
         MahaItProfile profile = resolveActiveProfile();
 
         // Built only to reuse the shared view mapping (masking, amount formatting, QR); never persisted.
@@ -191,6 +183,7 @@ public class EmployeeTaxInvoiceBuilder {
 
         TaxInvoiceView view = viewMapper.toView(invoice);
         // Billing editors need the original value, not the shared read-only mapper's masked GST.
+        view.setGrGstPercentage(schedule.config().gst());
         view.setClientGstNumber(invoice.getClientGstNumber());
         view.setPanNumber(invoice.getPanNumber());
         view.setGstNumber(invoice.getGstNumber());
@@ -210,8 +203,7 @@ public class EmployeeTaxInvoiceBuilder {
             EmployeeEntity employee,
             LocalDate periodStart,
             LocalDate periodEnd,
-            BigDecimal agencyCommissionMultiplier,
-            BigDecimal mahaItCommissionMultiplier, boolean proforma) {
+            GrRateService.Schedule schedule) {
         if (employee == null) {
             return null;
         }
@@ -241,33 +233,22 @@ public class EmployeeTaxInvoiceBuilder {
                 to);
 
         // Prorate per calendar month: full month = full monthly rate, partial month = days worked / days in month.
-        BigDecimal manpowerAmount = ZERO;
+        BigDecimal agencyCommissionAmount = ZERO;
+        BigDecimal mahaItCommissionAmount = ZERO;
+        BigDecimal taxableAmount = ZERO;
         BigDecimal loadedMonthlyRate = ZERO;
-        BigDecimal proformaAmount = ZERO;
         for (LocalDate segmentStart = from; !segmentStart.isAfter(to);
                 segmentStart = segmentStart.withDayOfMonth(1).plusMonths(1)) {
             LocalDate monthEnd = segmentStart.withDayOfMonth(segmentStart.lengthOfMonth());
             LocalDate segmentEnd = monthEnd.isAfter(to) ? to : monthEnd;
-            BigDecimal monthlyRate = resolveMonthlyRate(rates, segmentStart, employeeName, designation, levelCode);
-            long daysWorked = ChronoUnit.DAYS.between(segmentStart, segmentEnd) + 1;
-            manpowerAmount = manpowerAmount.add(monthlyRate
-                    .multiply(BigDecimal.valueOf(daysWorked))
-                    .divide(BigDecimal.valueOf(segmentStart.lengthOfMonth()), 2, RoundingMode.HALF_UP));
-            loadedMonthlyRate = ManpowerMarginFormula.compute(
-                    monthlyRate, agencyCommissionMultiplier, mahaItCommissionMultiplier).resourceRate();
-            if (proforma) {
-                // Round the effective monthly GR rate once, before prorating days and calculating GST.
-                loadedMonthlyRate = loadedMonthlyRate.setScale(0, RoundingMode.HALF_UP).setScale(2);
-                proformaAmount = proformaAmount.add(loadedMonthlyRate.multiply(BigDecimal.valueOf(daysWorked))
-                        .divide(BigDecimal.valueOf(segmentStart.lengthOfMonth()), 2, RoundingMode.HALF_UP));
-            }
+            var price = schedule.price(resolveMonthlyRate(rates, segmentStart, employeeName, designation, levelCode));
+            long days = ChronoUnit.DAYS.between(segmentStart, segmentEnd) + 1;
+            int monthDays = segmentStart.lengthOfMonth();
+            loadedMonthlyRate = price.rate();
+            agencyCommissionAmount = agencyCommissionAmount.add(prorate(price.agencyMargin(), days, monthDays));
+            mahaItCommissionAmount = mahaItCommissionAmount.add(prorate(price.mahaItMargin(), days, monthDays));
+            taxableAmount = taxableAmount.add(prorate(loadedMonthlyRate, days, monthDays));
         }
-
-        ManpowerMarginFormula.Result margin = ManpowerMarginFormula.compute(
-                manpowerAmount, agencyCommissionMultiplier, mahaItCommissionMultiplier);
-        BigDecimal agencyCommissionAmount = margin.agencyMargin();
-        BigDecimal mahaItCommissionAmount = margin.mahaItServiceCharges();
-        BigDecimal taxableAmount = proforma ? proformaAmount : margin.resourceRate();
 
         TaxInvoiceLineItemView lineItem = TaxInvoiceLineItemView.builder()
                 .description(buildDescription(employeeName, designation))
@@ -291,7 +272,11 @@ public class EmployeeTaxInvoiceBuilder {
         return new EmployeeLine(lineItem, agencyCommissionAmount, mahaItCommissionAmount, taxableAmount);
     }
 
-    private BigDecimal resolveMonthlyRate(
+    private BigDecimal prorate(BigDecimal amount, long days, int monthDays) {
+        return amount.multiply(BigDecimal.valueOf(days)).divide(BigDecimal.valueOf(monthDays), 2, RoundingMode.HALF_UP);
+    }
+
+    private ManpowerDesignationRate resolveMonthlyRate(
             List<ManpowerDesignationRate> rates,
             LocalDate date,
             String employeeName,
@@ -300,11 +285,8 @@ public class EmployeeTaxInvoiceBuilder {
         return rates.stream()
                 .filter(rate -> rate.getEffectiveFrom() != null && !rate.getEffectiveFrom().isAfter(date))
                 .filter(rate -> rate.getEffectiveTo() == null || !rate.getEffectiveTo().isBefore(date))
-                .map(ManpowerDesignationRate::getGrossMonthlyCtc)
-                .filter(Objects::nonNull)
-                .filter(rate -> rate.compareTo(BigDecimal.ZERO) > 0)
+                .filter(rate -> rate.getGrossMonthlyCtc() != null && rate.getGrossMonthlyCtc().signum() > 0)
                 .findFirst()
-                .map(rate -> rate.setScale(2, RoundingMode.HALF_UP))
                 .orElseThrow(() -> new TaxInvoiceException(
                         "Designation monthly rate is not configured in master for employee " + employeeName
                                 + " (" + designation.getDesignationName() + ", level " + levelCode
@@ -362,14 +344,6 @@ public class EmployeeTaxInvoiceBuilder {
                 .or(() -> departmentRegistrations.stream().findFirst())
                 // An unregistered department can supply billing details in the employee invoice preview.
                 .orElse(null);
-    }
-
-    private BigDecimal resolveCommissionMultiplier(String type) {
-        BigDecimal percentage = rateMasterRepository.findByTypeIgnoreCase(type)
-                .filter(rate -> "Y".equalsIgnoreCase(trimToNull(rate.getActiveFlag())))
-                .map(RateMaster::getRate)
-                .orElse(new BigDecimal("10.00"));
-        return percentage.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
     }
 
     private MahaItProfile resolveActiveProfile() {

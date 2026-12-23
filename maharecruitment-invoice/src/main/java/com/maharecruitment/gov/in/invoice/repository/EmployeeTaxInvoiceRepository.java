@@ -111,6 +111,15 @@ public class EmployeeTaxInvoiceRepository {
                         rs.getDate("billed_from").toLocalDate(), rs.getDate("billed_to").toLocalDate()));
     }
 
+    public List<String> overlappingProformas(Long projectId, LocalDate from, LocalDate to) {
+        return jdbc.queryForList("""
+                select invoice_snapshot from employee_proforma_invoice
+                where project_id = :project and status <> 'CANCELLED'
+                  and period_start <= :to and period_end >= :from
+                """, new MapSqlParameterSource("project", projectId).addValue("from", from).addValue("to", to),
+                String.class);
+    }
+
     /** Serialises invoice generation per employee until the surrounding transaction ends. */
     public void lockEmployeesForInvoicing(Collection<Long> employeeIds) {
         employeeIds.stream().distinct().sorted().forEach(employeeId -> jdbc.query(

@@ -38,6 +38,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.spring6.view.ThymeleafViewResolver;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
@@ -323,8 +324,10 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         assertThat(invoice.getBilledTo()).isEqualTo("Original department");
         verify(savedInvoices).save(eq(token), argThat(filter -> filter.getProjectId().equals(2L)), any(), any());
         byte[] png = Base64.getDecoder().decode(finalInvoice.getQrCodeDataUrl().split(",", 2)[1]);
-        String qr = new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(
-                new BufferedImageLuminanceSource(ImageIO.read(new ByteArrayInputStream(png)))))).getText();
+        // The generated PNG contains only the QR symbol, with no rotation or surrounding page.
+        var bitmap = new BinaryBitmap(new HybridBinarizer(
+                new BufferedImageLuminanceSource(ImageIO.read(new ByteArrayInputStream(png)))));
+        String qr = new MultiFormatReader().decode(bitmap, java.util.Map.of(DecodeHintType.PURE_BARCODE, true)).getText();
         assertThat(qr).contains("MAHAIT TAX INVOICE", "REQUEST ID: REQ-NEW", "BILLED TO: Entered recipient", "TOTAL: INR 1180.00");
         assertThat(result.getResponse().getContentAsString()).contains("id=\"printBtn\"", "REQ-NEW")
                 .contains(">TAX INVOICE</h3>", "Maharashtra Information Technology Corporation Limited.")

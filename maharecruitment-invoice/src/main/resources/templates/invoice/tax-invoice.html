@@ -161,7 +161,7 @@
                                         <th colspan="2">Description</th>
                                         <th>SAC/HSN</th>
                                         <th>Qty</th>
-                                        <th>Rate</th>
+                                        <th>GR Rate</th>
                                         <th>Total Amount</th>
                                     </tr>
 
@@ -180,7 +180,7 @@
                                         <td class="text-center" th:text="${item.sacHsn}">998313</td>
                                         <td class="text-center" th:text="${item.quantity}">1</td>
                                         <td class="text-right"
-                                            th:text="|&#8377;&#160;${#numbers.formatDecimal(item.ratePerMonth,1,2)}|">0.00
+                                            th:text="|&#8377;&#160;${item.grossRateDisplay ?: item.ratePerMonthDisplay}|">0.00
                                         </td>
                                         <td class="text-right"
                                             th:text="|&#8377;&#160;${#numbers.formatDecimal(item.totalAmount,1,2)}|">0.00
