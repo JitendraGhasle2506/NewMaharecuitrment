@@ -91,7 +91,16 @@ public class EmployeeBankAccountMasterController extends AbstractMasterControlle
     @Override
     protected List<MasterPage.Field> fields(EmployeeBankAccount editing) {
         boolean edit = editing != null;
-        List<MasterPage.Option> employees = mahaitEmployees().values().stream()
+        Map<Long, EmployeeEntity> selectable = employeeRepository.findActiveMahait().stream()
+                .collect(Collectors.toMap(EmployeeEntity::getEmployeeId, e -> e, (a, b) -> a, LinkedHashMap::new));
+        if (edit) {
+            // Keep the row's current employee selectable even if no longer active.
+            EmployeeEntity current = mahaitEmployees().get(editing.getEmployeeId());
+            if (current != null) {
+                selectable.putIfAbsent(current.getEmployeeId(), current);
+            }
+        }
+        List<MasterPage.Option> employees = selectable.values().stream()
                 .map(e -> new MasterPage.Option(String.valueOf(e.getEmployeeId()), dash(e.getEmployeeCode()) + " - " + e.getFullName()))
                 .toList();
         List<MasterPage.Option> branches = branchRepository.findByActiveTrueOrderByBankNameAscBranchNameAsc().stream()
@@ -100,7 +109,7 @@ public class EmployeeBankAccountMasterController extends AbstractMasterControlle
                 .toList();
         return List.of(
                 MasterPage.Field.select("employeeId", "MAHAIT employee", edit ? String.valueOf(editing.getEmployeeId()) : "",
-                        true, edit ? "The employee cannot be changed; add a new row for another employee." : "Only MAHAIT employees are listed.",
+                        true, edit ? "The employee cannot be changed; add a new row for another employee." : "Only active MAHAIT employees are listed.",
                         employees),
                 MasterPage.Field.select("branchId", "Bank branch", edit ? String.valueOf(editing.getBranch().getId()) : "", true,
                         "Add missing banks and branches on Bank master and Bank branches.", branches),
@@ -131,6 +140,9 @@ public class EmployeeBankAccountMasterController extends AbstractMasterControlle
             Long employeeId = Long.valueOf(required(params, "employeeId", "Employee"));
             if (!mahaitEmployees().containsKey(employeeId)) {
                 throw new IllegalArgumentException("Employee is not a MAHAIT employee");
+            }
+            if (!"ACTIVE".equalsIgnoreCase(String.valueOf(mahaitEmployees().get(employeeId).getStatus()).trim())) {
+                throw new IllegalArgumentException("Employee is not active");
             }
             if (repository.existsByEmployeeId(employeeId)) {
                 throw new IllegalArgumentException("This employee already has a bank account; edit the existing row");
