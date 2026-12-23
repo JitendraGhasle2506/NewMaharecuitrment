@@ -95,11 +95,14 @@ public class ProformaInvoiceService {
 
     public static final int EXPORT_LIMIT = 10_000;
 
-    /** Generators see only their own invoices; reviewers and approvers see all of them. One page at a time. */
+    private String ownerFilter(ProformaActor actor, ProformaInvoiceFilter filter) {
+        return actor.canGenerate() && filter.status() != ProformaStatus.APPROVED ? actor.loginId() : null;
+    }
+
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<ProformaInvoiceListItem> list(ProformaActor actor,
             ProformaInvoiceFilter filter, org.springframework.data.domain.Pageable pageable) {
-        String owner = actor.canGenerate() ? actor.loginId() : null;
+        String owner = ownerFilter(actor, filter);
         long total = repository.count(owner, filter);
         List<ProformaInvoiceListItem> items = total == 0 ? List.of()
                 : repository.list(owner, filter, pageable.getPageSize(), (int) pageable.getOffset());
@@ -109,12 +112,13 @@ public class ProformaInvoiceService {
     /** Everything matching the filter, up to the export limit, for download. */
     @Transactional(readOnly = true)
     public List<ProformaInvoiceListItem> export(ProformaActor actor, ProformaInvoiceFilter filter) {
-        return repository.list(actor.canGenerate() ? actor.loginId() : null, filter, EXPORT_LIMIT, 0);
+        return repository.list(ownerFilter(actor, filter), filter, EXPORT_LIMIT, 0);
     }
 
     /** Whether this actor may open the invoice. */
     public boolean canView(ProformaActor actor, ProformaInvoiceRecord record) {
-        return !actor.canGenerate() || actor.loginId().equalsIgnoreCase(record.generatedBy());
+        return record.status() == ProformaStatus.APPROVED || !actor.canGenerate()
+                || actor.loginId().equalsIgnoreCase(record.generatedBy());
     }
 
     @Transactional
@@ -224,7 +228,8 @@ public class ProformaInvoiceService {
     private void requireConversionAccess(ProformaActor actor, ProformaInvoiceRecord record) {
         requireRole(actor != null && actor.canGenerateTaxInvoice(),
                 "Your Finance level is not allowed to generate tax invoices.");
-        requireRole(canView(actor, record), "You can use only the proforma invoices you are allowed to open.");
+        requireRole(actor.loginId().equalsIgnoreCase(record.generatedBy()),
+                "Only the original generator can convert this proforma into a tax invoice.");
         requireRole(record.status() == ProformaStatus.APPROVED,
                 "The tax invoice can be generated only after the proforma invoice is approved.");
     }

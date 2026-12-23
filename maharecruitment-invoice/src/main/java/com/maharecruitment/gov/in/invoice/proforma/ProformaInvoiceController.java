@@ -301,7 +301,7 @@ public class ProformaInvoiceController {
         try {
             ProformaInvoiceRecord record = proformaService.get(id);
             if (!proformaService.canView(actor, record)) {
-                throw new AccessDeniedException("You can open only the proforma invoices you generated.");
+                throw new AccessDeniedException("You can open your own proformas and approved proformas.");
             }
             TaxInvoiceView invoice = proformaService.getInvoice(id);
             boolean canResubmit = record.status() == ProformaStatus.RETURNED && actor.canGenerate()
@@ -315,10 +315,11 @@ public class ProformaInvoiceController {
                     (actor.canReview() && record.status() == ProformaStatus.PENDING_REVIEW)
                             || (actor.canApprove() && record.status() == ProformaStatus.PENDING_APPROVAL));
             model.addAttribute("canResubmit", canResubmit);
+            boolean owner = actor.loginId().equalsIgnoreCase(record.generatedBy());
             model.addAttribute("canGenerateTaxInvoice",
-                    actor.canGenerateTaxInvoice() && record.status() == ProformaStatus.APPROVED
+                    owner && actor.canGenerateTaxInvoice() && record.status() == ProformaStatus.APPROVED
                             && !record.hasActiveTaxInvoice());
-            model.addAttribute("taxInvoiceUrl", !record.hasActiveTaxInvoice() ? null
+            model.addAttribute("taxInvoiceUrl", !record.hasActiveTaxInvoice() || (actor.canGenerate() && !owner) ? null
                     : "/invoice/tax-invoices/generate/invoices/" + record.taxInvoiceId());
             if (canResubmit) {
                 model.addAttribute("billingDetails", TaxInvoiceBillingDetails.from(invoice));
@@ -344,7 +345,7 @@ public class ProformaInvoiceController {
         ProformaActor actor = actor(authentication);
         ProformaInvoiceRecord record = proformaService.get(id);
         if (!proformaService.canView(actor, record)) {
-            throw new AccessDeniedException("You can open only the proforma invoices you generated.");
+            throw new AccessDeniedException("You can open your own proformas and approved proformas.");
         }
         byte[] body = ProformaPdfWriter.write(proformaService.getInvoice(id), record.piNumber());
         return org.springframework.http.ResponseEntity.ok()
