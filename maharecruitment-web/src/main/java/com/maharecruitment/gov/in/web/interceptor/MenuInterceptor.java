@@ -92,7 +92,7 @@ public class MenuInterceptor implements HandlerInterceptor {
         String roleSignature = String.join("|", roles) + "|payroll-last-v1";
         boolean finance = roles.contains("ROLE_FINANCE");
         if (finance) {
-            roleSignature += "|finance-service-v1";
+            roleSignature += "|finance-service-v2";
         }
         if (roles.contains("ROLE_AGENCY")) {
             roleSignature += "|preboarding-v1";
@@ -118,7 +118,8 @@ public class MenuInterceptor implements HandlerInterceptor {
         List<MstSubMenu> subMenus = mstSubMenuService.getSubMenusByMenuIdsAndRoleNames(menuIds, roles).stream()
                 .filter(subMenu -> navigationService.canAccessUrl(subMenu.getUrl(), roles))
                 .filter(subMenu -> !MY_PAYSLIPS_URL.equalsIgnoreCase(subMenu.getUrl()) || isMahaitEmployee(session))
-                .filter(subMenu -> allowMasters || !isFinanceMaster(subMenu.getUrl()))
+                .filter(subMenu -> DepartmentBillingMasterController.PATH.equals(subMenu.getUrl())
+                        ? finance : allowMasters || !isFinanceMaster(subMenu.getUrl()))
                 .toList();
         if (finance) {
             // Existing HR and Finance Management links may also be used by other roles.
@@ -219,7 +220,7 @@ public class MenuInterceptor implements HandlerInterceptor {
     }
 
     private static boolean isFinanceMaster(String url) {
-        return DepartmentBillingMasterController.PATH.equals(url) || "/auditor/gst-master".equals(url)
+        return "/auditor/gst-master".equals(url)
                 || "/invoice/proforma/settings".equals(url);
     }
 

@@ -35,7 +35,7 @@ public class DepartmentBillingMasterController {
 
     @GetMapping
     public String show(@RequestParam(required = false) Long projectId, Authentication authentication, Model model) {
-        actors.requireLevelOne(authentication);
+        model.addAttribute("canEditBilling", actors.requireFinanceLevel(authentication) == 1);
         var project = loadProjects(model, projectId);
         BillingForm form = project.flatMap(p -> master.find(p.departmentId(), projectId))
                 .map(d -> new BillingForm(projectId, d.billName(), d.tan(), d.gstin(), d.billingAddress()))
@@ -50,7 +50,7 @@ public class DepartmentBillingMasterController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             Authentication authentication, Model model) {
-        actors.requireLevelOne(authentication);
+        model.addAttribute("canEditBilling", actors.requireFinanceLevel(authentication) == 1);
         int pageSize = size < 1 ? 10 : Math.min(size, 100);
         String term = q == null ? "" : q.trim();
         String needle = term.toLowerCase(java.util.Locale.ROOT);
@@ -75,6 +75,7 @@ public class DepartmentBillingMasterController {
     public String save(@Valid @ModelAttribute("billing") BillingForm form, BindingResult errors,
             Authentication authentication, Model model, RedirectAttributes redirect) {
         actors.requireLevelOne(authentication);
+        model.addAttribute("canEditBilling", true);
         if (errors.hasErrors()) {
             return render(model, form.projectId());
         }

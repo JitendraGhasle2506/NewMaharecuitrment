@@ -32,8 +32,8 @@ class FinanceMenuInterceptorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3})
-    void financeLinksAppearOnceAndMastersRequireLevelOne(int level) {
+    @ValueSource(ints = {1, 2, 3, 4, 5})
+    void billingAppearsOnceAtEveryFinanceLevelAndOtherMastersRequireLevelOne(int level) {
         var auth = new UsernamePasswordAuthenticationToken("finance", null,
                 List.of(new SimpleGrantedAuthority("ROLE_FINANCE")));
         SecurityContextHolder.getContext().setAuthentication(auth);
@@ -57,7 +57,7 @@ class FinanceMenuInterceptorTest {
         new MenuInterceptor(menus, links, new RoleBasedNavigationService(), actors)
                 .preHandle(request, new MockHttpServletResponse(), new Object());
         assertThat(session.getAttribute("menus")).isEqualTo(List.of(finance));
-        assertThat(session.getAttribute("submenus")).isEqualTo(level == 1 ? entries : entries.subList(0, 3));
+        assertThat(session.getAttribute("submenus")).isEqualTo(level == 1 ? entries : entries.subList(0, 4));
         assertThat(request.getAttribute("breadcrumbParent")).isEqualTo("Finance Service");
     }
 

@@ -116,6 +116,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 "auditor@example.com", "unused");
         when(service.getDepartmentOptions()).thenReturn(
                 List.of(new TaxInvoiceGenerationOptionView(1L, "General Administration", null, 1L, null)));
+        when(actors.requireFinanceLevel(auditor)).thenReturn(1);
         when(billingMaster.projects()).thenReturn(List.of(new DepartmentBillingMaster.Project(2L, "Project", "Public Works Department", 1L)));
         when(billingMaster.find(1L, 2L)).thenReturn(Optional.of(
                 new DepartmentBillingMaster.BillingDetails("27AAKCM6988L1ZG", "Saved billing address", "Recipient", "ABCD12345E")));
@@ -142,7 +143,14 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         mvc.perform(post(path).principal(auditor).param("projectId", "2").param("billName", "Recipient").param("tan", "ABCD12345E")
                         .param("gstin", "PENDING").param("billingAddress", "Updated billing address"))
                 .andExpect(redirectedUrl(path + "?projectId=2"));
-        verify(actors, times(4)).requireLevelOne(auditor);
+        verify(actors, times(2)).requireFinanceLevel(auditor);
+        verify(actors, times(2)).requireLevelOne(auditor);
+
+        when(actors.requireFinanceLevel(auditor)).thenReturn(5);
+        mvc.perform(get(path).principal(auditor).param("projectId", "2"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saved billing address")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("disabled=\"disabled\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Save billing details"))));
     }
 
     @Test

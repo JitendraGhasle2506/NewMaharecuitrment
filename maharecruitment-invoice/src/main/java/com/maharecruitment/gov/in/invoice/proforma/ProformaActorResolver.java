@@ -63,8 +63,15 @@ public class ProformaActorResolver {
         }
     }
 
+    public int requireFinanceLevel(Authentication authentication) {
+        if (!isFinanceUser(authentication)) {
+            throw new AccessDeniedException("Finance access is required.");
+        }
+        return level(login(authentication));
+    }
+
     public void requireLevelOne(Authentication authentication) {
-        if (!isFinanceUser(authentication) || level(login(authentication)) != 1) {
+        if (requireFinanceLevel(authentication) != 1) {
             throw new AccessDeniedException("Only Finance Level 1 can manage finance masters.");
         }
     }

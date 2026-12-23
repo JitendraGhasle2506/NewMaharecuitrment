@@ -18,7 +18,7 @@
             <div class="header bm-header">
                 <div>
                     <h2>Department Billing Master</h2>
-                    <p class="mb-0 mt-1">Set the recipient details for new proforma and tax invoices.</p>
+                    <p class="mb-0 mt-1">Department recipient details for new proforma and tax invoices.</p>
                 </div>
                 <a class="btn btn-outline-primary bm-link-btn"
                    th:href="@{/auditor/department-billing-master/records(projectId=${billing.projectId()})}">
@@ -67,12 +67,13 @@
                     <ul class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}">
                         <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
                     </ul>
-                    <p class="form-text bm-hint" th:if="${billing.projectId() == null}">
+                    <p class="form-text bm-hint" th:unless="${canEditBilling}">Select a project to view its billing details. Only Finance Level 1 can save changes.</p>
+                    <p class="form-text bm-hint" th:if="${canEditBilling and billing.projectId() == null}">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                         Select a project above to enable these fields. Enter the department name and address as they
                         should appear on the invoice, add TAN and GSTIN if applicable, then save.
                     </p>
-                    <fieldset th:disabled="${billing.projectId() == null}" aria-label="Billing details">
+                    <fieldset th:disabled="${!canEditBilling or billing.projectId() == null}" aria-label="Billing details">
                         <div class="billing-fields">
                             <div class="wide-field">
                                 <label class="form-label" for="billName">Department bill name <span aria-hidden="true">*</span></label>
@@ -97,7 +98,7 @@
                                           th:text="${billing.billingAddress()}"></textarea>
                             </div>
                         </div>
-                        <div class="billing-actions">
+                        <div class="billing-actions" th:if="${canEditBilling}">
                             <small><span aria-hidden="true">*</span> Required fields</small>
                             <div class="bm-action-buttons">
                                 <a class="btn btn-outline-secondary" th:href="@{/auditor/department-billing-master}">Reset</a>

@@ -17,7 +17,7 @@
                 </div>
                 <a class="btn btn-primary bm-link-btn"
                    th:href="@{/auditor/department-billing-master(projectId=${projectId})}">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add / Edit Billing Details
+                    <span th:text="${canEditBilling ? 'Add / Edit Billing Details' : 'View Billing Details'}"></span>
                 </a>
             </div>
 
@@ -76,7 +76,7 @@
                                 </td>
                                 <td class="c-act" data-label="Action">
                                     <a class="btn btn-sm btn-outline-primary bm-row-btn"
-                                       th:href="@{/auditor/department-billing-master(projectId=${entry.projectId()})}">Edit</a>
+                                       th:href="@{/auditor/department-billing-master(projectId=${entry.projectId()})}" th:text="${canEditBilling ? 'Edit' : 'View'}"></a>
                                 </td>
                             </tr>
                         </tbody>
