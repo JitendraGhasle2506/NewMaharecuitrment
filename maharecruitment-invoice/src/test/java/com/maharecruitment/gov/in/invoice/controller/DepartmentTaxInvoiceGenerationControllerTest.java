@@ -109,14 +109,15 @@ class DepartmentTaxInvoiceGenerationControllerTest {
                 1L, "E1", "Alex", "", "Developer", "L1", "", "", "", "Project", null, null, 30, null)));
     }
 
-    @Test
-    void billingMasterLoadsSavedDetailsAndValidatesBeforeSaving() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 2, 3, 4, 5})
+    void billingMasterLoadsSavedDetailsAndValidatesBeforeSaving(int level) throws Exception {
         String path = DepartmentBillingMasterController.PATH;
         var auditor = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
                 "auditor@example.com", "unused");
         when(service.getDepartmentOptions()).thenReturn(
                 List.of(new TaxInvoiceGenerationOptionView(1L, "General Administration", null, 1L, null)));
-        when(actors.requireFinanceLevel(auditor)).thenReturn(1);
+        when(actors.requireFinanceLevel(auditor)).thenReturn(level);
         when(billingMaster.projects()).thenReturn(List.of(new DepartmentBillingMaster.Project(2L, "Project", "Public Works Department", 1L)));
         when(billingMaster.find(1L, 2L)).thenReturn(Optional.of(
                 new DepartmentBillingMaster.BillingDetails("27AAKCM6988L1ZG", "Saved billing address", "Recipient", "ABCD12345E")));
@@ -131,6 +132,7 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         mvc.perform(get(path).principal(auditor).param("projectId", "2"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("disabled=\"disabled\""))))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Public Works Department")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Save billing details")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Saved billing address")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Recipient")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("ABCD12345E")));
@@ -143,14 +145,20 @@ class DepartmentTaxInvoiceGenerationControllerTest {
         mvc.perform(post(path).principal(auditor).param("projectId", "2").param("billName", "Recipient").param("tan", "ABCD12345E")
                         .param("gstin", "PENDING").param("billingAddress", "Updated billing address"))
                 .andExpect(redirectedUrl(path + "?projectId=2"));
-        verify(actors, times(2)).requireFinanceLevel(auditor);
-        verify(actors, times(2)).requireLevelOne(auditor);
+        verify(actors, times(4)).requireFinanceLevel(auditor);
+        verify(actors, never()).requireLevelOne(auditor);
+    }
 
-        when(actors.requireFinanceLevel(auditor)).thenReturn(5);
-        mvc.perform(get(path).principal(auditor).param("projectId", "2"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Saved billing address")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("disabled=\"disabled\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Save billing details"))));
+    @Test
+    void billingMasterRejectsNonFinanceSave() {
+        var employee = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                "employee", null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_EMPLOYEE")));
+        var resolver = new ProformaActorResolver(mock(com.maharecruitment.gov.in.auth.repository.UserRepository.class),
+                mock(com.maharecruitment.gov.in.invoice.proforma.ProformaLevelStageService.class));
+        var controller = new DepartmentBillingMasterController(billingMaster, resolver);
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> controller.save(null, null, employee, null, null));
+        verify(billingMaster, never()).save(anyLong(), any(), any());
     }
 
     @Test
