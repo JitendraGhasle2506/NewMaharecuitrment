@@ -1,0 +1,91 @@
+.iv-page {
+    container: vacancies / inline-size;
+    color: #183553;
+    font-size: 13px;
+    --line: #dce5ef;
+    --muted: #526881;
+}
+.iv-page :focus-visible { outline: 3px solid #77a7e6; outline-offset: 2px; }
+.iv-heading, .vacancy-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.iv-heading { justify-content: space-between; margin-bottom: 16px; }
+.iv-heading h2 { font-size: clamp(18px, 2.2cqi, 22px); font-weight: 700; margin: 0 0 4px; }
+.iv-heading p { color: var(--muted); margin: 0; }
+.iv-home, .iv-open {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 38px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+    border: 1px solid #cad9ea; border-radius: 8px; background: white; color: #195595; text-decoration: none;
+}
+.iv-home:hover, .iv-open:hover { color: white; background: #175998; border-color: #175998; }
+.iv-page .overview-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+.iv-page .overview-card, .iv-page .request-shell, .iv-page .empty-state {
+    border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 3px 10px #203b6106;
+}
+.iv-page .overview-card { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 13px; }
+.iv-page .overview-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.iv-page .overview-value { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 700; line-height: 1.2; }
+.iv-page .overview-value i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; font-size: 14px; }
+.iv-page .empty-state { padding: 36px 16px; text-align: center; color: var(--muted); }
+.vacancy-toolbar { padding: 14px 16px; }
+.vacancy-toolbar h3 { font-size: 16px; margin: 0; font-weight: 700; }
+#vacancyMatches { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#vacancySearch { margin-left: auto; width: min(100%, 360px); height: 40px; padding: 0 12px; border: 1px solid #bdccdf; border-radius: 8px; font-size: 13px; }
+#vacancyList [hidden] { display: none !important; }
+.iv-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.iv-table :is(th,td) { padding: 12px 6px; vertical-align: middle; overflow-wrap: anywhere; border-top: 1px solid var(--line); }
+.iv-table th { background: #f1f6fc; color: #425b79; font-size: 12px; }
+.iv-table th:first-child { width: 4%; }
+.iv-table tr > :first-child { text-align: center; color: var(--muted); }
+.iv-table th:nth-child(2), .iv-table th:nth-child(3) { width: 16%; }
+.iv-table th:nth-child(10) { width: 10%; }
+.iv-table th:last-child { width: 12%; }
+.iv-table .action-cell { text-align: center; }
+.iv-table tbody tr:hover { background: #f8fbff; }
+.iv-table .request-link { color: #12589c; text-decoration: none; font-weight: 700; }
+.iv-table .vacancy-project .request-link { color: #405773; font-weight: 500; }
+.iv-table .request-link:hover { text-decoration: underline; }
+.iv-page .metric-chip {
+    display: inline-flex; justify-content: center; align-items: center; min-width: 36px; min-height: 32px;
+    max-width: 100%; padding: 4px 7px; border-radius: 9px; font-weight: 700; text-decoration: none;
+}
+.iv-page a.metric-chip:hover { box-shadow: inset 0 0 0 1px currentColor; text-decoration: underline; }
+.iv-page .metric-neutral { background: #edf3fc; color: #295585; }
+.iv-page .metric-pending { background: #fff2d6; color: #885300; }
+.iv-page .metric-shortlisted { background: #e4f6ec; color: #15693c; }
+.iv-page .metric-rejected { background: #ffebee; color: #aa2639; }
+.iv-page .metric-scheduled { background: #e4f5fc; color: #096386; }
+.iv-page .metric-feedback { background: #f0edff; color: #573ca5; }
+
+@container vacancies (max-width: 1119px) {
+    .iv-table { display: block; }
+    .iv-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .iv-table tbody { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,380px),1fr)); gap: 12px; padding: 0 12px 12px; }
+    .iv-table tr { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+    .iv-table tr td { padding: 0; border: 0; grid-column: span 2; }
+    .iv-table tr td:first-child { display: none; }
+    .iv-table tr .vacancy-designation, .iv-table tr .vacancy-project { grid-column: 1/-1; }
+    .iv-table .vacancy-designation { font-size: 15px; }
+    .iv-table .vacancy-project { margin-top: -6px; }
+    .iv-table td[data-label]::before { display: block; content: attr(data-label); font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .iv-table td.text-center { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+    .iv-table .metric-chip { min-height: 40px; min-width: 44px; }
+    .iv-table tr td:nth-child(10), .iv-table tr .action-cell { grid-column: span 3; align-self: center; }
+    .iv-table tr .action-cell { text-align: right; }
+    .iv-open { min-height: 42px; }
+    #vacancyNoResults, #vacancyNoResults td:first-child { display: block; grid-column: 1/-1; }
+}
+@container vacancies (max-width: 930px) {
+    .iv-page .overview-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container vacancies (max-width: 640px) {
+    #vacancySearch { width: 100%; font-size: 16px; }
+    #vacancyMatches { margin-left: auto; }
+    .iv-page .overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .iv-page .overview-card { padding: 10px; }
+    .iv-page .overview-value { font-size: 18px; }
+    .iv-heading { gap: 8px; }
+}
+@container vacancies (max-width: 360px) {
+    .iv-table tr td.text-center { grid-column: span 3; }
+    .iv-table tr td:nth-child(10), .iv-table tr .action-cell { grid-column: 1/-1; }
+    .iv-open { width: 100%; }
+}

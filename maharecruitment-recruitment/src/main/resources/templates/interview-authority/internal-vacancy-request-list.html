@@ -5,245 +5,75 @@
     <meta charset="UTF-8">
     <title>Interview Shortlisting</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
-    <style>
-        .overview-grid {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .overview-card,
-        .request-shell {
-            border: 1px solid #d8e4f5;
-            border-radius: 14px;
-            background: #fff;
-        }
-
-        .overview-card {
-            padding: 14px 16px;
-            background: linear-gradient(180deg, #fbfdff 0%, #f3f8ff 100%);
-        }
-
-        .overview-label {
-            color: #607391;
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .35px;
-        }
-
-        .overview-value {
-            margin-top: 6px;
-            color: #163868;
-            font-size: 28px;
-            font-weight: 800;
-            line-height: 1;
-        }
-
-        .overview-note {
-            margin-top: 6px;
-            color: #6b7d99;
-            font-size: 12px;
-        }
-
-        .request-shell {
-            overflow: hidden;
-        }
-
-        .request-shell .table thead th {
-            background: #eef4ff;
-            color: #20406f;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: .25px;
-            white-space: nowrap;
-        }
-
-        .request-link {
-            color: #163e74;
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .request-link:hover {
-            color: #0d2c57;
-            text-decoration: underline;
-        }
-
-        .vacancy-toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 16px;
-            color: #163868;
-        }
-
-        .vacancy-toolbar label { margin: 0 auto 0 0; font-size: 15px; font-weight: 700; }
-        #vacancySearch { width: min(100%, 350px); font-size: 13px; border-radius: 8px; }
-        #vacancyMatches { font-size: 12px; color: #526581; }
-        #vacancyList .table :is(th, td) { padding: 10px 8px; font-size: 13px; vertical-align: middle; }
-        #vacancyList .table th { font-size: 12px; white-space: normal; text-transform: none; }
-        #vacancyList .table :is(.vacancy-designation, .vacancy-project) {
-            min-width: 145px;
-            max-width: 260px;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
-        #vacancyList .vacancy-project .request-link { color: #425773; font-weight: 500; }
-        #vacancyList .btn { font-size: 12px; border-radius: 7px; }
-        #vacancyList .metric-chip { min-width: 36px; font-variant-numeric: tabular-nums; }
-        #vacancyList [hidden] { display: none; }
-
-        .metric-chip {
-            display: inline-flex;
-            min-width: 52px;
-            justify-content: center;
-            align-items: center;
-            padding: 6px 10px;
-            border-radius: 999px;
-            border: 1px solid transparent;
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 1;
-        }
-
-        a.metric-chip {
-            text-decoration: none;
-            transition: transform .15s ease, box-shadow .15s ease;
-        }
-
-        a.metric-chip:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(17, 49, 94, 0.08);
-        }
-
-        .metric-neutral {
-            background: #eef3fb;
-            border-color: #d8e3f2;
-            color: #355175;
-        }
-
-        .metric-pending {
-            background: #fff5df;
-            border-color: #f0dfab;
-            color: #946200;
-        }
-
-        .metric-shortlisted {
-            background: #e7f8ee;
-            border-color: #b8e1c7;
-            color: #1f7a3d;
-        }
-
-        .metric-rejected {
-            background: #ffebee;
-            border-color: #f3c2c8;
-            color: #b42335;
-        }
-
-        .metric-scheduled {
-            background: #e8f7ff;
-            border-color: #bbe3f2;
-            color: #0a6d90;
-        }
-
-        .metric-feedback {
-            background: #f0edff;
-            border-color: #d4cbf5;
-            color: #5a3fad;
-        }
-
-        .action-cell {
-            text-align: right;
-            white-space: nowrap;
-        }
-
-        .empty-state {
-            border: 1px dashed #cfdbec;
-            border-radius: 14px;
-            padding: 28px 16px;
-            text-align: center;
-            color: #607391;
-            background: linear-gradient(180deg, #fcfdff 0%, #f5f9ff 100%);
-        }
-
-        @media (max-width: 1200px) {
-            .overview-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 768px) {
-            .overview-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .action-cell {
-                text-align: left;
-            }
-        }
-
-        @media (max-width: 576px) {
-            .overview-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/interview-vacancies.css(v=20261223)}">
+    <script defer th:src="@{/js/interview-vacancies.js(v=20261223)}"></script>
 </head>
 
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Interview Authority', 'Interview Shortlisting', ~{::section})}">
-        <section
+        <section class="iv-page"
             th:with="requestCount=${requestSummaries != null ? #lists.size(requestSummaries) : 0},
                      totalCandidates=${#lists.isEmpty(requestSummaries) ? 0 : #aggregates.sum(requestSummaries.![totalCandidates != null ? totalCandidates : 0])},
                      pendingReviewCandidates=${#lists.isEmpty(requestSummaries) ? 0 : #aggregates.sum(requestSummaries.![pendingReviewCandidates != null ? pendingReviewCandidates : 0])},
                      rejectedCandidates=${#lists.isEmpty(requestSummaries) ? 0 : #aggregates.sum(requestSummaries.![rejectedCandidates != null ? rejectedCandidates : 0])},
                      interviewScheduledCandidates=${#lists.isEmpty(requestSummaries) ? 0 : #aggregates.sum(requestSummaries.![interviewScheduledCandidates != null ? interviewScheduledCandidates : 0])},
                      feedbackSubmittedCandidates=${#lists.isEmpty(requestSummaries) ? 0 : #aggregates.sum(requestSummaries.![feedbackSubmittedCandidates != null ? feedbackSubmittedCandidates : 0])}">
-            <div class="card add-emp-card">
-                <div class="header d-flex justify-content-between align-items-center">
+            <div>
+                <div class="iv-heading">
                     <div>
                         <h2 class="mb-0">Interview Shortlisting</h2>
-                        <small class="text-muted">Select a designation to view candidates or a count to review a specific stage.</small>
+                        <p>Select a designation to view candidates or a count to review a specific stage.</p>
                     </div>
-                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/home}">
-                        Back to Home
+                    <a class="iv-home" th:href="@{/home}">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Home
                     </a>
                 </div>
 
-                <div class="card-body">
+                <div>
                     <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
                     <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
                     <div class="overview-grid">
                         <div class="overview-card">
                             <div class="overview-label">Assigned requests</div>
-                            <div class="overview-value" th:text="${requestCount}">0</div>
-                            <div class="overview-note">Created by you or assigned to you</div>
+                            <div class="overview-value">
+                                <i aria-hidden="true" class="fa-solid fa-briefcase metric-neutral"></i>
+                                <span th:text="${requestCount}">0</span>
+                            </div>
                         </div>
                         <div class="overview-card">
-                            <div class="overview-label">Total Candidates</div>
-                            <div class="overview-value" th:text="${totalCandidates}">0</div>
-                            <div class="overview-note">Across all assigned requests</div>
+                            <div class="overview-label">Total candidates</div>
+                            <div class="overview-value">
+                                <i aria-hidden="true" class="fa-solid fa-users metric-neutral"></i>
+                                <span th:text="${totalCandidates}">0</span>
+                            </div>
                         </div>
                         <div class="overview-card">
-                            <div class="overview-label">Pending Review</div>
-                            <div class="overview-value" th:text="${pendingReviewCandidates}">0</div>
-                            <div class="overview-note">Awaiting a shortlist decision</div>
+                            <div class="overview-label">Pending review</div>
+                            <div class="overview-value">
+                                <i aria-hidden="true" class="fa-solid fa-clock metric-pending"></i>
+                                <span th:text="${pendingReviewCandidates}">0</span>
+                            </div>
                         </div>
                         <div class="overview-card">
                             <div class="overview-label">Rejected</div>
-                            <div class="overview-value" th:text="${rejectedCandidates}">0</div>
-                            <div class="overview-note">Rejected by the request creator</div>
+                            <div class="overview-value">
+                                <i aria-hidden="true" class="fa-solid fa-user-xmark metric-rejected"></i>
+                                <span th:text="${rejectedCandidates}">0</span>
+                            </div>
                         </div>
                         <div class="overview-card">
-                            <div class="overview-label">My Feedback Submitted</div>
-                            <div class="overview-value" th:text="${feedbackSubmittedCandidates}">0</div>
-                            <div class="overview-note"
-                                 th:text="${'Feedback Pending: ' + interviewScheduledCandidates}">
-                                Feedback Pending: 0
+                            <div class="overview-label">Feedback pending</div>
+                            <div class="overview-value">
+                                <i aria-hidden="true" class="fa-solid fa-calendar-days metric-scheduled"></i>
+                                <span th:text="${interviewScheduledCandidates}">0</span>
+                            </div>
+                        </div>
+                        <div class="overview-card">
+                            <div class="overview-label">My feedback submitted</div>
+                            <div class="overview-value">
+                                <i aria-hidden="true" class="fa-solid fa-clipboard-check metric-feedback"></i>
+                                <span th:text="${feedbackSubmittedCandidates}">0</span>
                             </div>
                         </div>
                     </div>
@@ -255,26 +85,26 @@
 
                     <div th:if="${!#lists.isEmpty(requestSummaries)}" class="request-shell" id="vacancyList">
                         <div class="vacancy-toolbar">
-                            <label for="vacancySearch">Internal vacancies</label>
-                            <input type="search" class="form-control" id="vacancySearch" autocomplete="off"
-                                   aria-label="Search by designation, cell or project" placeholder="Search by designation, cell or project">
+                            <h3>Internal vacancies</h3>
                             <span id="vacancyMatches" role="status"></span>
+                            <input type="search" class="iv-search" id="vacancySearch" autocomplete="off"
+                                   aria-label="Search by designation, cell or project" placeholder="Search by designation, cell or project">
                         </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover table-sm align-middle mb-0">
+                        <div>
+                            <table class="iv-table" aria-label="Internal vacancies">
                                 <thead>
                                 <tr>
-                                    <th>#</th>
+                                    <th scope="col">#</th>
                                     <th scope="col">Designation</th>
-                                    <th>Cell or Project</th>
-                                    <th class="text-center">Total</th>
-                                    <th class="text-center">Pending</th>
-                                    <th class="text-center">Shortlisted</th>
-                                    <th class="text-center">Rejected</th>
-                                    <th class="text-center">Feedback Pending</th>
-                                    <th class="text-center">My Feedback</th>
-                                    <th>Latest submission</th>
-                                    <th class="action-cell">Action</th>
+                                    <th scope="col">Cell or Project</th>
+                                    <th scope="col" class="text-center">Total</th>
+                                    <th scope="col" class="text-center">Pending</th>
+                                    <th scope="col" class="text-center">Shortlisted</th>
+                                    <th scope="col" class="text-center">Rejected</th>
+                                    <th scope="col" class="text-center">Feedback Pending</th>
+                                    <th scope="col" class="text-center">My Feedback</th>
+                                    <th scope="col">Latest submission</th>
+                                    <th scope="col" class="action-cell">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -297,9 +127,10 @@
                                             Project
                                         </span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="Total">
                                         <a th:if="${summary.requestId != null and summary.totalCandidates != null and summary.totalCandidates > 0}"
                                            class="metric-chip metric-neutral"
+                                           th:attr="aria-label=${'Total: ' + #strings.trim(summary.designationNames ?: 'Vacancy')}"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId},filter='all')}"
                                            th:text="${summary.totalCandidates}">
                                             0
@@ -308,9 +139,10 @@
                                               class="metric-chip metric-neutral"
                                               th:text="${summary.totalCandidates != null ? summary.totalCandidates : 0}">0</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="Pending">
                                         <a th:if="${summary.requestId != null and summary.pendingReviewCandidates != null and summary.pendingReviewCandidates > 0}"
                                            class="metric-chip metric-pending"
+                                           th:attr="aria-label=${'Pending: ' + #strings.trim(summary.designationNames ?: 'Vacancy')}"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId},filter='pending')}"
                                            th:text="${summary.pendingReviewCandidates}">
                                             0
@@ -319,9 +151,10 @@
                                               class="metric-chip metric-pending"
                                               th:text="${summary.pendingReviewCandidates != null ? summary.pendingReviewCandidates : 0}">0</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="Shortlisted">
                                         <a th:if="${summary.requestId != null and summary.shortlistedCandidates != null and summary.shortlistedCandidates > 0}"
                                            class="metric-chip metric-shortlisted"
+                                           th:attr="aria-label=${'Shortlisted: ' + #strings.trim(summary.designationNames ?: 'Vacancy')}"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId},filter='shortlisted')}"
                                            th:text="${summary.shortlistedCandidates}">
                                             0
@@ -330,9 +163,10 @@
                                               class="metric-chip metric-shortlisted"
                                               th:text="${summary.shortlistedCandidates != null ? summary.shortlistedCandidates : 0}">0</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="Rejected">
                                         <a th:if="${summary.requestId != null and summary.rejectedCandidates != null and summary.rejectedCandidates > 0}"
                                            class="metric-chip metric-rejected"
+                                           th:attr="aria-label=${'Rejected: ' + #strings.trim(summary.designationNames ?: 'Vacancy')}"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId},filter='rejected')}"
                                            th:text="${summary.rejectedCandidates}">
                                             0
@@ -341,9 +175,10 @@
                                               class="metric-chip metric-rejected"
                                               th:text="${summary.rejectedCandidates != null ? summary.rejectedCandidates : 0}">0</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="Feedback pending">
                                         <a th:if="${summary.requestId != null and summary.interviewScheduledCandidates != null and summary.interviewScheduledCandidates > 0}"
                                            class="metric-chip metric-scheduled"
+                                           th:attr="aria-label=${'Feedback pending: ' + #strings.trim(summary.designationNames ?: 'Vacancy')}"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId},filter='scheduled')}"
                                            th:text="${summary.interviewScheduledCandidates}">
                                             0
@@ -352,9 +187,10 @@
                                               class="metric-chip metric-scheduled"
                                               th:text="${summary.interviewScheduledCandidates != null ? summary.interviewScheduledCandidates : 0}">0</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="My feedback">
                                         <a th:if="${summary.requestId != null and summary.feedbackSubmittedCandidates != null and summary.feedbackSubmittedCandidates > 0}"
                                            class="metric-chip metric-feedback"
+                                           th:attr="aria-label=${'My feedback: ' + #strings.trim(summary.designationNames ?: 'Vacancy')}"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId},filter='feedback')}"
                                            th:text="${summary.feedbackSubmittedCandidates}">
                                             0
@@ -363,15 +199,15 @@
                                               class="metric-chip metric-feedback"
                                               th:text="${summary.feedbackSubmittedCandidates != null ? summary.feedbackSubmittedCandidates : 0}">0</span>
                                     </td>
-                                    <td
+                                    <td data-label="Latest submission"
                                         th:text="${summary.latestSubmittedAt != null ? #temporals.format(summary.latestSubmittedAt, 'dd-MMM-yyyy HH:mm') : '-'}">
                                         -
                                     </td>
                                     <td class="action-cell">
                                         <a th:if="${summary.requestId != null}"
-                                           class="btn btn-primary btn-sm"
+                                           class="iv-open"
                                            th:href="@{/interview-authority/internal-vacancies/request/{requestId}/candidates(requestId=${summary.requestId})}">
-                                            View Candidates
+                                            View candidates
                                         </a>
                                         <span th:if="${summary.requestId == null}" class="text-muted">-</span>
                                     </td>
@@ -385,30 +221,6 @@
                     </div>
                 </div>
             </div>
-            <script>
-                (function () {
-                    const search = document.getElementById('vacancySearch');
-                    if (!search) return;
-                    const rows = Array.from(document.querySelectorAll('#vacancyList tbody tr:not(#vacancyNoResults)'),
-                        row => ({
-                            row,
-                            text: Array.from(row.querySelectorAll('.vacancy-designation, .vacancy-project'),
-                                cell => cell.textContent.trim()).join(' ').toLowerCase()
-                        }));
-                    function filterVacancies() {
-                        const query = search.value.trim().toLowerCase();
-                        let matches = 0;
-                        rows.forEach(({row, text}) => {
-                            row.hidden = !text.includes(query);
-                            if (!row.hidden) row.cells[0].textContent = ++matches;
-                        });
-                        document.getElementById('vacancyMatches').textContent = matches + ' of ' + rows.length;
-                        document.getElementById('vacancyNoResults').hidden = matches > 0;
-                    }
-                    search.addEventListener('input', filterVacancies);
-                    filterVacancies();
-                })();
-            </script>
         </section>
     </th:block>
 </body>
