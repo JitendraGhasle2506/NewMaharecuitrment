@@ -5,92 +5,89 @@
     <meta charset="UTF-8">
     <title>Menu Management</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/admin-menus.css(v=20261223)}">
+    <script th:src="@{/js/admin-management.js(v='20260806')}" defer></script>
 </head>
 
 <body>
     <th:block th:replace="~{header/header :: var-sidebar-header('Admin', 'Menu Management', ~{::section})}">
-        <section>
-            <div class="card add-emp-card">
-                <div class="header d-flex justify-content-between align-items-center">
-                    <h2>Menu Management</h2>
-                    <a class="btn btn-primary btn-sm" th:href="@{/admin/menus/new}">Add Menu</a>
+        <section class="menu-admin">
+            <div class="ma-panel">
+                <div class="ma-heading">
+                    <h2>Menu Management <span th:text="${menus.totalElements}">0</span></h2>
+                    <a class="ma-icon ma-primary" th:href="@{/admin/menus/new}" title="Add menu" aria-label="Add menu">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </a>
                 </div>
-                <div class="card-body">
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/roles}">Roles</a>
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}">Users</a>
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/role-menu-mappings}">Role Menu Mapping</a>
-                        <a class="btn btn-outline-primary btn-sm" th:href="@{/admin/menus}">Menus</a>
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/submenus}">Submenus</a>
-                    </div>
-
-                    <form autocomplete="off" class="row g-2 align-items-center mb-3" method="get" th:action="@{/admin/menus}">
-                        <input autocomplete="off" type="hidden" name="size" th:value="${pageSize}">
-                        <div class="col-md-6 col-lg-5">
-                            <input autocomplete="off" type="search"
-                                class="form-control"
-                                name="search"
-                                th:value="${searchTerm}"
-                                placeholder="Search by menu name, URL, role, type or status">
-                        </div>
-                        <div class="col-auto">
-                            <button type="submit" class="btn btn-primary btn-sm">Search</button>
-                            <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/menus(size=${pageSize})}">Clear</a>
-                        </div>
+                <div>
+                    <nav class="ma-nav" aria-label="Administration">
+                        <a th:href="@{/admin/roles}"><i class="fa-solid fa-user-shield" aria-hidden="true"></i>Roles</a>
+                        <a th:href="@{/admin/users}"><i class="fa-solid fa-users" aria-hidden="true"></i>Users</a>
+                        <a th:href="@{/admin/role-menu-mappings}"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>Role menu mapping</a>
+                        <a th:href="@{/admin/menus}" aria-current="page"><i class="fa-solid fa-list" aria-hidden="true"></i>Menus</a>
+                        <a th:href="@{/admin/submenus}"><i class="fa-solid fa-list-ul" aria-hidden="true"></i>Submenus</a>
+                    </nav>
+                    <form class="ma-search" method="get" role="search" th:action="@{/admin/menus}">
+                        <input type="hidden" name="size" th:value="${pageSize}">
+                        <input class="ma-query" type="search" name="search" th:value="${searchTerm}" autocomplete="off"
+                               aria-label="Search by menu name, URL, role, type or status" placeholder="Search menus, URLs, roles, types or status">
+                        <button type="submit" class="ma-icon ma-primary" title="Search" aria-label="Search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        </button>
+                        <a class="ma-icon" th:href="@{/admin/menus(size=${pageSize})}" title="Clear search" aria-label="Clear search">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </a>
                     </form>
+                    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+                    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
 
-                    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
-                    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
-
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-hover align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Type</th>
-                                    <th>URL</th>
-                                    <th>Status</th>
-                                    <th>Roles</th>
-                                    <th class="text-center">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:if="${menus.isEmpty()}">
-                                    <td colspan="7" class="text-center text-muted"
-                                        th:text="${#strings.isEmpty(searchTerm)} ? 'No records found' : 'No menus matched your search'">No records found</td>
-                                </tr>
-                                <tr th:each="menu : ${menus.content}">
-                                    <td th:text="${menu.menuId}"></td>
-                                    <td th:text="${menu.menuNameEnglish}"></td>
-                                    <td>
-                                        <span class="badge text-bg-light border"
-                                            th:text="${menu.isSubMenu == 0} ? 'Parent Menu' : 'Direct Link'"></span>
-                                    </td>
-                                    <td th:text="${menu.url != null ? menu.url : '-'}"></td>
-                                    <td>
-                                        <span class="badge"
-                                            th:classappend="${menu.isActive == 'Y'} ? ' text-bg-success' : ' text-bg-secondary'"
-                                            th:text="${menu.isActive == 'Y'} ? 'Active' : 'Inactive'"></span>
-                                    </td>
-                                    <td>
-                                        <span th:if="${menu.roles == null or menu.roles.isEmpty()}" class="text-muted">-</span>
-                                        <span th:each="role : ${menu.roles}" class="badge text-bg-light border me-1 mb-1"
-                                            th:text="${role.name}"></span>
-                                    </td>
-                                    <td class="text-center">
-                                        <a class="btn btn-outline-primary btn-sm"
-                                            th:href="@{/admin/menus/{id}/edit(id=${menu.menuId})}">Edit</a>
-                                        <form autocomplete="off" class="d-inline" th:action="@{/admin/menus/{id}/delete(id=${menu.menuId})}" method="post">
-                                            <input autocomplete="off" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                            <button type="submit" class="btn btn-outline-danger btn-sm"
-                                                onclick="return confirm('Delete this menu?')">Delete</button>
+                    <table class="ma-table" aria-label="Menus">
+                        <thead>
+                            <tr>
+                                <th scope="col">Menu</th>
+                                <th scope="col">URL</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Roles</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${menus.isEmpty()}">
+                                <td colspan="5" class="ma-empty" th:text="${#strings.isEmpty(searchTerm) ? 'No menus found' : 'No menus matched your search'}"></td>
+                            </tr>
+                            <tr class="ma-row" th:each="menu : ${menus.content}">
+                                <td>
+                                    <strong th:text="${menu.menuNameEnglish}"></strong>
+                                    <small>ID <span th:text="${menu.menuId}"></span> ·
+                                        <span th:text="${menu.isSubMenu == 0 ? 'Parent menu' : 'Direct link'}"></span>
+                                    </small>
+                                </td>
+                                <td class="ma-url" th:text="${menu.url != null ? menu.url : '—'}"></td>
+                                <td><span class="ma-status" th:classappend="${menu.isActive == 'Y' ? 'is-active' : 'is-inactive'}"
+                                          th:text="${menu.isActive == 'Y' ? 'Active' : 'Inactive'}"></span></td>
+                                <td class="ma-roles">
+                                    <span th:if="${menu.roles == null or menu.roles.isEmpty()}">No roles</span>
+                                    <span class="ma-role" th:each="role : ${menu.roles}" th:text="${role.name}"></span>
+                                </td>
+                                <td>
+                                    <div class="ma-actions">
+                                        <a class="ma-icon" th:href="@{/admin/menus/{id}/edit(id=${menu.menuId})}"
+                                           title="Edit menu" th:attr="aria-label=${'Edit ' + menu.menuNameEnglish}">
+                                            <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                        </a>
+                                        <form class="js-confirm-action" th:action="@{/admin/menus/{id}/delete(id=${menu.menuId})}"
+                                              method="post" data-confirm-message="Delete this menu?">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <button type="submit" class="ma-icon ma-delete" title="Delete menu"
+                                                    th:attr="aria-label=${'Delete ' + menu.menuNameEnglish}">
+                                                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                            </button>
                                         </form>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
 
                     <div class="app-pagination-shell"
                         th:if="${menus.totalPages > 1}"
