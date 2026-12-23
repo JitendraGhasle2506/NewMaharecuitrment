@@ -116,10 +116,12 @@ try {
         document.querySelector('.ac-revoke').addEventListener('submit', event => {window.cancelledRevocation = event.defaultPrevented; event.preventDefault();});
         document.querySelector('.ac-revoke button').click();`);
     assert.equal(await evaluate('window.cancelledRevocation'), true);
-    for (const width of [1440, 768, 375]) {
+    for (const width of [1440, 1000, 820, 768, 375, 320]) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 1080, deviceScaleFactor: 1, mobile: false });
         await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
         assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), true, `Overflow at ${width}px`);
+        assert.equal(await evaluate(`[...document.querySelectorAll('.ac-panel, .ac-register, .ac-table, .ac-dates')]
+            .every(el => el.scrollWidth <= el.clientWidth + 1)`), true, `Panel overflow at ${width}px`);
         const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
         await writeFile(join(artifacts, `${width}.png`), Buffer.from(screenshot.data, 'base64'));
     }

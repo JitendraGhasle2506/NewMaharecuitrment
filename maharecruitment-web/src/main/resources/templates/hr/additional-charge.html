@@ -7,7 +7,7 @@
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
-    <link rel="stylesheet" th:href="@{/css/additional-charge.css(v='20261015-2')}">
+    <link rel="stylesheet" th:href="@{/css/additional-charge.css(v='20261223-1')}">
     <script defer th:src="@{/assets/vendor/jquery/jquery-3.6.0.min.js}"></script>
     <script defer th:src="@{/assets/vendor/select2/select2.min.js}"></script>
     <script defer th:src="@{/js/additional-charge.js(v='20261015-3')}"></script>
@@ -72,7 +72,7 @@
             <article class="ac-panel ac-history">
                 <div class="ac-panel-title"><span class="ac-step">02</span><div><h2>Charge register <span class="ac-count" th:text="${charges.totalElements}">0</span></h2><p>Current, scheduled and previous assignments.</p></div></div>
                 <div th:if="${charges.empty}" class="ac-empty"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><h3>No additional charges yet</h3><p>Assign the first charge using the form.</p></div>
-                <div class="table-responsive" th:unless="${charges.empty}">
+                <div class="ac-register" th:unless="${charges.empty}">
                     <table class="table align-middle ac-table"><caption class="visually-hidden">Additional charge assignments</caption>
                         <thead><tr><th>Person / charge</th><th>Effective period</th><th>Status</th><th>Action</th></tr></thead>
                         <tbody><tr th:each="charge : ${charges.content}">
