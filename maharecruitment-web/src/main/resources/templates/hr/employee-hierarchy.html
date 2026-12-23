@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Employee Organizational Hierarchy</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
-    <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261216)}">
+    <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261223)}">
 </head>
 <body>
 <th:block th:replace="~{header/header :: var-sidebar-header('Employee Hierarchy', 'Human Resources', ~{::section})}">
@@ -36,7 +36,7 @@
             <div class="eh-filter-main">
                 <span class="eh-selection-icon" aria-hidden="true"><svg class="eh-icon"><use href="#eh-i-chart"/></svg></span>
                 <div class="eh-field eh-hod-field"><label for="ehHod">Head of department</label>
-                    <select id="ehHod" required><option value="">Loading HODs…</option></select></div>
+                    <select id="ehHod" class="eh-hod-select" required><option value="">Loading HODs…</option></select></div>
                 <div class="eh-filter-actions">
                     <button id="ehShow" type="submit" class="eh-primary" disabled>Show hierarchy <svg class="eh-icon" aria-hidden="true"><use href="#eh-i-arrow"/></svg></button>
                 </div>
@@ -59,7 +59,7 @@
                 <form id="ehSearchForm" class="eh-search" role="search" autocomplete="off">
                     <div class="eh-search-input"><svg class="eh-icon" aria-hidden="true"><use href="#eh-i-search"/></svg>
                         <label for="ehSearch" class="eh-sr-only">Employee name or employee code</label>
-                        <input id="ehSearch" type="search" placeholder="Search a name or employee code…" minlength="2" maxlength="100" autocomplete="off" aria-controls="ehResults" aria-describedby="ehSearchHelp">
+                        <input id="ehSearch" class="eh-search-control" type="search" placeholder="Name or employee code" minlength="2" maxlength="100" autocomplete="off" aria-controls="ehResults" aria-describedby="ehSearchHelp">
                     </div>
                     <button id="ehSearchButton" type="submit" title="Search all hierarchy levels">Search</button>
                     <button id="ehClear" type="button" title="Clear search and restore hierarchy" hidden>Clear</button>
