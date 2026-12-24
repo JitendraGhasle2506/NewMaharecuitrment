@@ -1,0 +1,17 @@
+.ma-page { max-width: 1280px; margin: 0 auto; padding-bottom: 24px; }
+.ma-hero { border-radius: 18px; background: #eef3ff; padding: 24px 28px; margin-bottom: 20px; color: #193569; }
+.ma-hero h1 { font-size: clamp(1.3rem, 3vw, 1.8rem); font-weight: 700; margin: 0 0 6px; }
+.ma-hero p { color: #526786; margin: 0; }
+.ma-page .card { border: 1px solid #e1e7f0; border-radius: 16px; margin-bottom: 20px; }
+.ma-page .card-body { padding: 20px; }
+.ma-table th { white-space: nowrap; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #526786; }
+.ma-table td { vertical-align: top; overflow-wrap: anywhere; }
+.ma-label { display: none; }
+@media (max-width: 991px) {
+    .ma-table, .ma-table tbody { display: block; width: 100%; }
+    .ma-table thead { display: none; }
+    .ma-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 16px; margin-bottom: 14px; border: 1px solid #e1e7f0; border-radius: 14px; }
+    .ma-table tbody td { display: block; border: 0; padding: 0; min-width: 0; }
+    .ma-label { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin-bottom: 2px; }
+}
+@media (max-width: 575px) { .ma-hero, .ma-page .card-body { padding: 16px; } .ma-table tbody tr { grid-template-columns: minmax(0, 1fr); } }

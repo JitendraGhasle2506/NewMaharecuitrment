@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Assets</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/my-assets.css}">
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Asset Management', 'My Assets', ~{::section})}">
+<section class="ma-page">
+    <div class="ma-hero"><h1>My Assets</h1><p>Assets currently mapped to you, and your previous asset history.</p></div>
+    <div class="card"><div class="card-body">
+        <h2 class="h5 mb-3">Currently assigned <span class="badge bg-primary" th:text="${#lists.size(currentAssets)}">0</span></h2>
+        <div th:if="${#lists.isEmpty(currentAssets)}" class="alert alert-info mb-0">No assets are currently assigned to you.</div>
+        <table class="table align-middle ma-table" th:unless="${#lists.isEmpty(currentAssets)}">
+            <thead><tr><th>Asset code</th><th>Asset</th><th>Category</th><th>Ownership</th><th>Warranty till</th><th>Assigned on</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${currentAssets}">
+                <td><span class="ma-label">Asset code</span><span class="fw-semibold" th:text="${a.asset.assetCode}"></span></td>
+                <td><span class="ma-label">Asset</span><span th:text="${a.asset.assetName}"></span><div class="small text-muted" th:if="${a.asset.makeModel != null}" th:text="${a.asset.makeModel}"></div></td>
+                <td><span class="ma-label">Category</span><span th:text="${a.asset.assetCategory.categoryName}"></span></td>
+                <td><span class="ma-label">Ownership</span><span th:text="${a.asset.ownershipType}"></span></td>
+                <td><span class="ma-label">Warranty till</span><span th:text="${a.asset.warrantyExpiryDate != null ? #temporals.format(a.asset.warrantyExpiryDate, 'dd-MM-yyyy') : '-'}"></span></td>
+                <td><span class="ma-label">Assigned on</span><span th:text="${#temporals.format(a.allocatedDate, 'dd-MM-yyyy')}"></span></td>
+                
+                <td><span class="ma-label">Status</span><span class="badge" th:classappend="${a.allocationStatus == 'ASSIGNED'} ? 'bg-success' : (${a.allocationStatus == 'PENDING_RETURN'} ? 'bg-warning text-dark' : 'bg-secondary')" th:text="${a.allocationStatus == 'PENDING_RETURN' ? 'Pending return' : a.allocationStatus}"></span></td>
+                <td><span class="ma-label">Remarks</span><span th:text="${a.remarks ?: '-'}"></span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div></div>
+    <div class="card" th:unless="${#lists.isEmpty(pastAssets)}"><div class="card-body">
+        <h2 class="h5 mb-3">Previous assets</h2>
+        <table class="table align-middle ma-table">
+            <thead><tr><th>Asset code</th><th>Asset</th><th>Category</th><th>Ownership</th><th>Warranty till</th><th>Assigned on</th><th>Returned on</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${pastAssets}">
+                <td><span class="ma-label">Asset code</span><span class="fw-semibold" th:text="${a.asset.assetCode}"></span></td>
+                <td><span class="ma-label">Asset</span><span th:text="${a.asset.assetName}"></span><div class="small text-muted" th:if="${a.asset.makeModel != null}" th:text="${a.asset.makeModel}"></div></td>
+                <td><span class="ma-label">Category</span><span th:text="${a.asset.assetCategory.categoryName}"></span></td>
+                <td><span class="ma-label">Ownership</span><span th:text="${a.asset.ownershipType}"></span></td>
+                <td><span class="ma-label">Warranty till</span><span th:text="${a.asset.warrantyExpiryDate != null ? #temporals.format(a.asset.warrantyExpiryDate, 'dd-MM-yyyy') : '-'}"></span></td>
+                <td><span class="ma-label">Assigned on</span><span th:text="${#temporals.format(a.allocatedDate, 'dd-MM-yyyy')}"></span></td>
+                <td><span class="ma-label">Returned on</span><span th:text="${a.returnedDate != null ? #temporals.format(a.returnedDate, 'dd-MM-yyyy') : '-'}"></span></td>
+                <td><span class="ma-label">Status</span><span class="badge" th:classappend="${a.allocationStatus == 'ASSIGNED'} ? 'bg-success' : (${a.allocationStatus == 'PENDING_RETURN'} ? 'bg-warning text-dark' : 'bg-secondary')" th:text="${a.allocationStatus == 'PENDING_RETURN' ? 'Pending return' : a.allocationStatus}"></span></td>
+                <td><span class="ma-label">Remarks</span><span th:text="${a.remarks ?: '-'}"></span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div></div>
+</section>
+</th:block>
+</body>
+</html>

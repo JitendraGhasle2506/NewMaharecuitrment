@@ -133,6 +133,35 @@ public class EmployeeRelievingController {
         return "redirect:/hr/relieving";
     }
 
+    private com.maharecruitment.gov.in.asset.repository.AssetAllocationRepository assetAllocations;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAssetAllocations(com.maharecruitment.gov.in.asset.repository.AssetAllocationRepository assetAllocations) {
+        this.assetAllocations = assetAllocations;
+    }
+
+    /** Assets still assigned to the employee (to be recovered before exit). */
+    @GetMapping("/employee-assets/{id}")
+    @org.springframework.web.bind.annotation.ResponseBody
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<java.util.Map<String, String>> getEmployeeAssets(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        if (assetAllocations == null) {
+            return List.of();
+        }
+        return assetAllocations.findByEmployee_EmployeeIdOrderByAllocatedDateDescIdDesc(id).stream()
+                .filter(a -> "ASSIGNED".equals(a.getAllocationStatus()) || "PENDING_RETURN".equals(a.getAllocationStatus()))
+                .map(a -> {
+                    java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+                    m.put("code", a.getAsset().getAssetCode());
+                    m.put("name", a.getAsset().getAssetName()
+                            + (a.getAsset().getMakeModel() != null ? " - " + a.getAsset().getMakeModel() : ""));
+                    m.put("category", a.getAsset().getAssetCategory().getCategoryName());
+                    m.put("assignedOn", a.getAllocatedDate() == null ? "-" : a.getAllocatedDate().toString());
+                    m.put("status", "PENDING_RETURN".equals(a.getAllocationStatus()) ? "Pending return" : "Assigned");
+                    return m;
+                }).collect(java.util.stream.Collectors.toList());
+    }
+
     @GetMapping("/employee-details/{id}")
     @org.springframework.web.bind.annotation.ResponseBody
     public java.util.Map<String, String> getEmployeeDetails(@org.springframework.web.bind.annotation.PathVariable Long id) {

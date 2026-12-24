@@ -26,6 +26,13 @@ public class EmployeeExitController {
     private final EmployeeExitService exitService;
     private final HROnboardingPageService onboarding;
 
+    private com.maharecruitment.gov.in.asset.repository.AssetAllocationRepository assetAllocations;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAssetAllocations(com.maharecruitment.gov.in.asset.repository.AssetAllocationRepository assetAllocations) {
+        this.assetAllocations = assetAllocations;
+    }
+
     public EmployeeExitController(EmployeeExitService exitService, HROnboardingPageService onboarding) {
         this.exitService = exitService;
         this.onboarding = onboarding;
@@ -56,6 +63,13 @@ public class EmployeeExitController {
     private String populate(Long employeeId, Model model) {
         model.addAttribute("employeeDetail", onboarding.loadEmployeeDetail(employeeId));
         model.addAttribute("today", today());
+        if (assetAllocations != null) {
+            // Assets still with the employee (not yet returned/replaced) must be recovered during exit formalities.
+            model.addAttribute("assignedAssets", assetAllocations
+                    .findByEmployee_EmployeeIdOrderByAllocatedDateDescIdDesc(employeeId).stream()
+                    .filter(a -> "ASSIGNED".equals(a.getAllocationStatus()) || "PENDING_RETURN".equals(a.getAllocationStatus()))
+                    .toList());
+        }
         return "hr/employee-exit";
     }
 
