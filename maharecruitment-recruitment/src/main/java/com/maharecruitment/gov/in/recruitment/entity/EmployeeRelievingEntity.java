@@ -80,4 +80,16 @@ public class EmployeeRelievingEntity extends RecruitmentAuditable {
 
     @Column(name = "forwarding_address", columnDefinition = "TEXT")
     private String forwardingAddress;
+
+    @Column(name = "approved_last_working_date")
+    private LocalDate approvedLastWorkingDate;
+
+    @Column(name = "authority_remarks", length = 500)
+    private String authorityRemarks;
+
+    @Column(name = "authority_user_id")
+    private Long authorityUserId;
+
+    @Column(name = "authority_decided_at")
+    private java.time.LocalDateTime authorityDecidedAt;
 }

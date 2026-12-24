@@ -194,6 +194,9 @@ public class EmployeeRelievingServiceImpl implements EmployeeRelievingService {
         dto.setAlternateMobile(entity.getAlternateMobile());
         dto.setExitFeedback(entity.getExitFeedback());
         dto.setForwardingAddress(entity.getForwardingAddress());
+        dto.setApprovedLastWorkingDate(entity.getApprovedLastWorkingDate());
+        dto.setAuthorityRemarks(entity.getAuthorityRemarks());
+        dto.setAuthorityDecidedAt(entity.getAuthorityDecidedAt());
         
         return dto;
     }

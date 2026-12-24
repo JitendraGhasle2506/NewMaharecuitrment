@@ -340,6 +340,9 @@ public class PostSchemaFlywayRunner {
                 new db.postmigration.V193__defer_employee_invoice_number(),
                 new db.postmigration.V194__finance_service_menu(),
                 new db.postmigration.V195__invoice_gr_rates(),
+                new db.postmigration.V196__resignation_authority_decision(),
+                new db.postmigration.V197__resignation_menus(),
+                new db.postmigration.V198__remove_duplicate_relieving_menu(),
 
                 new R__hr_employee_cell_mapping_navigation(),
                 new db.postmigration.R__hr_employee_project_mapping_navigation(),

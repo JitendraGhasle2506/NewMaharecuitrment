@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Resignation Approvals</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/resignation-approvals.css}">
+</head>
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Home', 'Resignation Approvals', ~{::section})}">
+<section class="ra-page">
+    <div class="ra-hero">
+        <h1>Resignation Approvals</h1>
+        <p>Accept a resignation with the last working date, or put it on hold. HR is informed of every decision and runs exit formalities after acceptance.</p>
+    </div>
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+    <div class="card"><div class="card-body">
+        <div th:if="${#lists.isEmpty(records)}" class="alert alert-info mb-0">No resignation requests from your team.</div>
+        <table class="table align-middle ra-table" th:unless="${#lists.isEmpty(records)}">
+            <thead><tr>
+                <th>Employee</th><th>Resign date</th><th>Requested LWD</th><th>Reason / handover</th><th>Status</th><th>Decision</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="r : ${records}">
+                <td><span class="ra-label">Employee</span><div class="fw-semibold" th:text="${r.employeeName}"></div><small class="text-muted" th:text="${r.employeeCode}"></small></td>
+                <td><span class="ra-label">Resign date</span><span th:text="${r.resignDate != null ? #temporals.format(r.resignDate, 'dd-MM-yyyy') : '-'}"></span></td>
+                <td><span class="ra-label">Requested LWD</span><span th:text="${r.requestedLastWorkingDate != null ? #temporals.format(r.requestedLastWorkingDate, 'dd-MM-yyyy') : '-'}"></span></td>
+                <td><span class="ra-label">Reason / handover</span><div th:text="${r.detailedReason ?: '-'}"></div><small class="text-muted" th:text="${r.activeProjectsHandover}"></small></td>
+                <td>
+                    <span class="ra-label">Status</span>
+                    <span class="badge" th:classappend="${r.status == 'Accepted'} ? 'bg-success' : (${r.status == 'On Hold'} ? 'bg-warning text-dark' : 'bg-secondary')" th:text="${r.status == 'Resignation Submitted' ? 'Pending' : r.status}"></span>
+                    <div class="small text-muted mt-1" th:if="${r.approvedLastWorkingDate != null}" th:text="'LWD: ' + ${#temporals.format(r.approvedLastWorkingDate, 'dd-MM-yyyy')}"></div>
+                    <div class="small text-muted" th:if="${r.authorityRemarks != null}" th:text="${r.authorityRemarks}"></div>
+                </td>
+                <td>
+                    <span class="ra-label">Decision</span>
+                    <span th:if="${r.status == 'Accepted'}" class="text-muted small">Sent to HR for exit formalities.</span>
+                    <div class="ra-decision" th:unless="${r.status == 'Accepted'}">
+                        <form autocomplete="off" method="post" th:action="@{/reporting-manager/resignations/{id}/accept(id=${r.relievingId})}">
+                            <input type="date" name="lastWorkingDate" class="form-control form-control-sm" aria-label="Last working date"
+                                   th:min="${r.resignDate != null and r.resignDate.isAfter(today) ? r.resignDate : today}"
+                                   th:value="${r.requestedLastWorkingDate != null and !r.requestedLastWorkingDate.isBefore(today) ? r.requestedLastWorkingDate : ''}" required>
+                            <input type="text" name="remarks" maxlength="500" class="form-control form-control-sm" placeholder="Remarks (optional)" aria-label="Remarks">
+                            <button type="submit" class="btn btn-sm btn-success">Accept</button>
+                        </form>
+                        <form autocomplete="off" method="post" class="ra-hold" th:action="@{/reporting-manager/resignations/{id}/hold(id=${r.relievingId})}">
+                            <input type="text" name="remarks" maxlength="500" class="form-control form-control-sm" placeholder="Reason for hold (required)" aria-label="Reason for hold" required>
+                            <button type="submit" class="btn btn-sm btn-outline-warning">Hold</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div></div>
+</section>
+</th:block>
+</body>
+</html>

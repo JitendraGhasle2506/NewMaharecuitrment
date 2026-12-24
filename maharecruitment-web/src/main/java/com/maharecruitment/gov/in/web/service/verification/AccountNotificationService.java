@@ -25,5 +25,8 @@ public interface AccountNotificationService {
 
     void sendResignationNotification(String email, String role, String employeeName, String resignDate);
 
+    void sendResignationDecisionNotification(String email, String role, String employeeName, String decision,
+            String lastWorkingDate, String remarks);
+
     void sendPasswordResetCompleted(String email, String mobileNo, String name);
 }

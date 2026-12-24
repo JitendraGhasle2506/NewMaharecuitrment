@@ -30,11 +30,14 @@ public class EmployeeResignationController {
     private final EmployeeRelievingService relievingService;
     private final AccountNotificationService accountNotificationService;
     private final UserRepository userRepository;
+    private final com.maharecruitment.gov.in.recruitment.repository.EmployeeReportingMappingRepository reportingMappingRepository;
 
     public EmployeeResignationController(EmployeeRepository employeeRepository,
                                          EmployeeRelievingService relievingService,
                                          AccountNotificationService accountNotificationService,
-                                         UserRepository userRepository) {
+                                         UserRepository userRepository,
+                                         com.maharecruitment.gov.in.recruitment.repository.EmployeeReportingMappingRepository reportingMappingRepository) {
+        this.reportingMappingRepository = reportingMappingRepository;
         this.employeeRepository = employeeRepository;
         this.relievingService = relievingService;
         this.accountNotificationService = accountNotificationService;
@@ -86,10 +89,16 @@ public class EmployeeResignationController {
             
             relievingService.saveRelieving(dto);
             
-            List<User> hrUsers = userRepository.findDistinctUsersByRoleNames(List.of("ROLE_HR"));
-            for (User hr : hrUsers) {
-                if (hr.getEmail() != null && !hr.getEmail().isBlank()) {
-                    accountNotificationService.sendResignationNotification(hr.getEmail(), "HR", currentEmployee.getFullName(), dto.getResignDate() != null ? dto.getResignDate().toString() : "Not specified");
+            // Resignation goes to the reporting authority (HOD / project manager) first; HR is informed on their decision.
+            String resignDate = dto.getResignDate() != null ? dto.getResignDate().toString() : "Not specified";
+            List<User> authorities = resolveAuthorities(currentEmployee.getEmployeeId());
+            if (authorities.isEmpty()) {
+                authorities = userRepository.findDistinctUsersByRoleNames(List.of("ROLE_HR"));
+            }
+            for (User authority : authorities) {
+                if (authority.getEmail() != null && !authority.getEmail().isBlank()) {
+                    accountNotificationService.sendResignationNotification(authority.getEmail(), "Reporting Authority",
+                            currentEmployee.getFullName(), resignDate);
                 }
             }
 
@@ -99,6 +108,22 @@ public class EmployeeResignationController {
         }
 
         return "redirect:/employee/resignation";
+    }
+
+    private List<User> resolveAuthorities(Long employeeId) {
+        List<User> result = new java.util.ArrayList<>();
+        var mapping = reportingMappingRepository.findFirstByEmployeeIdAndReportingTypeOrderByMappingIdDesc(employeeId, "PRIMARY")
+                .or(() -> reportingMappingRepository.findFirstByEmployeeIdOrderByMappingIdDesc(employeeId));
+        mapping.ifPresent(m -> {
+            if (m.getHodUserId() != null) {
+                userRepository.findById(m.getHodUserId()).ifPresent(result::add);
+            }
+            if (m.getManagerEmployeeId() != null) {
+                employeeRepository.findById(m.getManagerEmployeeId())
+                        .map(EmployeeEntity::getUser).filter(u -> u != null && !result.contains(u)).ifPresent(result::add);
+            }
+        });
+        return result;
     }
 
     private Optional<EmployeeEntity> resolveCurrentEmployee(String email) {

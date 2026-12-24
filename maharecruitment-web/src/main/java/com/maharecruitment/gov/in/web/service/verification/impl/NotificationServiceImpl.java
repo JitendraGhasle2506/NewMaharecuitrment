@@ -341,6 +341,39 @@ public class NotificationServiceImpl implements OtpDispatchService, AccountNotif
     }
 
     @Override
+    public void sendResignationDecisionNotification(String email, String role, String employeeName, String decision,
+            String lastWorkingDate, String remarks) {
+        if (!notificationChannelProperties.isEmailEnabled()) {
+            log.info("Email dispatch is disabled. Skipping resignation decision email for {}.", email);
+            return;
+        }
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(getFromAddress());
+        message.setTo(email);
+        message.setSubject("Resignation " + decision + " - " + employeeName);
+        message.setText("""
+                Dear %s,
+
+                The reporting authority has marked the resignation of %s as: %s.
+                Last Working Date: %s
+                Remarks: %s
+
+                Please log in to the MahaIT Recruitment portal for the next steps:
+                %s
+
+                Regards,
+                MahaIT Recruitment
+                """.formatted(role, employeeName, decision, lastWorkingDate == null ? "-" : lastWorkingDate,
+                remarks == null || remarks.isBlank() ? "-" : remarks, portalLoginUrl()));
+        try {
+            mailSender.send(message);
+        } catch (Exception ex) {
+            log.error("Failed to send resignation decision notification to {}. Reason: {}",
+                    email, extractFailureReason(ex), ex);
+        }
+    }
+
+    @Override
     public void sendResignationNotification(String email, String role, String employeeName, String resignDate) {
         if (!notificationChannelProperties.isEmailEnabled()) {
             log.info("Email dispatch is disabled. Skipping resignation notification email for {}.", email);

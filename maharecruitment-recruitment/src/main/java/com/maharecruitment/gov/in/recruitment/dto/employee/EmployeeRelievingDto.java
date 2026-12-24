@@ -49,4 +49,9 @@ public class EmployeeRelievingDto {
     private String handoverGivenToName;
     private String status;
     private String remarks;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate approvedLastWorkingDate;
+    private String authorityRemarks;
+    private java.time.LocalDateTime authorityDecidedAt;
 }

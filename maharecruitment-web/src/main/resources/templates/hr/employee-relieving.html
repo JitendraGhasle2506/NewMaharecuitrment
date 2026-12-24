@@ -5,6 +5,13 @@
     <title>Employee Relieving</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <style>
+        .icon-btn { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
+        .action-icons { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
+        .detail-section { border: 1px solid #e1e7f0; border-radius: 12px; padding: 14px 16px; height: 100%; }
+        .detail-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin-bottom: 4px; }
+        .detail-value { overflow-wrap: anywhere; white-space: pre-wrap; margin: 0; }
+        .relieving-icon-box { width: 48px; height: 48px; }
+        .js-hidden { display: none; }
         .relieving-card {
             border: none;
             border-radius: 12px;
@@ -65,7 +72,7 @@
                 <div class="card relieving-card">
                     <div class="relieving-header d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-circle bg-primary bg-opacity-10 p-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
+                                <div class="rounded-circle bg-primary bg-opacity-10 p-3 d-flex align-items-center justify-content-center relieving-icon-box">
                                     <i class="fas fa-user-minus text-primary fs-5"></i>
                                 </div>
                                 <div>
@@ -73,7 +80,7 @@
                                     <p class="text-muted mb-0 small">Fill in the details below to process an internal employee's exit.</p>
                                 </div>
                             </div>
-                            <button type="button" class="btn-close" onclick="toggleView('listView')" aria-label="Close"></button>
+                            <button type="button" class="btn-close" data-toggle-view="listView" aria-label="Close"></button>
                         </div>
 
                         <div class="relieving-body p-4">
@@ -110,7 +117,7 @@
                                 </div>
 
                                 <!-- Employee Details Display -->
-                                <div class="row g-3 mb-3" id="companyProjectDetails" style="display: none;">
+                                <div class="row g-3 mb-3 js-hidden" id="companyProjectDetails">
                                     <div class="col-md-6">
                                         <label class="form-label">Agency Name</label>
                                         <div class="position-relative">
@@ -147,7 +154,7 @@
                                 </div>
 
                                 <!-- PIP Details Row -->
-                                <div class="row g-3 mb-3" id="pipDetailsContainer" style="display: none;">
+                                <div class="row g-3 mb-3 js-hidden" id="pipDetailsContainer">
                                     <div class="col-md-6">
                                         <label for="pipStartDate" class="form-label">
                                             PIP Start Date <span class="required-star">*</span>
@@ -193,7 +200,7 @@
                                 <hr class="section-divider">
 
                                 <div class="d-flex justify-content-end gap-2">
-                                    <button type="button" class="btn btn-outline-secondary px-4" onclick="toggleView('listView')">
+                                    <button type="button" class="btn btn-outline-secondary px-4" data-toggle-view="listView">
                                         <i class="fas fa-times me-1"></i> Cancel
                                     </button>
                                     <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm" id="submitRelieving">
@@ -209,9 +216,12 @@
             <div id="listView">
                 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
                     <h4 class="mb-0 text-dark fw-bold">Employee Relieving Management</h4>
-                    <button type="button" class="btn btn-primary fw-bold shadow-sm px-4" onclick="toggleView('formView')">
+                    <div class="d-flex gap-2 flex-wrap">
+                    <a class="btn btn-outline-secondary fw-bold px-4" th:href="@{/hr/employees/resigned}"><i class="fas fa-door-open me-2"></i> Exited Employees</a>
+                    <button type="button" class="btn btn-primary fw-bold shadow-sm px-4" data-toggle-view="formView">
                         <i class="fas fa-user-minus me-2"></i> Relieve Employee
                     </button>
+                    </div>
                 </div>
 
             <!-- ─── Pending Exit Date List ─────────────────────────────────── -->
@@ -237,29 +247,30 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="record : ${allRecords}" th:if="${record.status == 'Resignation Submitted' or record.status == 'Under PIP'}">
+                                <tr th:each="record : ${allRecords}" th:if="${record.status == 'Resignation Submitted' or record.status == 'Under PIP' or record.status == 'On Hold' or record.status == 'Accepted'}">
                                     <td class="ps-4 fw-semibold" th:text="${record.employeeCode != null ? record.employeeCode : 'N/A'}"></td>
                                     <td th:text="${record.employeeName}"></td>
                                     <td th:text="${record.companyName}"></td>
                                     <td th:text="${record.projectName}"></td>
                                     <td th:text="${record.reasonOfRelieving == 'PIP' ? (record.pipStartDate != null ? #temporals.format(record.pipStartDate, 'dd-MM-yyyy') : '-') : (record.resignDate != null ? #temporals.format(record.resignDate, 'dd-MM-yyyy') : '-')}"></td>
-                                    <td><span class="status-badge bg-warning-subtle text-warning-emphasis" th:text="${record.status}"></span></td>
                                     <td>
-                                        <div class="d-flex gap-2 flex-wrap">
-                                            <button th:if="${record.reasonOfRelieving == 'Resignation'}" type="button" class="btn btn-sm btn-info text-white" data-bs-toggle="modal" data-bs-target="#viewDetailsModal" 
-                                                    th:attr="data-emp-name=${record.employeeName}, data-detailed-reason=${record.detailedReason}, data-requested-date=${record.requestedLastWorkingDate}, data-active-projects=${record.activeProjectsHandover}, data-personal-email=${record.personalEmail}, data-alternate-mobile=${record.alternateMobile}, data-feedback=${record.exitFeedback}, data-forwarding-address=${record.forwardingAddress}">
-                                                <i class="fas fa-eye me-1"></i> View
+                                        <span class="status-badge" th:classappend="${record.status == 'Accepted'} ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis'"
+                                              th:text="${record.status == 'Resignation Submitted' ? 'Awaiting authority' : record.status}"></span>
+                                        <div class="small text-muted mt-1" th:if="${record.approvedLastWorkingDate != null}">LWD: <span th:text="${#temporals.format(record.approvedLastWorkingDate, 'dd-MM-yyyy')}"></span></div>
+                                        <div class="small text-muted" th:if="${record.authorityRemarks != null}" th:text="'Authority: ' + ${record.authorityRemarks}"></div>
+                                    </td>
+                                    <td>
+                                        <div class="action-icons">
+                                            <button th:if="${record.reasonOfRelieving == 'Resignation'}" type="button" class="btn btn-sm btn-info text-white icon-btn" title="View details" aria-label="View details" data-bs-toggle="modal" data-bs-target="#viewDetailsModal"
+                                                    th:attr="data-emp-name=${record.employeeName}, data-emp-code=${record.employeeCode}, data-status=${record.status == 'Resignation Submitted' ? 'Awaiting authority' : record.status}, data-resign-date=${record.resignDate}, data-lwd=${record.approvedLastWorkingDate}, data-authority-remarks=${record.authorityRemarks}, data-detailed-reason=${record.detailedReason}, data-requested-date=${record.requestedLastWorkingDate}, data-active-projects=${record.activeProjectsHandover}, data-personal-email=${record.personalEmail}, data-alternate-mobile=${record.alternateMobile}, data-feedback=${record.exitFeedback}, data-forwarding-address=${record.forwardingAddress}">
+                                                <i class="fas fa-eye"></i>
                                             </button>
-                                            
-                                            <button th:if="${record.reasonOfRelieving != 'PIP'}" type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#markExitDateModal" th:attr="data-relieving-id=${record.relievingId}, data-emp-name=${record.employeeName}">End / Mark Exit</button>
-                                            
+                                            <a th:if="${record.status == 'Accepted'}" class="btn btn-sm btn-success icon-btn" title="Exit formalities" aria-label="Exit formalities" th:href="@{/hr/employees/{id}/exit(id=${record.employeeId})}"><i class="fas fa-door-open"></i></a>
+                                            <button th:if="${record.reasonOfRelieving != 'PIP'}" type="button" class="btn btn-sm btn-primary icon-btn" title="End / Mark exit date" aria-label="End / Mark exit date" data-bs-toggle="modal" data-bs-target="#markExitDateModal" th:attr="data-relieving-id=${record.relievingId}, data-emp-name=${record.employeeName}"><i class="fas fa-calendar-check"></i></button>
                                             <span th:if="${record.reasonOfRelieving == 'PIP'}" class="text-muted small">Legacy PIP record (read-only)</span>
-
-                                            <form th:if="${record.reasonOfRelieving != 'PIP'}" autocomplete="off" th:action="@{/hr/relieving/cancel-record}" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to cancel this process? The employee will be restored to ACTIVE status.');">
+                                            <form th:if="${record.reasonOfRelieving != 'PIP'}" autocomplete="off" th:action="@{/hr/relieving/cancel-record}" method="post" class="d-inline" data-confirm="Are you sure you want to cancel this process? The employee will be restored to ACTIVE status.">
                                                 <input autocomplete="off" type="hidden" name="relievingId" th:value="${record.relievingId}">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Process">
-                                                    <i class="fas fa-times me-1"></i> Cancel
-                                                </button>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger icon-btn" title="Cancel process" aria-label="Cancel process"><i class="fas fa-times"></i></button>
                                             </form>
                                         </div>
                                     </td>
@@ -398,51 +409,29 @@
             </div>
 
             <!-- View Resignation Details Modal -->
-            <div class="modal fade" id="viewDetailsModal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-fullscreen">
+            <div class="modal fade" id="viewDetailsModal" tabindex="-1" aria-labelledby="viewDetailsTitle" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Resignation Details - <span id="viewEmpName"></span></h5>
+                            <div>
+                                <h5 class="modal-title mb-0" id="viewDetailsTitle">Resignation Details</h5>
+                                <small class="text-muted"><span id="viewEmpName"></span> <span id="viewEmpCode"></span></small>
+                            </div>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <p class="mb-1 text-muted small">Primary Reason</p>
-                                    <strong id="viewDetailedReason"></strong>
-                                </div>
-                                <div class="col-md-6">
-                                    <p class="mb-1 text-muted small">Requested Last Working Date</p>
-                                    <strong id="viewRequestedDate"></strong>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-12">
-                                    <p class="mb-1 text-muted small">Active Projects / Handover Details</p>
-                                    <div class="p-2 bg-light rounded" id="viewActiveProjects"></div>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <p class="mb-1 text-muted small">Personal Email</p>
-                                    <strong id="viewPersonalEmail"></strong>
-                                </div>
-                                <div class="col-md-6">
-                                    <p class="mb-1 text-muted small">Alternate Mobile</p>
-                                    <strong id="viewAlternateMobile"></strong>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-12">
-                                    <p class="mb-1 text-muted small">Forwarding Address</p>
-                                    <div class="p-2 bg-light rounded" id="viewForwardingAddress"></div>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-12">
-                                    <p class="mb-1 text-muted small">Exit Feedback / Suggestions</p>
-                                    <div class="p-2 bg-light rounded" id="viewExitFeedback"></div>
-                                </div>
+                            <div class="row g-3">
+                                <div class="col-sm-6 col-lg-3"><div class="detail-section"><div class="detail-label">Status</div><p class="detail-value fw-semibold" id="viewStatus"></p></div></div>
+                                <div class="col-sm-6 col-lg-3"><div class="detail-section"><div class="detail-label">Resign date</div><p class="detail-value" id="viewResignDate"></p></div></div>
+                                <div class="col-sm-6 col-lg-3"><div class="detail-section"><div class="detail-label">Requested LWD</div><p class="detail-value" id="viewRequestedDate"></p></div></div>
+                                <div class="col-sm-6 col-lg-3"><div class="detail-section"><div class="detail-label">Approved LWD</div><p class="detail-value" id="viewApprovedLwd"></p></div></div>
+                                <div class="col-md-6"><div class="detail-section"><div class="detail-label">Primary reason</div><p class="detail-value" id="viewDetailedReason"></p></div></div>
+                                <div class="col-md-6"><div class="detail-section"><div class="detail-label">Authority remarks</div><p class="detail-value" id="viewAuthorityRemarks"></p></div></div>
+                                <div class="col-12"><div class="detail-section"><div class="detail-label">Active projects / handover</div><p class="detail-value" id="viewActiveProjects"></p></div></div>
+                                <div class="col-md-6"><div class="detail-section"><div class="detail-label">Personal email</div><p class="detail-value" id="viewPersonalEmail"></p></div></div>
+                                <div class="col-md-6"><div class="detail-section"><div class="detail-label">Alternate mobile</div><p class="detail-value" id="viewAlternateMobile"></p></div></div>
+                                <div class="col-12"><div class="detail-section"><div class="detail-label">Forwarding address</div><p class="detail-value" id="viewForwardingAddress"></p></div></div>
+                                <div class="col-12"><div class="detail-section"><div class="detail-label">Exit feedback / suggestions</div><p class="detail-value" id="viewExitFeedback"></p></div></div>
                             </div>
                         </div>
                         <div class="modal-footer">
@@ -456,6 +445,11 @@
     </th:block>
 
     <script th:inline="javascript">
+        document.querySelectorAll('[data-toggle-view]').forEach(el =>
+            el.addEventListener('click', () => toggleView(el.dataset.toggleView)));
+        document.querySelectorAll('form[data-confirm]').forEach(f =>
+            f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+
         function toggleView(viewId) {
             if (viewId === 'formView') {
                 document.getElementById('listView').classList.add('d-none');
@@ -614,7 +608,14 @@
             if (viewDetailsModal) {
                 viewDetailsModal.addEventListener('show.bs.modal', function (event) {
                     const button = event.relatedTarget;
-                    document.getElementById('viewEmpName').textContent = button.getAttribute('data-emp-name') || 'N/A';
+                    const val = n => button.getAttribute(n) || 'N/A';
+                    document.getElementById('viewEmpName').textContent = val('data-emp-name');
+                    const code = button.getAttribute('data-emp-code');
+                    document.getElementById('viewEmpCode').textContent = code ? '(' + code + ')' : '';
+                    document.getElementById('viewStatus').textContent = val('data-status');
+                    document.getElementById('viewResignDate').textContent = val('data-resign-date');
+                    document.getElementById('viewApprovedLwd').textContent = val('data-lwd');
+                    document.getElementById('viewAuthorityRemarks').textContent = val('data-authority-remarks');
                     document.getElementById('viewDetailedReason').textContent = button.getAttribute('data-detailed-reason') || 'N/A';
                     
                     const reqDate = button.getAttribute('data-requested-date');

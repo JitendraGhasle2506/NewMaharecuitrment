@@ -23,6 +23,12 @@ public class EmployeeOffboardingServiceImpl implements EmployeeOffboardingServic
     private final UserRepository users;
     private final RecruitmentDesignationVacancyRepository vacancies;
     private final AuditTrailService audit;
+    private com.maharecruitment.gov.in.recruitment.repository.EmployeeRelievingRepository relievings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRelievings(com.maharecruitment.gov.in.recruitment.repository.EmployeeRelievingRepository relievings) {
+        this.relievings = relievings;
+    }
 
     public EmployeeOffboardingServiceImpl(EmployeeRepository employees, UserRepository users,
             RecruitmentDesignationVacancyRepository vacancies, AuditTrailService audit) {
@@ -68,6 +74,7 @@ public class EmployeeOffboardingServiceImpl implements EmployeeOffboardingServic
             users.save(user);
         }
         employees.save(employee);
+        closeAcceptedResignation(employeeId);
         metadata.put("newStatus", "RESIGNED");
         metadata.put("lastWorkingDate", lastWorkingDate.toString());
         metadata.put("reason", reason.trim());
@@ -77,6 +84,17 @@ public class EmployeeOffboardingServiceImpl implements EmployeeOffboardingServic
                 .actorUserId(actor.getId()).actorLoginId(actor.getEmail()).actorName(actor.getName())
                 .activitySummary(source == Source.HR ? "HR recorded employee exit and disabled system access" : "Reporting manager recorded PIP exit and disabled system access")
                 .metadata(metadata).build());
+    }
+
+    /** An accepted resignation is complete once HR records the exit. */
+    private void closeAcceptedResignation(Long employeeId) {
+        if (relievings == null) return;
+        for (var r : relievings.findByEmployee_EmployeeId(employeeId)) {
+            if ("Accepted".equalsIgnoreCase(r.getStatus())) {
+                r.setStatus("COMPLETED");
+                relievings.save(r);
+            }
+        }
     }
 
     private boolean releaseMappedVacancy(EmployeeEntity employee) {
