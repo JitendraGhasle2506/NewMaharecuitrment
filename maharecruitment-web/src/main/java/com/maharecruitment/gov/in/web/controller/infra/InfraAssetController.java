@@ -77,6 +77,45 @@ public class InfraAssetController {
         return "infra/assets/allocations";
     }
 
+    private com.maharecruitment.gov.in.asset.repository.AssetAllocationRepository allocationRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAllocationRepository(com.maharecruitment.gov.in.asset.repository.AssetAllocationRepository allocationRepository) {
+        this.allocationRepository = allocationRepository;
+    }
+
+    /** Full asset history of the employee who holds the given allocation: currently held and returned/replaced. */
+    @GetMapping("/allocations/{allocationId}/employee-history")
+    @ResponseBody
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.Map<String, Object> employeeAssetHistory(@PathVariable Long allocationId) {
+        var allocation = allocationRepository.findById(allocationId)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND));
+        var employee = allocation.getEmployee();
+        List<java.util.Map<String, String>> current = new java.util.ArrayList<>();
+        List<java.util.Map<String, String>> released = new java.util.ArrayList<>();
+        for (var a : allocationRepository.findByEmployee_EmployeeIdOrderByAllocatedDateDescIdDesc(employee.getEmployeeId())) {
+            java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+            m.put("code", a.getAsset().getAssetCode());
+            m.put("name", a.getAsset().getAssetName()
+                    + (a.getAsset().getMakeModel() != null ? " - " + a.getAsset().getMakeModel() : ""));
+            m.put("category", a.getAsset().getAssetCategory().getCategoryName());
+            m.put("assignedOn", String.valueOf(a.getAllocatedDate()));
+            m.put("returnedOn", a.getReturnedDate() == null ? "-" : a.getReturnedDate().toString());
+            m.put("status", a.getAllocationStatus());
+            m.put("remarks", a.getRemarks() == null ? "" : a.getRemarks());
+            boolean held = "ASSIGNED".equals(a.getAllocationStatus()) || "PENDING_RETURN".equals(a.getAllocationStatus());
+            (held ? current : released).add(m);
+        }
+        java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("employeeName", employee.getFullName());
+        result.put("employeeCode", employee.getEmployeeCode());
+        result.put("current", current);
+        result.put("released", released);
+        return result;
+    }
+
     @PostMapping("/category")
     public String addCategory(@ModelAttribute AssetCategoryEntity category, RedirectAttributes redirectAttributes) {
         try {

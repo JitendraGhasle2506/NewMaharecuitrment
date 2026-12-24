@@ -6,7 +6,7 @@
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
     <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
-    <link rel="stylesheet" th:href="@{/css/infra-asset-allocations.css(v='20261012-1')}">
+    <link rel="stylesheet" th:href="@{/css/infra-asset-allocations.css(v='20261224-1')}">
 </head>
 <body class="infra-shell">
 <th:block th:replace="~{header/header :: var-sidebar-header('Home', 'Allocated Assets', ~{::section})}">
@@ -114,7 +114,6 @@
                     <tr>
                         <th class="ps-4">Employee</th>
                         <th>Asset</th>
-                        <th>Ownership</th>
                         <th>Category</th>
                         <th>Allocated Date</th>
                         <th>Status</th>
@@ -139,38 +138,38 @@
                                 <small class="d-block text-muted" th:text="${allocation.makeModel != null ? allocation.makeModel : 'Make/model unavailable'}"></small>
                             </div>
                         </td>
-                        <td data-label="Ownership">
-                            <span class="badge"
-                                  th:classappend="${allocation.ownershipType.name() == 'RENTED'} ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary-emphasis'"
-                                  th:text="${allocation.ownershipType}"></span>
-                        </td>
                         <td data-label="Category" th:text="${allocation.categoryName}"></td>
                         <td data-label="Allocated" th:text="${#temporals.format(allocation.allocatedDate, 'dd-MM-yyyy')}"></td>
                         <td data-label="Status"><span class="badge bg-success-subtle text-success-emphasis" th:text="${allocation.allocationStatus}"></span></td>
                         <td data-label="Actions" class="allocation-actions">
-                            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap"
-                                        data-asset-replace
+                            <div class="asset-action-icons">
+                                <button type="button" class="btn btn-sm btn-outline-secondary asset-icon-btn"
+                                        data-asset-history title="Employee asset history" aria-label="Employee asset history"
+                                        th:attr="data-allocation-id=${allocation.allocationId}">
+                                    <i class="fas fa-history" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary asset-icon-btn"
+                                        data-asset-replace title="Replace asset" aria-label="Replace asset"
                                         th:attr="data-allocation-id=${allocation.allocationId},
                                                  data-asset-name=${allocation.assetName},
                                                  data-asset-code=${allocation.assetCode},
                                                  data-ownership-type=${allocation.ownershipType},
                                                  data-employee-name=${allocation.employeeName}">
-                                    <i class="fas fa-exchange-alt me-1"></i>Replace
+                                    <i class="fas fa-exchange-alt" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-warning text-nowrap"
-                                        data-asset-return
+                                <button type="button" class="btn btn-sm btn-outline-warning asset-icon-btn"
+                                        data-asset-return title="Return asset" aria-label="Return asset"
                                         th:attr="data-allocation-id=${allocation.allocationId},
                                                  data-asset-name=${allocation.assetName},
                                                  data-asset-code=${allocation.assetCode},
                                                  data-employee-name=${allocation.employeeName}">
-                                    <i class="fas fa-undo me-1"></i>Return
+                                    <i class="fas fa-undo" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </td>
                     </tr>
                     <tr th:if="${allocationPage.empty}">
-                        <td colspan="7" class="allocation-empty text-center text-muted py-5"
+                        <td colspan="6" class="allocation-empty text-center text-muted py-5"
                             th:text="${#strings.isEmpty(search) ? 'No active allocations found.' : 'No allocations match your search.'}">
                             No active allocations found.
                         </td>
@@ -192,6 +191,41 @@
                         </li>
                     </ul>
                 </nav>
+            </div>
+        </div>
+
+        <div class="modal fade" id="assetHistoryModal" tabindex="-1" aria-labelledby="assetHistoryTitle" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <h5 class="modal-title mb-0" id="assetHistoryTitle">Employee Asset History</h5>
+                            <small class="text-muted" id="assetHistoryEmployee"></small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="assetHistoryLoading" class="text-muted">Loading...</div>
+                        <div id="assetHistoryError" class="alert alert-danger d-none mb-0">Could not load asset history.</div>
+                        <div id="assetHistoryContent" class="d-none">
+                            <h6 class="fw-bold">Currently with employee <span class="badge bg-primary" id="assetHistoryCurrentCount">0</span></h6>
+                            <div class="table-responsive mb-4">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th>Asset code</th><th>Asset</th><th>Category</th><th>Assigned on</th><th>Status</th></tr></thead>
+                                    <tbody id="assetHistoryCurrent"></tbody>
+                                </table>
+                            </div>
+                            <h6 class="fw-bold">Released / returned <span class="badge bg-secondary" id="assetHistoryReleasedCount">0</span></h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th>Asset code</th><th>Asset</th><th>Category</th><th>Assigned on</th><th>Released on</th><th>Status</th><th>Remarks</th></tr></thead>
+                                    <tbody id="assetHistoryReleased"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+                </div>
             </div>
         </div>
 
@@ -298,5 +332,6 @@
 <script th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}"></script>
 <script th:src="@{/assets/vendor/select2/select2.min.js}"></script>
 <script th:src="@{/js/infra-asset-allocations.js(v='20261013-2')}"></script>
+<script th:src="@{/js/infra-asset-history.js}"></script>
 </body>
 </html>

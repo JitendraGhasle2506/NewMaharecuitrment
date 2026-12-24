@@ -222,3 +222,16 @@
         flex: 1 1 0;
     }
 }
+
+/* Icon-only row actions: fixed-size, aligned, never stretched on small screens */
+.allocation-table .allocation-actions { min-width: 0; width: 1%; white-space: nowrap; }
+.allocation-table .allocation-actions .asset-action-icons { display: flex; flex-wrap: nowrap; gap: 0.4rem; justify-content: flex-end; align-items: center; }
+.allocation-table .allocation-actions .asset-icon-btn { width: 2.25rem; height: 2.25rem; max-width: 2.25rem; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.6rem; flex: 0 0 auto; }
+@media (max-width: 991.98px) {
+    .allocation-table .allocation-actions { width: auto; }
+    .allocation-table .allocation-actions .asset-action-icons { justify-content: flex-start; }
+}
+@media (max-width: 575.98px) {
+    .allocation-table .allocation-actions > div.asset-action-icons { width: auto; }
+    .allocation-table .allocation-actions .asset-icon-btn { width: 2.5rem; height: 2.5rem; max-width: 2.5rem; }
+}
