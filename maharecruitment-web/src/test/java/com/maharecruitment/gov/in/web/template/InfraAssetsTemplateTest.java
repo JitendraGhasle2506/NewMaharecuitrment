@@ -77,7 +77,7 @@ class InfraAssetsTemplateTest {
                 .contains("data-asset-return")
                 .contains("id=\"returnAssetModal\"")
                 .contains("modal-fullscreen-sm-down")
-                .contains("@{/css/infra-asset-allocations.css(v='20261012-1')}")
+                .contains("@{/css/infra-asset-allocations.css(v='20261224-1')}")
                 .contains("@{/js/infra-asset-allocations.js(v='20261013-2')}")
                 .doesNotContain("onclick=", "th:inline=\"javascript\"")
                 .doesNotContain("Recent Asset Activity");

@@ -1,0 +1,44 @@
+.iad-page { max-width: 1400px; margin: 0 auto; padding-bottom: 24px; }
+.iad-hero { border-radius: 18px; background: linear-gradient(135deg, #eef3ff 0%, #f7f9ff 100%); border: 1px solid #e1e7f0; padding: 22px 26px; margin: 8px 0 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.iad-hero h1 { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 700; color: #193569; margin: 0 0 4px; }
+.iad-hero p { margin: 0; color: #526786; }
+.iad-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.iad-actions .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.iad-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.iad-stat { background: #fff; border: 1px solid #e1e7f0; border-radius: 16px; padding: 18px; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.iad-stat-icon { width: 52px; height: 52px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; flex: 0 0 auto; }
+.iad-stat-icon.primary { background: #e3ecff; color: #1d4ed8; }
+.iad-stat-icon.success { background: #dcf5e7; color: #15803d; }
+.iad-stat-icon.info { background: #dff5fb; color: #0e7490; }
+.iad-stat-icon.warning { background: #fff1cc; color: #b45309; }
+.iad-stat small { display: block; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+.iad-stat strong { display: block; font-size: 1.8rem; line-height: 1.1; color: #193569; }
+.iad-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.iad-card { background: #fff; border: 1px solid #e1e7f0; border-radius: 16px; min-width: 0; overflow: hidden; }
+.iad-card + .iad-card { margin-top: 16px; }
+.iad-card > h2 { margin: 0; padding: 14px 18px; font-size: 1rem; font-weight: 700; color: #193569; background: #f8fafd; border-bottom: 1px solid #e1e7f0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.iad-card-body { padding: 16px 18px; }
+.iad-util-row { display: flex; justify-content: space-between; font-size: .85rem; color: #526786; margin-bottom: 6px; }
+.iad-progress { width: 100%; height: 10px; border: 0; border-radius: 999px; overflow: hidden; background: #e8ecf3; appearance: none; -webkit-appearance: none; }
+.iad-progress::-webkit-progress-bar { background: #e8ecf3; }
+.iad-progress::-webkit-progress-value { background: #16a34a; border-radius: 999px; }
+.iad-progress::-moz-progress-bar { background: #16a34a; border-radius: 999px; }
+.iad-table { width: 100%; margin: 0; }
+.iad-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; padding: 10px 18px; white-space: nowrap; border-bottom: 1px solid #e1e7f0; }
+.iad-table td { padding: 12px 18px; vertical-align: middle; overflow-wrap: anywhere; border-color: #eef2f8; }
+.iad-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.iad-chip { background: #eef3ff; color: #1e4f8f; border-radius: 999px; padding: 5px 12px; font-size: .82rem; font-weight: 600; }
+.iad-empty { color: #64748b; text-align: center; padding: 22px 0; }
+.iad-label { display: none; }
+@media (max-width: 1199.98px) { .iad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .iad-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767.98px) {
+    .iad-hero { padding: 18px; }
+    .iad-actions { width: 100%; }
+    .iad-actions .btn { flex: 1 1 calc(50% - 8px); justify-content: center; }
+    .iad-table, .iad-table tbody { display: block; width: 100%; }
+    .iad-table thead { display: none; }
+    .iad-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 14px 18px; border-bottom: 1px solid #eef2f8; }
+    .iad-table tbody td { display: block; padding: 0; border: 0; }
+    .iad-label { display: block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
+}
+@media (max-width: 575.98px) { .iad-stats { grid-template-columns: minmax(0, 1fr); } .iad-actions .btn { flex-basis: 100%; } .iad-table tbody tr { grid-template-columns: minmax(0, 1fr); } }

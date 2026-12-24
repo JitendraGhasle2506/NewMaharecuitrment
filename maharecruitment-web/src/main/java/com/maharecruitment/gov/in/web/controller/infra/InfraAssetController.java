@@ -42,6 +42,8 @@ public class InfraAssetController {
     public String getAssetsDashboard(Model model) {
         model.addAttribute("categories", assetService.getAllActiveCategories());
         model.addAttribute("summary", assetService.getDashboardSummary());
+        model.addAttribute("recentAllocations", assetService.getActiveAllocations("", PageRequest.of(0, 5,
+                Sort.by(Sort.Order.desc("allocatedDate"), Sort.Order.desc("id")))).getContent());
         return "infra/utilities";
     }
 

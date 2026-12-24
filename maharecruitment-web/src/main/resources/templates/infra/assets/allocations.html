@@ -7,6 +7,7 @@
     <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
     <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
     <link rel="stylesheet" th:href="@{/css/infra-asset-allocations.css(v='20261224-1')}">
+    <link rel="stylesheet" th:href="@{/css/infra-asset-history.css(v='20261224-1')}">
 </head>
 <body class="infra-shell">
 <th:block th:replace="~{header/header :: var-sidebar-header('Home', 'Allocated Assets', ~{::section})}">
@@ -194,30 +195,37 @@
             </div>
         </div>
 
-        <div class="modal fade" id="assetHistoryModal" tabindex="-1" aria-labelledby="assetHistoryTitle" aria-hidden="true">
-            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal fade" id="assetHistoryModal" tabindex="-1" th:attr="data-history-base=@{/infra/utilities/assets/allocations/}" aria-labelledby="assetHistoryTitle" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <div>
-                            <h5 class="modal-title mb-0" id="assetHistoryTitle">Employee Asset History</h5>
-                            <small class="text-muted" id="assetHistoryEmployee"></small>
+                        <div class="ah-title">
+                            <span class="ah-avatar" aria-hidden="true"><i class="fas fa-user"></i></span>
+                            <div>
+                                <h5 class="modal-title mb-0" id="assetHistoryTitle">Employee Asset History</h5>
+                                <small id="assetHistoryEmployee"></small>
+                            </div>
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <div id="assetHistoryLoading" class="text-muted">Loading...</div>
+                        <div id="assetHistoryLoading" class="text-muted text-center py-4">Loading...</div>
                         <div id="assetHistoryError" class="alert alert-danger d-none mb-0">Could not load asset history.</div>
                         <div id="assetHistoryContent" class="d-none">
-                            <h6 class="fw-bold">Currently with employee <span class="badge bg-primary" id="assetHistoryCurrentCount">0</span></h6>
-                            <div class="table-responsive mb-4">
-                                <table class="table table-sm align-middle mb-0">
+                            <div class="ah-summary">
+                                <div class="ah-stat"><strong id="assetHistoryCurrentStat">0</strong><span>Currently with employee</span></div>
+                                <div class="ah-stat"><strong id="assetHistoryReleasedStat">0</strong><span>Released / returned</span></div>
+                            </div>
+                            <div class="ah-section">
+                                <h6><i class="fas fa-laptop" aria-hidden="true"></i> Currently with employee <span class="badge bg-primary rounded-pill" id="assetHistoryCurrentCount">0</span></h6>
+                                <table class="table ah-table">
                                     <thead><tr><th>Asset code</th><th>Asset</th><th>Category</th><th>Assigned on</th><th>Status</th></tr></thead>
                                     <tbody id="assetHistoryCurrent"></tbody>
                                 </table>
                             </div>
-                            <h6 class="fw-bold">Released / returned <span class="badge bg-secondary" id="assetHistoryReleasedCount">0</span></h6>
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle mb-0">
+                            <div class="ah-section">
+                                <h6><i class="fas fa-undo" aria-hidden="true"></i> Released / returned <span class="badge bg-secondary rounded-pill" id="assetHistoryReleasedCount">0</span></h6>
+                                <table class="table ah-table">
                                     <thead><tr><th>Asset code</th><th>Asset</th><th>Category</th><th>Assigned on</th><th>Released on</th><th>Status</th><th>Remarks</th></tr></thead>
                                     <tbody id="assetHistoryReleased"></tbody>
                                 </table>
@@ -332,6 +340,6 @@
 <script th:src="@{/assets/vendor/jquery/jquery-3.7.1.min.js}"></script>
 <script th:src="@{/assets/vendor/select2/select2.min.js}"></script>
 <script th:src="@{/js/infra-asset-allocations.js(v='20261013-2')}"></script>
-<script th:src="@{/js/infra-asset-history.js}"></script>
+<script th:src="@{/js/infra-asset-history.js(v='20261224-3')}"></script>
 </body>
 </html>

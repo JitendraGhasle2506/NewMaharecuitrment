@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>IT Infra & Utilities</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/infra-asset-dashboard.css(v='20261224-1')}">
     <style>
         .asset-card {
             border: none;
@@ -55,80 +56,62 @@
             </div>
 
             <!-- ─── LIST VIEW ────────────────────────────────── -->
-            <div id="listView">
-                <!-- Page Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
-                    <h4 class="mb-0 text-dark fw-bold">IT Infrastructure & Asset Utilities</h4>
-                    <div class="d-flex gap-2 flex-wrap justify-content-end">
-                        <a class="btn btn-outline-primary fw-bold shadow-sm px-3"
-                           th:href="@{/infra/utilities/assets/inventory}">
-                            <i class="fas fa-boxes me-2"></i> Asset List
-                        </a>
-                        <a class="btn btn-outline-success fw-bold shadow-sm px-3"
-                           th:href="@{/infra/utilities/assets/allocations}">
-                            <i class="fas fa-user-check me-2"></i> Allocated Assets
-                        </a>
-                        <button type="button" class="btn btn-secondary fw-bold shadow-sm px-3"
-                                data-asset-view-target="addCategoryView">
-                            <i class="fas fa-tags me-2"></i> Add Category
-                        </button>
-                        <button type="button" class="btn btn-primary fw-bold shadow-sm px-3"
-                                data-asset-view-target="addAssetView">
-                            <i class="fas fa-laptop me-2"></i> Add Asset
-                        </button>
+            <div id="listView" class="iad-page">
+                                <div class="iad-hero">
+                    <div>
+                        <h1>IT Infrastructure &amp; Asset Utilities</h1>
+                        <p>Track inventory, allocations and availability of IT assets.</p>
+                    </div>
+                    <div class="iad-actions">
+                        <a class="btn btn-outline-primary" th:href="@{/infra/utilities/assets/inventory}"><i class="fas fa-boxes"></i> Asset List</a>
+                        <a class="btn btn-outline-success" th:href="@{/infra/utilities/assets/allocations}"><i class="fas fa-user-check"></i> Allocated Assets</a>
+                        <button type="button" class="btn btn-secondary" data-asset-view-target="addCategoryView"><i class="fas fa-tags"></i> Add Category</button>
+                        <button type="button" class="btn btn-primary" data-asset-view-target="addAssetView"><i class="fas fa-laptop"></i> Add Asset</button>
                     </div>
                 </div>
 
-                <!-- Dashboard Cards -->
-                <div class="row mb-4">
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card asset-card">
-                            <div class="card-body d-flex align-items-center">
-                                <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
-                                    <i class="fas fa-boxes text-primary fs-4"></i>
-                                </div>
-                                <div>
-                                    <h6 class="text-muted mb-1">Total Assets</h6>
-                                    <h3 class="mb-0 fw-bold" th:text="${summary.totalAssets}">0</h3>
-                                </div>
-                            </div>
+                <div class="iad-stats">
+                    <div class="iad-stat"><span class="iad-stat-icon primary"><i class="fas fa-boxes" aria-hidden="true"></i></span><div><small>Total assets</small><strong th:text="${summary.totalAssets}">0</strong></div></div>
+                    <div class="iad-stat"><span class="iad-stat-icon success"><i class="fas fa-user-check" aria-hidden="true"></i></span><div><small>Allocated</small><strong th:text="${summary.allocatedAssets}">0</strong></div></div>
+                    <div class="iad-stat"><span class="iad-stat-icon info"><i class="fas fa-box-open" aria-hidden="true"></i></span><div><small>Available</small><strong th:text="${summary.availableAssets}">0</strong></div></div>
+                    <div class="iad-stat"><span class="iad-stat-icon warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></span><div><small>Damaged / lost</small><strong th:text="${summary.damagedOrLostAssets}">0</strong></div></div>
+                </div>
+
+                <div class="iad-grid">
+                    <div>
+                        <div class="iad-card">
+                            <h2><span><i class="fas fa-user-check me-2"></i>Recent allocations</span>
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{/infra/utilities/assets/allocations}">View all</a></h2>
+                            <div th:if="${recentAllocations == null or #lists.isEmpty(recentAllocations)}" class="iad-empty">No active allocations yet.</div>
+                            <table class="table iad-table" th:unless="${recentAllocations == null or #lists.isEmpty(recentAllocations)}">
+                                <thead><tr><th>Employee</th><th>Asset</th><th>Category</th><th>Allocated on</th></tr></thead>
+                                <tbody>
+                                <tr th:each="a : ${recentAllocations}">
+                                    <td><span class="iad-label">Employee</span><span class="fw-semibold" th:text="${a.employeeName}"></span></td>
+                                    <td><span class="iad-label">Asset</span><span th:text="${a.assetName}"></span><small class="d-block text-muted" th:text="${a.assetCode}"></small></td>
+                                    <td><span class="iad-label">Category</span><span th:text="${a.categoryName}"></span></td>
+                                    <td><span class="iad-label">Allocated on</span><span th:text="${#temporals.format(a.allocatedDate, 'dd-MM-yyyy')}"></span></td>
+                                </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card asset-card">
-                            <div class="card-body d-flex align-items-center">
-                                <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
-                                    <i class="fas fa-user-check text-success fs-4"></i>
-                                </div>
-                                <div>
-                                    <h6 class="text-muted mb-1">Allocated Assets</h6>
-                                    <h3 class="mb-0 fw-bold text-success" th:text="${summary.allocatedAssets}">0</h3>
-                                </div>
+                    <div>
+                        <div class="iad-card">
+                            <h2><span><i class="fas fa-chart-pie me-2"></i>Utilisation</span></h2>
+                            <div class="iad-card-body">
+                                <div class="iad-util-row"><span>Allocated</span>
+                                    <strong th:text="${summary.totalAssets > 0 ? (summary.allocatedAssets * 100 / summary.totalAssets) : 0} + '%'">0%</strong></div>
+                                <progress class="iad-progress" th:value="${summary.allocatedAssets}" th:max="${summary.totalAssets > 0 ? summary.totalAssets : 1}" aria-label="Allocated assets share"></progress>
+                                <p class="text-muted small mt-2 mb-0" th:text="${summary.allocatedAssets} + ' of ' + ${summary.totalAssets} + ' assets are currently allocated.'"></p>
                             </div>
                         </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card asset-card">
-                            <div class="card-body d-flex align-items-center">
-                                <div class="rounded-circle bg-info bg-opacity-10 p-3 me-3">
-                                    <i class="fas fa-box-open text-info fs-4"></i>
-                                </div>
-                                <div>
-                                    <h6 class="text-muted mb-1">Available Assets</h6>
-                                    <h3 class="mb-0 fw-bold text-info" th:text="${summary.availableAssets}">0</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card asset-card">
-                            <div class="card-body d-flex align-items-center">
-                                <div class="rounded-circle bg-warning bg-opacity-10 p-3 me-3">
-                                    <i class="fas fa-exclamation-triangle text-warning fs-4"></i>
-                                </div>
-                                <div>
-                                    <h6 class="text-muted mb-1">Damaged/Lost</h6>
-                                    <h3 class="mb-0 fw-bold text-warning" th:text="${summary.damagedOrLostAssets}">0</h3>
+                        <div class="iad-card">
+                            <h2><span><i class="fas fa-tags me-2"></i>Categories</span></h2>
+                            <div class="iad-card-body">
+                                <div th:if="${categories == null or #lists.isEmpty(categories)}" class="iad-empty">No categories yet.</div>
+                                <div class="iad-chips" th:unless="${categories == null or #lists.isEmpty(categories)}">
+                                    <span class="iad-chip" th:each="c : ${categories}" th:text="${c.categoryName}"></span>
                                 </div>
                             </div>
                         </div>
