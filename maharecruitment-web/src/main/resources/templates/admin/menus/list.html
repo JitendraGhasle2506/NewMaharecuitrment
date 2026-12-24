@@ -27,7 +27,7 @@
                         <a th:href="@{/admin/menus}" aria-current="page"><i class="fa-solid fa-list" aria-hidden="true"></i>Menus</a>
                         <a th:href="@{/admin/submenus}"><i class="fa-solid fa-list-ul" aria-hidden="true"></i>Submenus</a>
                     </nav>
-                    <form class="ma-search" method="get" role="search" th:action="@{/admin/menus}">
+                    <form autocomplete="off" class="ma-search" method="get" role="search" th:action="@{/admin/menus}">
                         <input type="hidden" name="size" th:value="${pageSize}">
                         <input class="ma-query" type="search" name="search" th:value="${searchTerm}" autocomplete="off"
                                aria-label="Search by menu name, URL, role, type or status" placeholder="Search menus, URLs, roles, types or status">
@@ -75,7 +75,7 @@
                                            title="Edit menu" th:attr="aria-label=${'Edit ' + menu.menuNameEnglish}">
                                             <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
                                         </a>
-                                        <form class="js-confirm-action" th:action="@{/admin/menus/{id}/delete(id=${menu.menuId})}"
+                                        <form autocomplete="off" class="js-confirm-action" th:action="@{/admin/menus/{id}/delete(id=${menu.menuId})}"
                                               method="post" data-confirm-message="Delete this menu?">
                                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                             <button type="submit" class="ma-icon ma-delete" title="Delete menu"
