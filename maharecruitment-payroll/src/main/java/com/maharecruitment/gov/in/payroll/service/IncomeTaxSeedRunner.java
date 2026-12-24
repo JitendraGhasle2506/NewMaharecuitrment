@@ -84,6 +84,18 @@ public class IncomeTaxSeedRunner implements ApplicationRunner {
                 "Code of the deduction component that carries TDS on the payslip.");
         addSetting(IncomeTaxService.SETTING_EXEMPT, "NONE", null,
                 "Comma separated codes of earning components that are not taxable (for example a reimbursement). NONE for none.");
+        // Form 16 deductor details: the name and address are known, the numbers must be entered by payroll
+        addSetting(Form16Service.SETTING_NAME, "Maharashtra Information Technology Corporation Limited", null,
+                "Form 16: name of the deductor (employer).");
+        addSetting(Form16Service.SETTING_ADDRESS,
+                "Apeejay House, 3rd Floor, Dinshaw Vachha Road, Near KC College, Churchgate, Mumbai 400020", null,
+                "Form 16: address of the deductor.");
+        addSetting(Form16Service.SETTING_TAN, Form16Service.NOT_SET, null, "Form 16: TAN of the deductor.");
+        addSetting(Form16Service.SETTING_PAN, Form16Service.NOT_SET, null, "Form 16: PAN of the deductor.");
+        addSetting(Form16Service.SETTING_SIGNATORY, Form16Service.NOT_SET, null,
+                "Form 16: name of the person responsible for deduction, who signs the certificate.");
+        addSetting(Form16Service.SETTING_SIGNATORY_DESIGNATION, Form16Service.NOT_SET, null,
+                "Form 16: designation of the person who signs the certificate.");
     }
 
     private void addSetting(String key, String value, String allowed, String description) {

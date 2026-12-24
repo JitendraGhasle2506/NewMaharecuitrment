@@ -23,6 +23,8 @@ public enum PayrollPermission {
     TAX_CONFIG_MANAGE("Set up income tax: financial years, slabs, rebate, surcharge and cess"),
     TAX_DECLARATION_MANAGE("Enter and submit employee income tax declarations"),
     TAX_VIEW("View income tax calculations and the income tax dashboard"),
+    FORM16_MANAGE("Enter TDS challans and return receipts, and view or print Form 16 of any employee"),
+    FORM16_VIEW_SELF("View and print own Form 16"),
     PERMISSION_MANAGE("Manage roles and permissions of payroll");
 
     private final String description;
