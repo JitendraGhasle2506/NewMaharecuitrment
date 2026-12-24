@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Tax Calculation</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <th:block th:replace="~{payroll/_search :: head}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Transactions', 'Employee Tax Calculation', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Employee Tax Calculation</h2>
+                <p class="mb-0 text-muted">The year's tax for one employee: pay already billed, plus the current monthly salary for the months from the chosen month,
+                    with the employee's declaration. Nothing is changed until you save the calculation to the history.</p>
+            </div>
+            <div class="card-body">
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <form method="get" th:action="@{/payroll/income-tax/calculation}" autocomplete="off" class="row g-2 align-items-end border rounded p-3 mb-4 bg-light">
+                    <div class="col-md-6">
+                        <label class="form-label" for="employeeId">Employee <span class="text-danger">*</span></label>
+                        <select class="form-select" id="employeeId" name="employeeId" required data-searchable>
+                            <option value="">-- select --</option>
+                            <option th:each="e : ${employees}" th:value="${e.employeeId}" th:selected="${employeeId != null and employeeId == e.employeeId}"
+                                    th:text="${e.employeeCode + ' - ' + e.fullName}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="month">From month</label>
+                        <input class="form-control" type="month" id="month" name="month" th:value="${month}" required>
+                    </div>
+                    <div class="col-md-3"><button class="btn btn-primary" type="submit">Calculate</button></div>
+                </form>
+
+                <div th:if="${projected != null}"
+                     th:with="d=${projected.decision()}, a=${projected.decision().plan().annual()}, p=${projected.decision().plan()}">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="mb-0" th:text="${projected.employee().fullName + ' (' + projected.employee().employeeCode + ')'}">Employee</h5>
+                            <div class="text-muted small"
+                                 th:text="${'Financial year ' + d.financialYear() + ', ' + (d.regime() == 'NEW' ? 'new' : 'old') + ' tax regime, projected from ' + projected.asOf()}"></div>
+                            <div class="text-muted small" th:if="${d.note() != null}" th:text="${d.note()}"></div>
+                        </div>
+                        <form th:if="${canSave}" method="post" th:action="@{/payroll/income-tax/calculation/save}" autocomplete="off">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="employeeId" th:value="${projected.employee().employeeId}">
+                            <input type="hidden" name="month" th:value="${month}">
+                            <button class="btn btn-outline-primary" type="submit">Save to history</button>
+                        </form>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-lg-6">
+                            <table class="table table-bordered align-middle mb-0">
+                                <tbody>
+                                    <tr><th>Monthly salary now</th><td class="text-end" th:text="${#numbers.formatDecimal(projected.monthlyGross(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr><th>Annual gross (billed + projected + previous employer + other)</th><td class="text-end" th:text="${#numbers.formatDecimal(a.grossIncome(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr><th>Standard deduction</th><td class="text-end" th:text="${'- ' + #numbers.formatDecimal(a.standardDeduction(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr th:if="${a.deductions().signum() > 0}"><th>Eligible deductions</th><td class="text-end" th:text="${'- ' + #numbers.formatDecimal(a.deductions(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr class="table-light"><th>Taxable income</th><td class="text-end fw-bold" th:text="${#numbers.formatDecimal(a.taxableIncome(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-lg-6">
+                            <table class="table table-bordered align-middle mb-0">
+                                <tbody>
+                                    <tr><th>Tax before rebate</th><td class="text-end" th:text="${#numbers.formatDecimal(a.taxBeforeRebate(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr><th>Section 87A rebate</th><td class="text-end" th:text="${'- ' + #numbers.formatDecimal(a.rebate(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr><th>Marginal relief</th><td class="text-end" th:text="${'- ' + #numbers.formatDecimal(a.marginalRelief(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr th:if="${a.surcharge().signum() > 0}"><th th:text="${'Surcharge @ ' + a.surchargePercent() + '%'}">Surcharge</th><td class="text-end" th:text="${'+ ' + #numbers.formatDecimal(a.surcharge(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr th:if="${a.surchargeRelief().signum() > 0}"><th>Surcharge marginal relief</th><td class="text-end" th:text="${'- ' + #numbers.formatDecimal(a.surchargeRelief(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                    <tr><th>Health and education cess</th><td class="text-end" th:text="${'+ ' + #numbers.formatDecimal(a.cess(), 1, 'COMMA', 2, 'POINT')}">0</td></tr>
+                                    <tr class="table-light"><th>Final annual tax</th><td class="text-end fw-bold" th:text="${#numbers.formatDecimal(a.totalTax(), 1, 'COMMA', 0, 'POINT')}">0</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <h6>Slab-wise tax</h6>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered table-sm align-middle">
+                            <thead class="table-light"><tr><th>Slab</th><th class="text-end">Rate</th><th class="text-end">Income in slab</th><th class="text-end">Tax</th></tr></thead>
+                            <tbody>
+                                <tr th:each="s : ${a.slabTax()}" th:classappend="${s.incomeInSlab().signum() == 0} ? 'text-muted'">
+                                    <td th:text="${#numbers.formatDecimal(s.from(), 1, 'COMMA', 0, 'POINT') + ' - ' + (s.to() == null ? 'no limit' : #numbers.formatDecimal(s.to(), 1, 'COMMA', 0, 'POINT'))}">slab</td>
+                                    <td class="text-end" th:text="${s.percent() + '%'}">5%</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(s.incomeInSlab(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(s.tax(), 1, 'COMMA', 0, 'POINT')}">0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Tax already deducted (previous employer included)</div>
+                            <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(p.taxAlreadyDeducted(), 1, 'COMMA', 0, 'POINT')}">0</div></div></div></div>
+                        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Remaining tax payable</div>
+                            <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(p.remainingTax(), 1, 'COMMA', 0, 'POINT')}">0</div></div></div></div>
+                        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Months left including this one</div>
+                            <div class="fs-5 fw-bold" th:text="${p.remainingMonths()}">12</div></div></div></div>
+                        <div class="col-md-3"><div class="card border-primary"><div class="card-body"><div class="text-muted small">Monthly TDS</div>
+                            <div class="fs-5 fw-bold text-primary" th:text="${#numbers.formatDecimal(d.tds(), 1, 'COMMA', 0, 'POINT')}">0</div></div></div></div>
+                    </div>
+                </div>
+
+                <div th:if="${employeeId != null}">
+                    <h6>Calculation history</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm align-middle">
+                            <thead class="table-light">
+                                <tr><th>Calculated on</th><th>For</th><th>Source</th><th class="text-end">Taxable income</th><th class="text-end">Annual tax</th>
+                                    <th class="text-end">Already deducted</th><th class="text-end">Monthly TDS</th><th>By</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${history == null or history.isEmpty()}"><td colspan="8" class="text-center text-muted">Nothing saved yet</td></tr>
+                                <tr th:each="h : ${history}">
+                                    <td th:text="${#temporals.format(h.calculationDate, 'dd MMM yyyy HH:mm')}">date</td>
+                                    <td th:text="${h.calcMonth + '/' + h.calcYear}">4/2026</td>
+                                    <td th:text="${h.source == 'RUN' ? 'Payroll bill' : 'Screen'}">source</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(h.taxableIncome, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(h.totalAnnualTax, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(h.taxAlreadyDeducted, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(h.monthlyTds, 1, 'COMMA', 0, 'POINT')}">0</td>
+                                    <td th:text="${h.calculatedBy ?: '-'}">user</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <th:block th:replace="~{payroll/_search :: search}"></th:block>
+    </section>
+</th:block>
+</body>
+</html>

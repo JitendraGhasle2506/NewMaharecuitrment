@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Form 16</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Reports', 'Form 16', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Form 16 (Part A and Part B)</h2>
+                <p class="mb-0 text-muted">Tax certificate of salary for a financial year. Pay and TDS come from the approved and locked bills. Before printing,
+                    enter the deposit details under TDS challans and make sure the deductor details below are set.</p>
+            </div>
+            <div class="card-body">
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                <div class="alert alert-warning" th:if="${deductor.tan() == 'NOT SET' or deductor.pan() == 'NOT SET'}">
+                    The deductor's TAN or PAN is not set. Enter them in Payroll settings (FORM16_DEDUCTOR_TAN and FORM16_DEDUCTOR_PAN).
+                </div>
+                <form method="get" th:action="@{/payroll/form16}" autocomplete="off" class="row g-2 align-items-end border rounded p-3 mb-4 bg-light">
+                    <div class="col-md-2">
+                        <label class="form-label" for="fy">Financial year</label>
+                        <input class="form-control" id="fy" name="fy" th:value="${fy}" required pattern="\d{4}-\d{2}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="q">Search name or code</label>
+                        <input class="form-control" id="q" name="q" th:value="${q}">
+                    </div>
+                    <div class="col-md-2"><button class="btn btn-primary" type="submit">Show</button></div>
+                    <div class="col-md-4 text-md-end">
+                        <a class="btn btn-outline-primary" th:href="@{/payroll/form16/challans(fy=${fy})}">TDS challans and receipts</a>
+                    </div>
+                </form>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light"><tr><th>Employee code</th><th>Name</th><th>PAN</th><th>Joined</th><th>Left</th><th></th></tr></thead>
+                        <tbody>
+                            <tr th:if="${employees.isEmpty()}"><td colspan="6" class="text-center text-muted">No employees</td></tr>
+                            <tr th:each="e : ${employees}">
+                                <td th:text="${e.employeeCode}">code</td>
+                                <td th:text="${e.fullName}">name</td>
+                                <td th:text="${e.panNumber}">PAN</td>
+                                <td th:text="${e.joiningDate != null ? #temporals.format(e.joiningDate, 'dd MMM yyyy') : '-'}">date</td>
+                                <td th:text="${e.resignationDate != null ? #temporals.format(e.resignationDate, 'dd MMM yyyy') : '-'}">date</td>
+                                <td><a class="btn btn-primary btn-sm" th:href="@{/payroll/form16/{id}(id=${e.employeeId}, fy=${fy})}">Open Form 16</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>
