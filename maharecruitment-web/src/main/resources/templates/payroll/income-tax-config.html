@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Income Tax Configuration</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <th:block th:replace="~{payroll/_search :: head}"></th:block>
+</head>
+
+<body>
+<th:block th:replace="~{header/header :: var-sidebar-header('Payroll Masters', 'Income Tax Configuration', ~{::section})}">
+    <section>
+        <div class="card add-emp-card">
+            <div class="header">
+                <h2>Income Tax Configuration</h2>
+                <p class="mb-0 text-muted">Rules of each financial year and regime: standard deduction, Section 87A rebate, cess, tax slabs and surcharge.
+                    Every figure is read from here when tax is calculated; nothing is fixed in the program.</p>
+            </div>
+            <div class="card-body">
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a th:each="y : ${years}" class="btn btn-sm"
+                       th:classappend="${selected != null and selected.id == y.id} ? 'btn-primary' : 'btn-outline-primary'"
+                       th:href="@{/payroll/income-tax/config(yearId=${y.id})}"
+                       th:text="${y.financialYear + ' ' + y.regime + (y.active ? '' : ' (inactive)')}">2026-27 NEW</a>
+                    <span th:if="${years.isEmpty()}" class="text-muted">No financial year is set up yet.</span>
+                </div>
+
+                <!-- edit the selected year, or add a new one -->
+                <form th:if="${canManage}" method="post" th:action="@{/payroll/income-tax/config/year}" autocomplete="off"
+                      class="row g-2 align-items-end border rounded p-3 mb-4 bg-light">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="id" th:if="${selected != null}" th:value="${selected.id}">
+                    <div class="col-12 fw-semibold" th:text="${selected != null ? 'Edit ' + selected.financialYear + ' ' + selected.regime : 'Add a financial year'}">Edit</div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="financialYear">Financial year <span class="text-danger">*</span></label>
+                        <input class="form-control" id="financialYear" name="financialYear" required pattern="\d{4}-\d{2}" placeholder="2026-27"
+                               th:value="${selected != null ? selected.financialYear : ''}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="regime">Tax regime <span class="text-danger">*</span></label>
+                        <select class="form-select" id="regime" name="regime" required>
+                            <option value="NEW" th:selected="${selected == null or selected.regime == 'NEW'}">New regime</option>
+                            <option value="OLD" th:selected="${selected != null and selected.regime == 'OLD'}">Old regime</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="standardDeduction">Standard deduction <span class="text-danger">*</span></label>
+                        <input class="form-control" id="standardDeduction" name="standardDeduction" type="number" min="0" step="0.01" required
+                               th:value="${selected != null ? selected.standardDeduction : '75000'}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="rebateLimit">Rebate limit (87A) <span class="text-danger">*</span></label>
+                        <input class="form-control" id="rebateLimit" name="rebateLimit" type="number" min="0" step="0.01" required
+                               th:value="${selected != null ? selected.rebateLimit : '1200000'}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="maxRebate">Maximum rebate <span class="text-danger">*</span></label>
+                        <input class="form-control" id="maxRebate" name="maxRebate" type="number" min="0" step="0.01" required
+                               th:value="${selected != null ? selected.maxRebate : '60000'}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="cessPercent">Cess % <span class="text-danger">*</span></label>
+                        <input class="form-control" id="cessPercent" name="cessPercent" type="number" min="0" max="100" step="0.01" required
+                               th:value="${selected != null ? selected.cessPercent : '4'}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="roundingUnit">Round to (rupees)</label>
+                        <input class="form-control" id="roundingUnit" name="roundingUnit" type="number" min="1" step="1"
+                               th:value="${selected != null ? selected.roundingUnit : '10'}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="effectiveDate">Effective date</label>
+                        <input class="form-control" id="effectiveDate" name="effectiveDate" type="date"
+                               th:value="${selected != null ? selected.effectiveDate : ''}">
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="deductionsAllowed" name="deductionsAllowed"
+                                   th:checked="${selected != null and selected.deductionsAllowed}">
+                            <label class="form-check-label" for="deductionsAllowed">Declared deductions (80C etc.) reduce income</label>
+                        </div>
+                        <div class="form-check" th:if="${selected != null}">
+                            <input class="form-check-input" type="checkbox" id="active" name="active" th:checked="${selected.active}">
+                            <label class="form-check-label" for="active">Active</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary" type="submit" th:text="${selected != null ? 'Save changes' : 'Add financial year'}">Save</button>
+                    </div>
+                </form>
+
+                <details th:if="${canManage and selected != null}" class="mb-4">
+                    <summary class="fw-semibold">Add another financial year or regime</summary>
+                    <form method="post" th:action="@{/payroll/income-tax/config/year}" autocomplete="off" class="row g-2 align-items-end border rounded p-3 mt-2">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <div class="col-md-2">
+                            <label class="form-label" for="newFinancialYear">Financial year</label>
+                            <input class="form-control" id="newFinancialYear" name="financialYear" required pattern="\d{4}-\d{2}" placeholder="2027-28">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="newRegime">Tax regime</label>
+                            <select class="form-select" id="newRegime" name="regime" required>
+                                <option value="NEW">New regime</option>
+                                <option value="OLD">Old regime</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="newStandard">Standard deduction</label>
+                            <input class="form-control" id="newStandard" name="standardDeduction" type="number" min="0" step="0.01" required th:value="${selected.standardDeduction}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="newRebateLimit">Rebate limit</label>
+                            <input class="form-control" id="newRebateLimit" name="rebateLimit" type="number" min="0" step="0.01" required th:value="${selected.rebateLimit}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="newMaxRebate">Maximum rebate</label>
+                            <input class="form-control" id="newMaxRebate" name="maxRebate" type="number" min="0" step="0.01" required th:value="${selected.maxRebate}">
+                        </div>
+                        <div class="col-md-1">
+                            <label class="form-label" for="newCess">Cess %</label>
+                            <input class="form-control" id="newCess" name="cessPercent" type="number" min="0" max="100" step="0.01" required th:value="${selected.cessPercent}">
+                        </div>
+                        <div class="col-md-1"><button class="btn btn-primary" type="submit">Add</button></div>
+                        <div class="col-12 text-muted small">The new year starts without slabs: add them below once it is created.</div>
+                    </form>
+                </details>
+
+                <div th:if="${selected != null}">
+                    <h5 class="mt-2">Tax slabs <small class="text-muted" th:text="${selected.financialYear + ' ' + selected.regime}">2026-27</small></h5>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr><th>From income</th><th>To income (empty = no limit)</th><th>Rate %</th><th>Effective date</th><th th:if="${canManage}"></th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${slabs.isEmpty()}"><td colspan="5" class="text-center text-muted">No slabs yet</td></tr>
+                                <tr th:each="s : ${slabs}">
+                                    <td>
+                                        <input th:if="${canManage}" class="form-control" type="number" min="0" step="0.01" name="minIncome" required
+                                               th:attr="form='slab' + ${s.id}" th:value="${s.minIncome}">
+                                        <span th:unless="${canManage}" th:text="${#numbers.formatDecimal(s.minIncome, 1, 'COMMA', 0, 'POINT')}"></span>
+                                    </td>
+                                    <td>
+                                        <input th:if="${canManage}" class="form-control" type="number" min="0" step="0.01" name="maxIncome"
+                                               th:attr="form='slab' + ${s.id}" th:value="${s.maxIncome}">
+                                        <span th:unless="${canManage}" th:text="${s.maxIncome == null ? 'No limit' : #numbers.formatDecimal(s.maxIncome, 1, 'COMMA', 0, 'POINT')}"></span>
+                                    </td>
+                                    <td>
+                                        <input th:if="${canManage}" class="form-control" type="number" min="0" max="100" step="0.01" name="taxPercent" required
+                                               th:attr="form='slab' + ${s.id}" th:value="${s.taxPercent}">
+                                        <span th:unless="${canManage}" th:text="${s.taxPercent}"></span>
+                                    </td>
+                                    <td>
+                                        <input th:if="${canManage}" class="form-control" type="date" name="effectiveDate"
+                                               th:attr="form='slab' + ${s.id}" th:value="${s.effectiveDate}">
+                                        <span th:unless="${canManage}" th:text="${s.effectiveDate}"></span>
+                                    </td>
+                                    <td th:if="${canManage}" class="text-nowrap">
+                                        <form method="post" th:id="${'slab' + s.id}" th:action="@{/payroll/income-tax/config/year/{y}/slabs(y=${selected.id})}" autocomplete="off" class="d-inline">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <input type="hidden" name="slabId" th:value="${s.id}">
+                                            <button class="btn btn-outline-primary btn-sm" type="submit">Save</button>
+                                        </form>
+                                        <form method="post" th:action="@{/payroll/income-tax/config/year/{y}/slabs/{s}/delete(y=${selected.id}, s=${s.id})}" autocomplete="off" class="d-inline">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${canManage}" class="table-light">
+                                    <td><input class="form-control" type="number" min="0" step="0.01" name="minIncome" required form="slabNew" placeholder="From"></td>
+                                    <td><input class="form-control" type="number" min="0" step="0.01" name="maxIncome" form="slabNew" placeholder="To (empty = no limit)"></td>
+                                    <td><input class="form-control" type="number" min="0" max="100" step="0.01" name="taxPercent" required form="slabNew" placeholder="%"></td>
+                                    <td><input class="form-control" type="date" name="effectiveDate" form="slabNew" th:value="${selected.effectiveDate}"></td>
+                                    <td>
+                                        <form id="slabNew" method="post" th:action="@{/payroll/income-tax/config/year/{y}/slabs(y=${selected.id})}" autocomplete="off">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <button class="btn btn-primary btn-sm" type="submit">Add slab</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h5>Surcharge <small class="text-muted">on income above the amount; marginal relief is applied automatically</small></h5>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light"><tr><th>Income above</th><th>Surcharge %</th><th th:if="${canManage}"></th></tr></thead>
+                            <tbody>
+                                <tr th:if="${surcharges.isEmpty()}"><td colspan="3" class="text-center text-muted">No surcharge</td></tr>
+                                <tr th:each="c : ${surcharges}">
+                                    <td th:text="${#numbers.formatDecimal(c.thresholdIncome, 1, 'COMMA', 0, 'POINT')}">50,00,000</td>
+                                    <td th:text="${c.surchargePercent}">10</td>
+                                    <td th:if="${canManage}">
+                                        <form method="post" th:action="@{/payroll/income-tax/config/year/{y}/surcharges/{c}/delete(y=${selected.id}, c=${c.id})}" autocomplete="off">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${canManage}" class="table-light">
+                                    <td><input class="form-control" type="number" min="0" step="0.01" name="threshold" required form="surchargeNew" placeholder="Income above"></td>
+                                    <td><input class="form-control" type="number" min="0" max="100" step="0.01" name="percent" required form="surchargeNew" placeholder="%"></td>
+                                    <td>
+                                        <form id="surchargeNew" method="post" th:action="@{/payroll/income-tax/config/year/{y}/surcharges(y=${selected.id})}" autocomplete="off">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                            <button class="btn btn-primary btn-sm" type="submit">Add surcharge</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <th:block th:replace="~{payroll/_search :: search}"></th:block>
+    </section>
+</th:block>
+</body>
+</html>

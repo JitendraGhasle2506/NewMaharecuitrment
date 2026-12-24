@@ -71,6 +71,13 @@ public class PayrollAccessService {
         }
     }
 
+    /** Passes when the user holds at least one of the permissions. */
+    public void requireAny(Authentication authentication, PayrollPermission... permissions) {
+        if (!hasAny(authentication, permissions)) {
+            throw new AccessDeniedException("Payroll permission " + permissions[0].name() + " is required");
+        }
+    }
+
     public boolean hasAny(Authentication authentication, PayrollPermission... permissions) {
         Set<PayrollPermission> held = permissionsOf(authentication);
         for (PayrollPermission permission : permissions) {

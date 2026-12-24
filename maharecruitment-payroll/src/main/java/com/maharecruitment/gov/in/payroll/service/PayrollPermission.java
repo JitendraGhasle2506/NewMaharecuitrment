@@ -20,6 +20,9 @@ public enum PayrollPermission {
     BILL_DELETE("Delete a draft or generated bill (with a reason)"),
     BILL_CANCEL("Cancel an approved or locked bill (with a reason)"),
     STATEMENT_VIEW("View the monthly salary change statement"),
+    TAX_CONFIG_MANAGE("Set up income tax: financial years, slabs, rebate, surcharge and cess"),
+    TAX_DECLARATION_MANAGE("Enter and submit employee income tax declarations"),
+    TAX_VIEW("View income tax calculations and the income tax dashboard"),
     PERMISSION_MANAGE("Manage roles and permissions of payroll");
 
     private final String description;
