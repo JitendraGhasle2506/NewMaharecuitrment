@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 
 public class PasswordResetOtpRequest {
 
-    @NotBlank(message = "Username, email, mobile number, or employee code is required.")
+    @NotBlank(message = "Enter your registered email or mobile number.")
     @Size(max = 255, message = "Identifier must not exceed 255 characters.")
     private String identifier;
 
