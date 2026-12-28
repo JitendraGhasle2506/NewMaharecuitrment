@@ -38,13 +38,13 @@ public class R__hr_employee_project_mapping_navigation extends BaseJavaMigration
 
         Long parent = jdbc.query("""
                 select menu_id from mst_menu
-                where lower(trim(menu_name_english)) in ('employee services', 'employee service')
+                where lower(trim(menu_name_english)) in ('employee management', 'employee managment')
                 order by is_active desc, menu_id limit 1
                 """, rs -> rs.next() ? rs.getLong(1) : null);
         if (parent == null) {
             parent = jdbc.queryForObject("""
                     insert into mst_menu (menu_name_english, menu_name_marathi, is_active, icon, url, is_sub_menu)
-                    values ('Employee Services', 'Employee Services', 'Y', 'fa-solid fa-users', '#', 0)
+                    values ('Employee Management', 'Employee Management', 'Y', 'fa-solid fa-users', '#', 0)
                     returning menu_id
                     """, Long.class);
         } else {
@@ -56,39 +56,55 @@ public class R__hr_employee_project_mapping_navigation extends BaseJavaMigration
                   and not exists (select 1 from menu_role x where x.menu_id = m.menu_id and x.id = ?)
                 """, roleId, parent, roleId);
 
+        ensureLink(jdbc, parent, roleId, MENU_NAME, MENU_ICON, MENU_URL, MENU_URL);
+        ensureLink(jdbc, parent, roleId, "Reporting Manager", "fa-solid fa-sitemap",
+                "/hr/reportingManagers", "/hr/reportingManager");
+    }
+
+    private void ensureLink(JdbcTemplate jdbc, Long parent, Long roleId, String name, String icon,
+                            String url, String alias) {
         int updated = jdbc.update("""
                 update sub_menu_mst set menu_id = ?, sub_menu_name_english = ?, icon = ?, is_active = 'Y'
-                where url = ?
-                """, parent, MENU_NAME, MENU_ICON, MENU_URL);
+                where url in (?, ?)
+                """, parent, name, icon, url, alias);
         if (updated == 0) {
+            // Imported menus may have explicit IDs ahead of the sequence.
+            jdbc.execute("lock table sub_menu_mst in share row exclusive mode");
+            jdbc.execute("""
+                    select setval('mstsubmenu_seq', existing.max_id, true)
+                    from (select max(sub_menu_id) as max_id from sub_menu_mst) existing
+                    cross join mstsubmenu_seq seq
+                    where existing.max_id > seq.last_value
+                       or (existing.max_id = seq.last_value and not seq.is_called)
+                    """);
             jdbc.update("""
                     insert into sub_menu_mst (sub_menu_id, sub_menu_name_english, sub_menu_name_marathi,
                                               url, icon, display_order, is_active, menu_id)
                     select nextval('mstsubmenu_seq'), ?, ?, ?, ?, coalesce(max(display_order), 0) + 1, 'Y', ?
                     from sub_menu_mst where menu_id = ?
-                    """, MENU_NAME, MENU_NAME, MENU_URL, MENU_ICON, parent, parent);
+                    """, name, name, url, icon, parent, parent);
         }
         jdbc.update("""
                 insert into sub_menu_role (sub_menu_id, id)
-                select s.sub_menu_id, ? from sub_menu_mst s where s.url = ?
+                select s.sub_menu_id, ? from sub_menu_mst s where s.url in (?, ?)
                   and not exists (select 1 from sub_menu_role x where x.sub_menu_id = s.sub_menu_id and x.id = ?)
-                """, roleId, MENU_URL, roleId);
+                """, roleId, url, alias, roleId);
 
         // Preserve any other roles assigned to the old standalone link.
         jdbc.update("""
                 delete from menu_role where id = ? and menu_id in
-                    (select menu_id from mst_menu where lower(url) = lower(?) and is_sub_menu = 1)
-                """, roleId, MENU_URL);
+                    (select menu_id from mst_menu where url in (?, ?) and is_sub_menu = 1)
+                """, roleId, url, alias);
         jdbc.update("""
-                delete from mst_menu m where lower(m.url) = lower(?) and m.is_sub_menu = 1
+                delete from mst_menu m where m.url in (?, ?) and m.is_sub_menu = 1
                   and not exists (select 1 from menu_role r where r.menu_id = m.menu_id)
                   and not exists (select 1 from sub_menu_mst s where s.menu_id = m.menu_id)
-                """, MENU_URL);
+                """, url, alias);
     }
 
     @Override
     public Integer getChecksum() {
-        return 1;
+        return 3;
     }
     private boolean tableExists(Connection connection, String tableName) {
         try (ResultSet result = connection.getMetaData().getTables(null, null, tableName, null)) {
