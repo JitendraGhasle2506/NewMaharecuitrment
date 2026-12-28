@@ -82,6 +82,13 @@ public class PayrollRunService {
     private final ArrearsService arrearsService;
     private final PayComponentRepository payComponentRepository;
     private final PayrollBillDeletionRepository deletionRepository;
+    /** Optional: without the income tax module a bill simply carries no automatic TDS. */
+    private IncomeTaxService incomeTaxService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setIncomeTaxService(IncomeTaxService incomeTaxService) {
+        this.incomeTaxService = incomeTaxService;
+    }
 
     public PayrollRunService(
             PayrollRunRepository runRepository,
@@ -202,6 +209,9 @@ public class PayrollRunService {
         runEmployeeRepository.deleteComponentsByRunId(run.getId());
         runEmployeeRepository.deleteLinesByRunId(run.getId());
         leaveBalanceRepository.deleteByRunId(run.getId());
+        if (incomeTaxService != null) {
+            incomeTaxService.clearRun(run.getId()); // the earlier draft's tax calculations go with it
+        }
         arrearsService.release(run.getId());
         runEmployeeRepository.flush();
 
@@ -538,6 +548,12 @@ public class PayrollRunService {
                                 .add(extras.grossEarned());
                         BigDecimal deductions = SalaryCalculator.total(rules, earnedAmounts, ComponentType.DEDUCTION)
                                 .add(extras.deduction());
+                        if (incomeTaxService != null) {
+                            // monthly TDS from the income tax module, on top of the deductions above
+                            deductions = deductions.add(incomeTaxService.applyToLine(line, employee.getEmployeeId(),
+                                    employee.getResignationDate(), yearMonth, billType, run.getId(), grossFull, grossEarned,
+                                    deductions, messages, actor));
+                        }
                         line.setGrossFull(grossFull);
                         line.setGrossEarned(grossEarned);
                         line.setTotalDeduction(deductions);
@@ -680,6 +696,9 @@ public class PayrollRunService {
         runEmployeeRepository.deleteComponentsByRunId(runId);
         runEmployeeRepository.deleteLinesByRunIdAndClear(runId); // lines were loaded for the history entry above
         leaveBalanceRepository.deleteByRunId(runId);
+        if (incomeTaxService != null) {
+            incomeTaxService.clearRun(runId);
+        }
         arrearsService.release(runId);
         runRepository.deleteById(runId);
     }

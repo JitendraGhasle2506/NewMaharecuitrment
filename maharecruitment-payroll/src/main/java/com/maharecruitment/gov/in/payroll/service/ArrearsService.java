@@ -36,6 +36,13 @@ public class ArrearsService {
     private final ArrearsEntryRepository repository;
     private final PayComponentRepository componentRepository;
     private final PayrollRunEmployeeRepository runEmployeeRepository;
+    /** Optional: without the income tax module an arrears bill carries no automatic TDS. */
+    private IncomeTaxService incomeTaxService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setIncomeTaxService(IncomeTaxService incomeTaxService) {
+        this.incomeTaxService = incomeTaxService;
+    }
 
     public ArrearsService(ArrearsEntryRepository repository, PayComponentRepository componentRepository,
             PayrollRunEmployeeRepository runEmployeeRepository) {
@@ -185,6 +192,14 @@ public class ArrearsService {
                 }
                 entry.setPaidRunId(run.getId());
                 notes.add(entry.getComponent().getCode() + " " + label(entry.getPeriodFrom()) + "-" + label(entry.getPeriodTo()));
+            }
+            if (incomeTaxService != null) {
+                // arrears are taxed in the month they are paid: the extra annual tax they cause
+                List<String> taxNotes = new ArrayList<>();
+                lineDeduction = lineDeduction.add(incomeTaxService.applyToLine(line, employee.getEmployeeId(),
+                        employee.getResignationDate(), YearMonth.of(run.getYear(), run.getMonth()), run.getBillType(),
+                        run.getId(), null, lineGross, lineDeduction, taxNotes, actor));
+                notes.addAll(taxNotes);
             }
             line.setGrossFull(lineGross);
             line.setGrossEarned(lineGross);
