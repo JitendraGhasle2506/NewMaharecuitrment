@@ -26,10 +26,13 @@ public class AgencyLeaveApprovalPdfGenerator {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
-    private static final int LEFT = 38, WIDTH = 519, BOTTOM = 52;
+    private static final int PAGE_WIDTH = 842, PAGE_HEIGHT = 595, LEFT = 32, WIDTH = 778, BOTTOM = 45;
+    private static final int[] COLUMN_WIDTHS = {108, 144, 46, 220, 105, 155};
+    private static final String[] COLUMN_HEADERS = {"Leave details", "Leave dates / applied", "Days", "Approval / officer / designation", "Decision date/time", "Remarks"};
+    private static final int CELL_FONT = 11, CELL_LINE = 14, CELL_PADDING = 7;
     private static final String NAVY = "0.09 0.20 0.31", TEAL = "0.06 0.38 0.40",
             INK = "0.13 0.20 0.27", MUTED = "0.29 0.37 0.44", PALE = "0.92 0.96 0.97",
-            LINE = "0.83 0.88 0.90", WHITE = "1 1 1";
+            LINE = "0.83 0.88 0.90", WHITE = "1 1 1", STRIPE = "0.96 0.98 0.99";
 
     public GeneratedAttendanceReportDocument generate(AgencyLeaveApprovalReport report) {
         report = new AgencyLeaveApprovalReport(report.agencyName(), report.period(),
@@ -37,46 +40,28 @@ public class AgencyLeaveApprovalPdfGenerator {
         Pages pages = new Pages(report);
         pages.summary();
         pages.line("Only finally approved applications overlapping this period are shown.", false);
-        pages.line("Days shown are calendar days within the selected month, not payroll deductions.", false);
+        pages.line("Days are calendar days within the selected month, not payroll deductions; counted once per leave.", false);
         if (report.employees().isEmpty()) {
             pages.space(18);
             pages.band("No approved leave applications for the selected period and employees.", PALE, MUTED, 11);
         }
         for (var employee : report.employees()) {
-            pages.employeeContext = null;
-            pages.leaveContext = null;
-            pages.space(18);
-            pages.ensure(110);
-            pages.band(show(employee.name()) + "  |  " + show(employee.code()), NAVY, WHITE, 13);
-            pages.employeeContext = show(employee.name()) + " | " + show(employee.code());
-            pages.line("Employee ID: " + employee.id(), false);
-            pages.line("Designation: " + show(employee.designation()) + " | Type: " + show(employee.type()), false);
-            pages.line("Department: " + show(employee.department()), false);
+            pages.beginEmployee(employee);
+            int leaveNumber = 0;
             for (var leave : employee.leaves()) {
-                pages.leaveContext = null;
-                pages.space(12);
-                pages.ensure(124);
-                pages.band("Leave #" + leave.id() + "  |  " + show(leave.type()) + "  |  APPROVED", PALE, TEAL, 12);
-                pages.leaveContext = "Leave #" + leave.id() + " | " + show(leave.type());
-                pages.line("Category: " + show(leave.category()) + " | Applied: " + time(leave.appliedAt()), false);
-                pages.line("Leave dates: " + date(leave.from()) + " to " + date(leave.to())
-                        + " | Calendar days in month: " + leave.calendarDaysInPeriod(), false);
-                if (leave.compOffWorkDate() != null) {
-                    pages.line("Comp-off work date: " + date(leave.compOffWorkDate()), false);
-                }
-                pages.space(5);
-                pages.ensure(109);
-                pages.line("APPROVAL HISTORY - ACTUAL DECISION MAKERS", true);
-                for (var decision : leave.decisions()) {
-                    pages.ensure(92);
-                    pages.band(show(decision.stage()) + " - " + show(decision.decision()), PALE, NAVY, 11);
-                    pages.line("Officer: " + show(decision.name()) + " | Designation: " + show(decision.designation()), false);
-                    pages.line("Decision date/time: " + time(decision.occurredAt()), false);
-                    pages.line("Remarks: " + show(decision.remarks()), false);
-                    if (!"Audit history".equals(decision.source())) pages.line(decision.source(), false);
-                    pages.space(6);
+                boolean first = true;
+                String background = leaveNumber++ % 2 == 0 ? WHITE : STRIPE;
+                var decisions = leave.decisions();
+                if (decisions.isEmpty()) {
+                    pages.leaveRow(leave, null, true, background);
+                } else {
+                    for (var decision : decisions) {
+                        pages.leaveRow(leave, decision, first, background);
+                        first = false;
+                    }
                 }
             }
+            pages.endEmployee();
         }
         pages.finish();
         byte[] bytes = pdf(pages.contents);
@@ -95,30 +80,28 @@ public class AgencyLeaveApprovalPdfGenerator {
         final AgencyLeaveApprovalReport report;
         StringBuilder page;
         int y;
-        String employeeContext, leaveContext;
+        String employeeContext, employeeDetails, rowContext;
+        boolean tableActive, tableHasRows;
         Pages(AgencyLeaveApprovalReport report) { this.report = report; next(); }
         void next() {
             page = new StringBuilder();
             contents.add(page);
-            rectangle(page, 0, 832, 595, 10, TEAL);
-            coloredText(page, "LEAVE APPROVAL REPORT", LEFT, 792, 20, true, NAVY);
-            y = 770;
+            rectangle(page, 0, PAGE_HEIGHT - 8, PAGE_WIDTH, 8, TEAL);
+            coloredText(page, "LEAVE APPROVAL REPORT", LEFT, PAGE_HEIGHT - 35, 20, true, NAVY);
+            y = PAGE_HEIGHT - 55;
             // Agency labels are wrapped rather than truncated, including multi-word local-language names.
             for (String value : wrap(show(report.agencyName()), 11, false, WIDTH)) {
                 coloredText(page, value, LEFT, y, 11, false, MUTED); y -= 15;
             }
             coloredText(page, MONTH.format(report.period()), LEFT, y, 11, true, TEAL);
-            y -= 15;
-            rectangle(page, LEFT, y, WIDTH, 1, LINE); y -= 20;
-            if (employeeContext != null) {
-                for (String value : wrap(employeeContext + " (continued)", 10, true, WIDTH)) {
-                    coloredText(page, value, LEFT, y, 10, true, NAVY); y -= 14;
+            y -= 13;
+            rectangle(page, LEFT, y, WIDTH, 1, LINE); y -= 15;
+            if (tableActive) {
+                employeeHeader(true);
+                if (rowContext != null) {
+                    line(rowContext + " (continued)", true);
                 }
-            }
-            if (leaveContext != null) {
-                for (String value : wrap(leaveContext, 10, false, WIDTH)) {
-                    coloredText(page, value, LEFT, y, 10, false, MUTED); y -= 14;
-                }
+                tableHeader();
             }
         }
         void ensure(int height) { if (y - height < BOTTOM) next(); }
@@ -131,11 +114,122 @@ public class AgencyLeaveApprovalPdfGenerator {
             float cardWidth = (WIDTH - 16) / 3f;
             for (int i = 0; i < labels.length; i++) {
                 float x = LEFT + i * (cardWidth + 8);
-                rectangle(page, x, y - 51, cardWidth, 58, PALE);
+                rectangle(page, x, y - 41, cardWidth, 48, PALE);
                 coloredText(page, labels[i], x + 10, y - 9, 10, true, MUTED);
                 coloredText(page, values[i], x + 10, y - 34, 22, true, NAVY);
             }
-            y -= 68;
+            y -= 58;
+        }
+        void beginEmployee(AgencyLeaveApprovalReport.Employee employee) {
+            space(12);
+            employeeContext = show(employee.name()) + " | " + show(employee.code());
+            employeeDetails = "Employee ID: " + employee.id() + "  |  Designation: " + show(employee.designation())
+                    + "  |  Type: " + show(employee.type()) + "  |  Department: " + show(employee.department());
+            ensure(150);
+            employeeHeader(false);
+            tableActive = true;
+            tableHeader();
+        }
+        void employeeHeader(boolean continued) {
+            band(employeeContext + (continued ? " (continued)" : ""), NAVY, WHITE, 13);
+            line(employeeDetails, false);
+            space(4);
+        }
+        void tableHeader() {
+            int height = 29;
+            rectangle(page, LEFT, y - height, WIDTH, height, TEAL);
+            int x = LEFT;
+            for (int i = 0; i < COLUMN_HEADERS.length; i++) {
+                List<String> lines = wrap(COLUMN_HEADERS[i], 10, true, COLUMN_WIDTHS[i] - 2 * CELL_PADDING);
+                int baseline = y - 12;
+                for (String line : lines) {
+                    coloredText(page, line, x + CELL_PADDING, baseline, 10, true, WHITE);
+                    baseline -= 11;
+                }
+                x += COLUMN_WIDTHS[i];
+            }
+            y -= height;
+            tableHasRows = false;
+        }
+        void endEmployee() {
+            tableActive = false;
+            employeeContext = employeeDetails = rowContext = null;
+        }
+        void leaveRow(AgencyLeaveApprovalReport.Leave leave, AgencyLeaveApprovalReport.Decision decision,
+                boolean first, String background) {
+            String reference = "Leave #" + leave.id();
+            String[] details = first ? new String[] {reference, show(leave.type()), show(leave.category()), "APPROVED"}
+                    : new String[] {reference, "Next approval"};
+            List<String> dates = new ArrayList<>();
+            if (first) {
+                dates.add("From: " + date(leave.from()));
+                dates.add("To: " + date(leave.to()));
+                dates.add("Applied: " + time(leave.appliedAt()));
+                if (leave.compOffWorkDate() != null) dates.add("Comp-off: " + date(leave.compOffWorkDate()));
+            }
+            String[] officer = decision == null ? new String[] {"Approval details not recorded"}
+                    : new String[] {show(decision.stage()) + " - " + show(decision.decision()),
+                        "Officer: " + show(decision.name()), "Designation: " + show(decision.designation())};
+            List<String> remarks = new ArrayList<>();
+            if (decision != null) {
+                remarks.add(show(decision.remarks()));
+                if (!"Audit history".equals(decision.source())) remarks.add(show(decision.source()));
+            }
+            List<List<CellLine>> cells = List.of(
+                    cell(0, true, details),
+                    cell(1, false, dates.toArray(String[]::new)),
+                    cell(2, true, first ? new String[] {String.valueOf(leave.calendarDaysInPeriod())} : new String[0]),
+                    cell(3, true, officer),
+                    cell(4, false, decision == null ? new String[] {"Not recorded"} : new String[] {time(decision.occurredAt())}),
+                    cell(5, false, remarks.toArray(String[]::new)));
+            int lines = cells.stream().mapToInt(List::size).max().orElse(1);
+            int capacity = rowCapacity();
+            // Prefer intact ordinary rows, but fill available space with oversized remarks
+            // instead of leaving most of a page blank.
+            if (lines > capacity && tableHasRows && (capacity < 5 || lines <= 20)) next();
+            int start = 0;
+            while (start < lines) {
+                capacity = rowCapacity();
+                if (capacity < 1) {
+                    next();
+                    capacity = rowCapacity();
+                }
+                int count = Math.min(lines - start, capacity);
+                int height = count * CELL_LINE + 2 * CELL_PADDING;
+                rectangle(page, LEFT, y - height, WIDTH, height, background);
+                int x = LEFT;
+                for (int column = 0; column < cells.size(); column++) {
+                    var content = cells.get(column);
+                    for (int i = start; i < Math.min(start + count, content.size()); i++) {
+                        CellLine item = content.get(i);
+                        coloredText(page, item.text(), x + CELL_PADDING, y - CELL_PADDING - CELL_FONT - (i - start) * CELL_LINE,
+                                CELL_FONT, item.bold(), item.bold() ? NAVY : INK);
+                    }
+                    rectangle(page, x, y - height, .5f, height, LINE);
+                    x += COLUMN_WIDTHS[column];
+                }
+                rectangle(page, x - .5f, y - height, .5f, height, LINE);
+                rectangle(page, LEFT, y - height, WIDTH, first && start == 0 ? 1 : .5f, LINE);
+                y -= height;
+                tableHasRows = true;
+                start += count;
+                if (start < lines) {
+                    rowContext = reference + " | " + (decision == null ? "Approval details" : show(decision.name()));
+                    next();
+                }
+            }
+            rowContext = null;
+        }
+        int rowCapacity() { return (y - BOTTOM - 2 * CELL_PADDING) / CELL_LINE; }
+        List<CellLine> cell(int column, boolean boldFirst, String... paragraphs) {
+            List<CellLine> result = new ArrayList<>();
+            for (int i = 0; i < paragraphs.length; i++) {
+                boolean bold = boldFirst && i == 0;
+                for (String line : wrap(show(paragraphs[i]), CELL_FONT, bold, COLUMN_WIDTHS[column] - 2 * CELL_PADDING)) {
+                    result.add(new CellLine(line, bold));
+                }
+            }
+            return result;
         }
         void band(String value, String background, String color, int size) {
             List<String> lines = wrap(show(value), size, true, WIDTH - 20);
@@ -160,12 +254,14 @@ public class AgencyLeaveApprovalPdfGenerator {
         void finish() {
             for (int i = 0; i < contents.size(); i++) {
                 StringBuilder out = contents.get(i);
-                rectangle(out, LEFT, 44, WIDTH, 1, LINE);
-                coloredText(out, "Agency leave approval report", LEFT, 29, 9, false, MUTED);
-                coloredText(out, "Page " + (i + 1) + " of " + contents.size(), 486, 29, 9, false, MUTED);
+                rectangle(out, LEFT, 35, WIDTH, 1, LINE);
+                coloredText(out, "Agency leave approval report", LEFT, 21, 9, false, MUTED);
+                coloredText(out, "Page " + (i + 1) + " of " + contents.size(), PAGE_WIDTH - 116, 21, 9, false, MUTED);
             }
         }
     }
+
+    private record CellLine(String text, boolean bold) {}
 
     private static List<String> wrap(String value, int size, boolean bold, float maxWidth) {
         Font font = font(size, bold);
@@ -251,7 +347,7 @@ public class AgencyLeaveApprovalPdfGenerator {
         objects.add(ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"));
         for (int i = 0; i < pages.size(); i++) {
             int stream = 6 + i * 2;
-            objects.add(ascii("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            objects.add(ascii("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PAGE_WIDTH + " " + PAGE_HEIGHT + "] "
                     + "/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + stream + " 0 R >>"));
             byte[] content = ascii(pages.get(i).toString());
             var bytes = new ByteArrayOutputStream();
