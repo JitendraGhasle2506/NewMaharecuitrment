@@ -25,7 +25,7 @@
                     </header>
 
                     <div class="lt-stats" th:if="${leaveHistory != null and !leaveHistory.isEmpty()}">
-                        <div class="lt-stat"><strong th:text="${leaveHistory.size()}">0</strong><span>Total</span></div>
+                        <div class="lt-stat"><strong th:text="${leaveHistory.?[status != 'CANCELLED'].size()}">0</strong><span>Total</span></div>
                         <div class="lt-stat is-pending"><strong th:text="${leaveHistory.?[status == 'PENDING'].size()}">0</strong><span>Pending</span></div>
                         <div class="lt-stat is-approved"><strong th:text="${leaveHistory.?[status == 'APPROVED' or status == 'ACCEPTED'].size()}">0</strong><span>Approved</span></div>
                         <div class="lt-stat is-rejected"><strong th:text="${leaveHistory.?[status == 'REJECTED'].size()}">0</strong><span>Rejected</span></div>
@@ -63,7 +63,7 @@
                                         </div>
                                     </td>
                                 </tr>
-                                <tr th:each="leave, iterStat : ${leaveHistory}">
+                                <tr th:each="leave, iterStat : ${leaveHistory.?[status != 'CANCELLED']}">
                                     <td class="lt-col-min" data-label="Sl.no."><span class="lt-serial" th:text="${iterStat.count}"></span></td>
                                     <td data-label="Leave">
                                         <span class="lt-pill" th:text="${leave.leaveType}"></span>

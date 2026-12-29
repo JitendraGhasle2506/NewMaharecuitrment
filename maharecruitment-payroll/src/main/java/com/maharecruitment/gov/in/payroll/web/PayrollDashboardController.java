@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -27,6 +28,7 @@ import com.maharecruitment.gov.in.payroll.repository.ArrearsEntryRepository;
 import com.maharecruitment.gov.in.payroll.repository.BillGroupRepository;
 import com.maharecruitment.gov.in.payroll.repository.EmployeeSalaryRepository;
 import com.maharecruitment.gov.in.payroll.repository.PayComponentRepository;
+import com.maharecruitment.gov.in.payroll.repository.PayrollEmployeeRepository;
 import com.maharecruitment.gov.in.payroll.repository.PayrollRunEmployeeRepository;
 import com.maharecruitment.gov.in.payroll.repository.PayrollRunRepository;
 import com.maharecruitment.gov.in.payroll.repository.SalaryStructureRepository;
@@ -51,11 +53,14 @@ public class PayrollDashboardController {
     private final BillGroupRepository billGroupRepository;
     private final EmployeeSalaryRepository salaryRepository;
     private final PayrollRunEmployeeRepository runEmployeeRepository;
+    private final PayrollEmployeeRepository employeeRepository;
 
     public PayrollDashboardController(PayrollAccessService access, PayrollRunRepository runRepository,
             ArrearsEntryRepository arrearsRepository, PayComponentRepository componentRepository,
             SalaryStructureRepository structureRepository, BillGroupRepository billGroupRepository,
-            EmployeeSalaryRepository salaryRepository, PayrollRunEmployeeRepository runEmployeeRepository) {
+            EmployeeSalaryRepository salaryRepository, PayrollRunEmployeeRepository runEmployeeRepository,
+            PayrollEmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
         this.runEmployeeRepository = runEmployeeRepository;
         this.access = access;
         this.runRepository = runRepository;
@@ -139,8 +144,10 @@ public class PayrollDashboardController {
                     netHint = (change.signum() >= 0 ? "+" : "") + change + "% vs " + label(periods.get(1));
                 }
             }
+            Set<Long> activeIds = activeEmployeeIds();
             model.addAttribute("latestLabel", label(latest));
-            kpis.add(new Kpi("Employees paid", String.valueOf(latestRuns.stream().mapToInt(PayrollRun::getEmployeeCount).sum()),
+            kpis.add(new Kpi("Employees paid", String.valueOf(latestRuns.stream().mapToLong(r -> runEmployeeRepository.findByRunId(r.getId()).stream()
+                            .filter(l -> activeIds.contains(l.getEmployeeId())).count()).sum()),
                     latestRuns.size() + " bill(s) in " + label(latest), "blue", "fa-solid fa-users", "", "/payroll/dashboard/employees"));
             kpis.add(new Kpi("Gross salary", compact(gross), "before deductions", "blue", "fa-solid fa-sack-dollar", ""));
             kpis.add(new Kpi("Net payable", compact(net), netHint, "green", "fa-solid fa-wallet", trend));
@@ -197,7 +204,7 @@ public class PayrollDashboardController {
         return "payroll/dashboard";
     }
 
-    /** Who is behind the "Employees paid" figure: every employee of the month's live bills, with the bill and amounts. */
+    /** Who is behind the "Employees paid" figure: every active employee of the month's live bills, with the bill and amounts. */
     @GetMapping("/dashboard/employees")
     public String paidEmployees(@RequestParam(name = "year", required = false) Integer year,
             @RequestParam(name = "month", required = false) Integer month, Authentication authentication, Model model) {
@@ -211,11 +218,15 @@ public class PayrollDashboardController {
         int y = year != null ? year : (first == null ? 0 : first.getYear());
         int m = month != null ? month : (first == null ? 0 : first.getMonth());
         List<PaidRow> rows = new ArrayList<>();
+        Set<Long> activeIds = activeEmployeeIds();
         for (PayrollRun run : live) {
             if (run.getYear() != y || run.getMonth() != m) {
                 continue;
             }
             for (com.maharecruitment.gov.in.payroll.entity.PayrollRunEmployee line : runEmployeeRepository.findByRunId(run.getId())) {
+                if (!activeIds.contains(line.getEmployeeId())) {
+                    continue;
+                }
                 rows.add(new PaidRow(line.getEmployeeName(), line.getEmployeeCode(), line.getDesignation(),
                         run.getBillNumber() != null ? run.getBillNumber() : "#" + run.getId(), run.getStatus().name(),
                         line.getLineStatus(), line.getPaidDays() == null ? "" : line.getPaidDays().stripTrailingZeros().toPlainString(),
@@ -230,6 +241,13 @@ public class PayrollDashboardController {
         model.addAttribute("totalNet", rows.stream().map(PaidRow::net).filter(v -> v != null).reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("payrollTab", "dashboard");
         return "payroll/dashboard-employees";
+    }
+
+    /** Only employees whose status is ACTIVE count as paid on the dashboard. */
+    private Set<Long> activeEmployeeIds() {
+        return employeeRepository.findActiveMahait().stream()
+                .map(com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity::getEmployeeId)
+                .collect(Collectors.toSet());
     }
 
     private List<Bar> bars(List<Period> periods, Map<Period, List<PayrollRun>> byMonth) {
