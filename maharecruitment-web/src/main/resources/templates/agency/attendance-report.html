@@ -91,7 +91,7 @@
                         </div>
                     </form>
 
-                    <form id="agencyLeaveApprovalForm" th:action="@{/agency/attendance-report/download/leave-approval/pdf}" method="post">
+                    <form autocomplete="off" id="agencyLeaveApprovalForm" th:action="@{/agency/attendance-report/download/leave-approval/pdf}" method="post">
                         <input type="hidden" name="month" th:value="${filter.month()}">
                         <input type="hidden" name="year" th:value="${filter.year()}">
                     </form>
