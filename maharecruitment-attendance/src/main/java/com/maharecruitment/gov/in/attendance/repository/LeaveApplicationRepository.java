@@ -185,6 +185,22 @@ public interface LeaveApplicationRepository extends JpaRepository<LeaveApplicati
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
+    @Query("""
+            select leave from LeaveApplicationEntity leave
+            join EmployeeEntity employee on employee.employeeId = leave.employeeId
+            where employee.agency.agencyId = :agencyId
+              and leave.employeeId in :employeeIds
+              and upper(trim(leave.status)) = 'APPROVED'
+              and leave.startDate <= :endDate
+              and leave.endDate >= :startDate
+            order by leave.startDate, leave.leaveId
+            """)
+    List<LeaveApplicationEntity> findApprovedForAgencyPeriod(
+            @Param("agencyId") Long agencyId,
+            @Param("employeeIds") Collection<Long> employeeIds,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
     boolean existsByEmployeeIdAndCompOffWorkDateAndStatusIn(
             Long employeeId,
             LocalDate compOffWorkDate,

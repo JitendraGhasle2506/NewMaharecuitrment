@@ -92,6 +92,9 @@
                     </form>
 
                     <div class="agency-attendance-actions">
+                        <a class="btn btn-outline-primary" th:href="@{/agency/leave-approval-report}">
+                            <i class="fa-solid fa-file-circle-check"></i> Leave Approval Report
+                        </a>
                         <button type="button" class="btn btn-outline-secondary" id="agencyAttendanceDensity"
                             th:disabled="${#lists.isEmpty(reportRows)}">
                             <i class="fa-solid fa-grip-lines"></i>
