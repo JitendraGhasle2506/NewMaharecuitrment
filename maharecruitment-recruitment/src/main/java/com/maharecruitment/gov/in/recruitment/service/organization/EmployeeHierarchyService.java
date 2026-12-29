@@ -43,24 +43,32 @@ public class EmployeeHierarchyService {
     public record Options(List<Option> hods, List<Option> departments, List<Option> designations) { }
     public record SearchMatch(Long employeeId, String employeeName, String employeeCode,
                               List<EmployeeHierarchyNode> path) { }
+    public record Peer(String employeeName, String designation) { }
+
     public record ReportingChainMember(Long employeeId, String employeeName, String designation,
                                        boolean currentEmployee, List<String> additionalCharges,
-                                       boolean additionalChargeReporting) {
+                                       boolean additionalChargeReporting, List<Peer> peers) {
         public ReportingChainMember(Long employeeId, String employeeName, String designation, boolean currentEmployee) {
-            this(employeeId, employeeName, designation, currentEmployee, List.of(), false);
+            this(employeeId, employeeName, designation, currentEmployee, List.of(), false, List.of());
         }
     }
 
-    /** Only the employee's own manager chain is returned, never the managers' other teams. */
+    /** Include direct peers only on the current employee's entry. */
     public List<ReportingChainMember> reportingChain(Long employeeId, EmployeeReportingType type) {
         Graph graph = graph(employeeId, type, null, null);
         List<ReportingChainMember> chain = new ArrayList<>();
         Set<Long> visited = new HashSet<>();
+        Long manager = graph.reportingParents.get(employeeId);
+        List<Peer> peers = manager == null ? List.of() : graph.edges.getOrDefault(manager, List.of()).stream()
+                .filter(id -> !id.equals(employeeId))
+                .map(graph.employees::get)
+                .map(peer -> new Peer(peer.getEmployeeName(), peer.getDesignation()))
+                .toList();
         for (Long id = employeeId; id != null && visited.add(id); id = graph.reportingParents.get(id)) {
             EmployeeRow employee = graph.employees.get(id);
             chain.add(new ReportingChainMember(id, employee.getEmployeeName(), employee.getDesignation(),
                     id.equals(employeeId), List.copyOf(graph.chargeLabels.getOrDefault(id, List.of())),
-                    graph.coveredReports.contains(id)));
+                    graph.coveredReports.contains(id), id.equals(employeeId) ? peers : List.of()));
         }
         Collections.reverse(chain);
         return chain;
@@ -150,15 +158,28 @@ public class EmployeeHierarchyService {
         return graph.included.stream().filter(id -> !id.equals(rootId)).toList();
     }
 
-    private Graph graph(Long rootId, EmployeeReportingType type, Long departmentId, Long designationId) {
+    public record DirectoryEntry(Long employeeId, Long managerId, String employeeName, String designation) { }
+
+    public List<DirectoryEntry> directory() {
+        Relationships data = relationships(EmployeeReportingType.PRIMARY);
+        return data.employees.values().stream()
+                .sorted(Comparator.comparing(EmployeeRow::getEmployeeName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(EmployeeRow::getEmployeeId))
+                .map(employee -> new DirectoryEntry(employee.getEmployeeId(),
+                        data.reportingParents.get(employee.getEmployeeId()), employee.getEmployeeName(),
+                        employee.getDesignation()))
+                .toList();
+    }
+
+    private record Relationships(Map<Long, EmployeeRow> employees, Map<Long, Long> reportingParents,
+                                 Map<Long, List<String>> chargeLabels, Set<Long> coveredReports) { }
+
+    private Relationships relationships(EmployeeReportingType type) {
         Map<Long, EmployeeRow> employees = new LinkedHashMap<>();
         Map<Long, Long> employeeByUser = new HashMap<>();
         for (EmployeeRow employee : repository.findActiveEmployees()) {
             employees.put(employee.getEmployeeId(), employee);
             if (employee.getUserId() != null) employeeByUser.put(employee.getUserId(), employee.getEmployeeId());
-        }
-        if (!employees.containsKey(rootId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Selected employee is unavailable, inactive or relieved.");
         }
         Map<Long, Long> reportingParents = new HashMap<>();
         Set<Long> coveredReports = new HashSet<>();
@@ -201,6 +222,18 @@ public class EmployeeHierarchyService {
                 while (ancestor != null && ancestors.add(ancestor)) ancestor = reportingParents.get(ancestor);
                 if (ancestor != null) reportingParents.remove(managerId);
             }
+        }
+        return new Relationships(employees, reportingParents, chargeLabels, coveredReports);
+    }
+
+    private Graph graph(Long rootId, EmployeeReportingType type, Long departmentId, Long designationId) {
+        Relationships data = relationships(type);
+        Map<Long, EmployeeRow> employees = data.employees;
+        Map<Long, Long> reportingParents = data.reportingParents;
+        Map<Long, List<String>> chargeLabels = data.chargeLabels;
+        Set<Long> coveredReports = data.coveredReports;
+        if (!employees.containsKey(rootId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Selected employee is unavailable, inactive or relieved.");
         }
         Map<Long, List<Long>> edges = new HashMap<>();
         reportingParents.forEach((child, parent) -> edges.computeIfAbsent(parent, unused -> new ArrayList<>()).add(child));
@@ -254,7 +287,7 @@ public class EmployeeHierarchyService {
         }
         // Preserve deterministic breadth-first order for search results.
         visited.retainAll(included);
-        return new Graph(employees, children, parents, visited, matches, subordinateCounts, reportingParents, chargeLabels, coveredReports);
+        return new Graph(employees, children, parents, visited, matches, subordinateCounts, reportingParents, chargeLabels, coveredReports, edges);
     }
 
     private EmployeeHierarchyNode node(Graph graph, Long id) {
@@ -283,5 +316,6 @@ public class EmployeeHierarchyService {
     private record Graph(Map<Long, EmployeeRow> employees, Map<Long, List<Long>> children,
                          Map<Long, Long> parent, Set<Long> included, Set<Long> matches,
                          Map<Long, Integer> subordinateCounts, Map<Long, Long> reportingParents,
-                         Map<Long, List<String>> chargeLabels, Set<Long> coveredReports) { }
+                         Map<Long, List<String>> chargeLabels, Set<Long> coveredReports,
+                         Map<Long, List<Long>> edges) { }
 }
