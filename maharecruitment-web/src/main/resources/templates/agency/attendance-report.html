@@ -91,7 +91,18 @@
                         </div>
                     </form>
 
+                    <form id="agencyLeaveApprovalForm" th:action="@{/agency/attendance-report/download/leave-approval/pdf}" method="post">
+                        <input type="hidden" name="month" th:value="${filter.month()}">
+                        <input type="hidden" name="year" th:value="${filter.year()}">
+                    </form>
                     <div class="agency-attendance-actions">
+                        <button type="submit" class="btn btn-primary" form="agencyLeaveApprovalForm"
+                            id="agencyLeaveApprovalDownload" disabled
+                            data-app-loader-behavior="download"
+                            data-app-loader-message="Preparing your selected employees' leave approval report.">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>Leave Approval PDF</span>
+                        </button>
                         <button type="button" class="btn btn-outline-secondary" id="agencyAttendanceDensity"
                             th:disabled="${#lists.isEmpty(reportRows)}">
                             <i class="fa-solid fa-grip-lines"></i>
@@ -128,6 +139,7 @@
                         <span>of</span>
                         <strong id="agencyAttendanceTotalCount" th:text="${#lists.size(reportRows)}">0</strong>
                         <span>employees shown</span>
+                        <span aria-live="polite"> | <strong id="agencyLeaveSelectedCount">0</strong> selected</span>
                     </div>
                     <div class="agency-attendance-scroll-note">
                         <i class="fa-solid fa-arrows-left-right"></i>
@@ -139,7 +151,11 @@
                     <table class="agency-attendance-table" id="agencyAttendanceTable">
                         <thead>
                             <tr>
-                                <th class="sticky-col sticky-col-first">Employee</th>
+                                <th class="sticky-col sticky-col-first">
+                                    <input type="checkbox" id="agencyLeaveSelectAll" aria-label="Select all visible employees"
+                                        title="Select all visible employees" class="form-check-input me-1">
+                                    Employee
+                                </th>
                                 <th>Designation</th>
                                 <th>Type</th>
                                 <th th:each="day : ${#numbers.sequence(1, daysInMonth)}"
@@ -157,6 +173,10 @@
                         <tbody>
                             <tr th:each="row : ${reportRows}" tabindex="0">
                                 <td class="sticky-col sticky-col-first">
+                                    <input type="checkbox" name="employeeIds" form="agencyLeaveApprovalForm"
+                                        class="form-check-input agency-leave-select"
+                                        th:if="${row.employeeId() != null}" th:value="${row.employeeId()}"
+                                        th:attr="aria-label=${'Select ' + row.employeeName()}">
                                     <strong th:text="${row.employeeName() != null and row.employeeName() != '' ? row.employeeName() : '-'}">Employee</strong>
                                     <span th:text="${row.employeeCode() != null and row.employeeCode() != '' ? row.employeeCode() : (row.employeeId() != null ? 'ID: ' + row.employeeId() : '')}">ID</span>
                                 </td>
@@ -207,6 +227,43 @@
                     const visibleCount = document.getElementById('agencyAttendanceVisibleCount');
                     const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
 
+                    const selectionForm = document.getElementById('agencyLeaveApprovalForm');
+                    const selectAll = document.getElementById('agencyLeaveSelectAll');
+                    const download = document.getElementById('agencyLeaveApprovalDownload');
+                    const selectedCount = document.getElementById('agencyLeaveSelectedCount');
+                    const choices = table ? Array.from(table.querySelectorAll('.agency-leave-select')) : [];
+
+                    function visibleChoices() {
+                        return choices.filter(choice => !choice.closest('tr').classList.contains('d-none'));
+                    }
+                    function updateSelection() {
+                        const active = visibleChoices();
+                        const selected = new Set(active.filter(choice => choice.checked).map(choice => choice.value));
+                        if (selectedCount) selectedCount.textContent = String(selected.size);
+                        if (download) download.disabled = selected.size === 0;
+                        if (selectAll) {
+                            selectAll.disabled = active.length === 0;
+                            selectAll.checked = active.length > 0 && active.every(choice => choice.checked);
+                            selectAll.indeterminate = !selectAll.checked && selected.size > 0;
+                        }
+                    }
+                    if (selectAll) {
+                        selectAll.addEventListener('change', () => {
+                            visibleChoices().forEach(choice => { choice.checked = selectAll.checked; });
+                            updateSelection();
+                        });
+                    }
+                    choices.forEach(choice => {
+                        choice.addEventListener('change', () => {
+                            choices.filter(other => other.value === choice.value && !other.closest('tr').classList.contains('d-none'))
+                                .forEach(other => { other.checked = choice.checked; });
+                            updateSelection();
+                        });
+                    });
+                    if (selectionForm) selectionForm.addEventListener('submit', event => {
+                        if (!choices.some(choice => choice.checked)) event.preventDefault();
+                    });
+
                     function escapeCsvValue(value) {
                         const normalized = (value || '').replace(/\s+/g, ' ').trim();
                         if (normalized.includes(',') || normalized.includes('"') || normalized.includes('\n')) {
@@ -245,6 +302,10 @@
                         rows.forEach((row) => {
                             const matches = term.length === 0 || row.textContent.toLowerCase().includes(term);
                             row.classList.toggle('d-none', !matches);
+                            if (!matches) {
+                                const choice = row.querySelector('.agency-leave-select');
+                                if (choice) choice.checked = false;
+                            }
                             if (matches) {
                                 shown += 1;
                             }
@@ -253,6 +314,7 @@
                         if (visibleCount) {
                             visibleCount.textContent = String(shown);
                         }
+                        updateSelection();
                     }
 
                     if (filterForm) {
@@ -284,11 +346,13 @@
                     }
 
                     rows.forEach((row) => {
-                        row.addEventListener('click', () => {
+                        row.addEventListener('click', (event) => {
+                            if (event.target.closest('input')) return;
                             rows.forEach((item) => item.classList.remove('is-selected'));
                             row.classList.add('is-selected');
                         });
                         row.addEventListener('keydown', (event) => {
+                            if (event.target !== row) return;
                             if (event.key === 'Enter' || event.key === ' ') {
                                 event.preventDefault();
                                 row.click();

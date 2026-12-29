@@ -1,5 +1,6 @@
 package com.maharecruitment.gov.in.attendance.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -14,6 +15,9 @@ public interface AttendanceRequestAuditLogRepository extends JpaRepository<Atten
 
     List<AttendanceRequestAuditLogEntity> findByRequestTypeAndRequestIdOrderByOccurredAtDescIdDesc(
             String requestType, Long requestId);
+
+    List<AttendanceRequestAuditLogEntity> findByRequestTypeAndRequestIdInAndActionTypeInOrderByOccurredAtAscIdAsc(
+            String requestType, Collection<Long> requestIds, Collection<String> actionTypes);
 
     /** Approve, reject and forward events on requests of employees whose current recruitment type is INTERNAL. */
     @Query(value = """
