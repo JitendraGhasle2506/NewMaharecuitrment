@@ -92,11 +92,13 @@ public class AgencyLeaveApprovalReportService {
                 }
             });
         }
-        List<Employee> reportEmployees = scoped.stream().map(employee -> new Employee(
+        List<Employee> reportEmployees = scoped.stream()
+                .filter(employee -> byEmployee.containsKey(employee.getEmployeeId()))
+                .map(employee -> new Employee(
                 employee.getEmployeeId(), employee.getEmployeeCode(), employee.getFullName(),
                 employee.getDesignation() == null ? null : employee.getDesignation().getDesignationName(),
                 employee.getRecruitmentType(), department(employee),
-                byEmployee.getOrDefault(employee.getEmployeeId(), List.of()).stream()
+                byEmployee.get(employee.getEmployeeId()).stream()
                         .map(leave -> toLeave(leave, period, events.getOrDefault(leave.getLeaveId(), List.of()),
                                 actorUsers, actorDesignations)).toList())).toList();
         return new AgencyLeaveApprovalReport(agency.agencyName(), period, reportEmployees);

@@ -77,14 +77,24 @@ class AgencyLeaveApprovalReportServiceTest {
         when(audit.findByRequestTypeAndRequestIdInAndActionTypeInOrderByOccurredAtAscIdAsc(
                 "LEAVE", List.of(21L), List.of("FORWARD", "APPROVE"))).thenReturn(List.of(forward, finalDecision));
         var report = service.build("agency", 12, 2025, List.of(11L, 11L, 12L));
-        assertThat(report.employees()).hasSize(2);
-        assertThat(report.employees().get(1).leaves()).isEmpty();
+        assertThat(report.employees()).extracting(e -> e.id()).containsExactly(11L);
         var entry = report.employees().get(0).leaves().getFirst();
         assertThat(entry.calendarDaysInPeriod()).isEqualTo(3);
         assertThat(entry.decisions()).extracting(d -> d.name()).containsExactly("Actual delegate", "Actual HOD");
         assertThat(entry.decisions().getLast().designation()).isEqualTo("Director");
         assertThat(entry.decisions().getLast().occurredAt()).isEqualTo(finalDecision.getOccurredAt());
         assertThat(entry.decisions().getLast().remarks()).isEqualTo("Sanctioned");
+    }
+
+    @Test
+    void excludesAllEmployeesWhenNoApprovedLeaveExistsInThePeriod() {
+        when(access.requireActiveAgencyContext("agency")).thenReturn(new AgencyUserContext(1L, 7L, "Agency"));
+        when(employees.findActiveAgencyReportEmployees(7L, Set.of(11L, 12L)))
+                .thenReturn(List.of(employee(11L), employee(12L)));
+        when(leaves.findApprovedForAgencyPeriod(7L, Set.of(11L, 12L),
+                LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 31))).thenReturn(List.of());
+        assertThat(service.build("agency", 12, 2025, List.of(11L, 12L)).employees()).isEmpty();
+        verifyNoInteractions(audit, users);
     }
 
     @Test

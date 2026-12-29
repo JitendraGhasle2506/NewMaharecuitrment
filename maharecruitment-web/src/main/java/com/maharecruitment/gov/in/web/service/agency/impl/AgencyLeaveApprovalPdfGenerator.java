@@ -32,10 +32,16 @@ public class AgencyLeaveApprovalPdfGenerator {
             LINE = "0.83 0.88 0.90", WHITE = "1 1 1";
 
     public GeneratedAttendanceReportDocument generate(AgencyLeaveApprovalReport report) {
+        report = new AgencyLeaveApprovalReport(report.agencyName(), report.period(),
+                report.employees().stream().filter(employee -> !employee.leaves().isEmpty()).toList());
         Pages pages = new Pages(report);
         pages.summary();
         pages.line("Only finally approved applications overlapping this period are shown.", false);
         pages.line("Days shown are calendar days within the selected month, not payroll deductions.", false);
+        if (report.employees().isEmpty()) {
+            pages.space(18);
+            pages.band("No approved leave applications for the selected period and employees.", PALE, MUTED, 11);
+        }
         for (var employee : report.employees()) {
             pages.employeeContext = null;
             pages.leaveContext = null;
@@ -46,9 +52,6 @@ public class AgencyLeaveApprovalPdfGenerator {
             pages.line("Employee ID: " + employee.id(), false);
             pages.line("Designation: " + show(employee.designation()) + " | Type: " + show(employee.type()), false);
             pages.line("Department: " + show(employee.department()), false);
-            if (employee.leaves().isEmpty()) {
-                pages.band("No finally approved leave applications in this period.", PALE, MUTED, 11);
-            }
             for (var leave : employee.leaves()) {
                 pages.leaveContext = null;
                 pages.space(12);
@@ -123,7 +126,7 @@ public class AgencyLeaveApprovalPdfGenerator {
         void summary() {
             long leaves = report.employees().stream().mapToLong(e -> e.leaves().size()).sum();
             long days = report.employees().stream().flatMap(e -> e.leaves().stream()).mapToLong(l -> l.calendarDaysInPeriod()).sum();
-            String[] labels = {"Selected employees", "Approved applications", "Calendar days"};
+            String[] labels = {"Employees with leave", "Approved applications", "Calendar days"};
             String[] values = {String.valueOf(report.employees().size()), String.valueOf(leaves), String.valueOf(days)};
             float cardWidth = (WIDTH - 16) / 3f;
             for (int i = 0; i < labels.length; i++) {

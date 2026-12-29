@@ -21,14 +21,26 @@ class AgencyLeaveApprovalPdfGeneratorTest {
         var leave = new Leave(1L, "Casual Leave", "Full day", null, LocalDate.of(2025, 12, 4),
                 LocalDate.of(2025, 12, 5), null, 2, List.of(decision));
         var report = new AgencyLeaveApprovalReport("Agency", YearMonth.of(2025, 12),
-                List.of(new Employee(11L, "EMP11", "Employee A", "Developer", "INTERNAL", "IT", List.of(leave))));
+                List.of(new Employee(11L, "EMP11", "Employee A", "Developer", "INTERNAL", "IT", List.of(leave)),
+                        new Employee(12L, "EMP12", "Employee Without Leave", "Developer", "INTERNAL", "IT", List.of())));
         var result = new AgencyLeaveApprovalPdfGenerator().generate(report);
         String raw = new String(result.bytes(), StandardCharsets.US_ASCII);
         assertThat(result.originalFileName()).isEqualTo("agency-leave-approval-2025-12.pdf");
         assertThat(result.size()).isEqualTo(result.bytes().length);
         assertThat(raw).startsWith("%PDF-1.4").containsPattern("/Count (?:[2-9]|[1-9][0-9]+) ").contains("%%EOF");
         assertThat(raw).contains(HexFormat.of().formatHex("Officer: Officer A | Designation: Director".getBytes(StandardCharsets.US_ASCII)));
-        assertThat(raw).contains(HexFormat.of().formatHex("Selected employees".getBytes(StandardCharsets.US_ASCII)));
+        assertThat(raw).contains(HexFormat.of().formatHex("Employees with leave".getBytes(StandardCharsets.US_ASCII)));
+        assertThat(raw).doesNotContain(HexFormat.of().formatHex("Employee Without Leave".getBytes(StandardCharsets.US_ASCII)));
         assertThat(raw).contains(HexFormat.of().formatHex("APPROVAL HISTORY - ACTUAL DECISION MAKERS".getBytes(StandardCharsets.US_ASCII)));
+    }
+
+    @Test
+    void emptyReportShowsOneMessageWithoutAnyEmployeeDetails() {
+        var report = new AgencyLeaveApprovalReport("Agency", YearMonth.of(2025, 12),
+                List.of(new Employee(12L, "EMP12", "Employee Without Leave", "Developer", "INTERNAL", "IT", List.of())));
+        String raw = new String(new AgencyLeaveApprovalPdfGenerator().generate(report).bytes(), StandardCharsets.US_ASCII);
+        assertThat(raw).contains("/Count 1 ", HexFormat.of().formatHex(
+                "No approved leave applications for the selected period and employees.".getBytes(StandardCharsets.US_ASCII)));
+        assertThat(raw).doesNotContain(HexFormat.of().formatHex("Employee Without Leave".getBytes(StandardCharsets.US_ASCII)));
     }
 }
