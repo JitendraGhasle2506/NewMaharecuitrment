@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Employee Organizational Hierarchy</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
-    <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261223)}">
+    <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20270101)}">
 </head>
 <body>
 <th:block th:replace="~{header/header :: var-sidebar-header('Employee Hierarchy', 'Human Resources', ~{::section})}">
     <section id="employeeHierarchy" class="eh-page" th:fragment="employee-hierarchy-content"
-             th:attr="data-api=@{${hierarchyApi}},data-context=@{/},data-photo-api=${hierarchyPhotoApi},data-self-mode=${hierarchySelfMode},data-layout=${hierarchyLayout ?: (hierarchySelfMode == true ? 'vertical' : 'horizontal')}">
+             th:attr="data-api=@{${hierarchyApi}},data-context=@{/},data-photo-api=${hierarchyPhotoApi},data-chain-api=@{/employee/api/employee-hierarchy/reporting-chain},data-directory=${canManageReporting == true and !hierarchySelfMode},data-self-mode=${hierarchySelfMode},data-layout=${hierarchyLayout ?: (hierarchySelfMode == true ? 'vertical' : 'horizontal')}">
         <svg class="eh-icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <symbol id="eh-i-chart" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="5" rx="1.5"/><path d="M12 8v5M5 17v-4h14v4"/><rect x="2" y="17" width="6" height="4" rx="1"/><rect x="16" y="17" width="6" height="4" rx="1"/></symbol>
             <symbol id="eh-i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></symbol>
@@ -28,14 +28,14 @@
                 </a>
                 <span class="eh-eyebrow" th:text="${hierarchySelfMode ? 'MY TEAM / REPORTING STRUCTURE' : 'HUMAN RESOURCES / PEOPLE &amp; TEAMS'}">HUMAN RESOURCES / PEOPLE &amp; TEAMS</span>
                 <h1><span th:text="${hierarchySelfMode ? 'My team hierarchy' : 'Employee hierarchy'}">Employee hierarchy</span><span class="eh-title-dot" aria-hidden="true"></span></h1>
-                <p th:text="${hierarchySelfMode ? 'Your reporting hierarchy, limited to employees who report under you.' : 'A clear view of your people and how they connect.'}">A clear view of your people and how they connect.</p>
+                <p th:text="${hierarchySelfMode ? 'Your managers, peers and direct reports.' : 'A clear view of your people and how they connect.'}">A clear view of your people and how they connect.</p>
             </div>
             <a class="eh-manage" th:if="${!hierarchySelfMode and canManageReporting == true}" th:href="@{/hr/reportingManager}">Manage reporting <svg class="eh-icon" aria-hidden="true"><use href="#eh-i-arrow"/></svg></a>
         </header>
         <form id="ehFilters" class="eh-filters" autocomplete="off" th:hidden="${hierarchySelfMode}">
             <div class="eh-filter-main">
                 <span class="eh-selection-icon" aria-hidden="true"><svg class="eh-icon"><use href="#eh-i-chart"/></svg></span>
-                <div class="eh-field eh-hod-field"><label for="ehHod">Head of department</label>
+                <div class="eh-field eh-hod-field"><label for="ehHod">Reporting scope</label>
                     <select id="ehHod" class="eh-hod-select" required><option value="">Loading HODs…</option></select></div>
                 <div class="eh-filter-actions">
                     <button id="ehShow" type="submit" class="eh-primary" disabled>Show hierarchy <svg class="eh-icon" aria-hidden="true"><use href="#eh-i-arrow"/></svg></button>
@@ -48,6 +48,10 @@
             <div><span class="eh-stat-icon eh-stat-purple" aria-hidden="true"><svg class="eh-icon"><use href="#eh-i-layers"/></svg></span><span><strong id="ehLevelsCount">—</strong><span class="eh-stat-label">Visible levels</span></span></div>
             <span class="eh-active-badge"><span aria-hidden="true"></span>Active employees only</span>
         </div>
+        <details id="ehPeers" th:if="${hierarchySelfMode and hierarchyApi == '/employee/api/employee-hierarchy'}" open hidden>
+            <summary>My peers <span id="ehPeerCount"></span></summary>
+            <ul id="ehPeerMembers"></ul>
+        </details>
         <div id="ehWorkspace" class="eh-workspace">
             <div class="eh-workspace-heading">
                 <div><h2>Reporting structure</h2><p id="ehScope">Choose a HOD to explore their team</p></div>
@@ -66,10 +70,11 @@
                     <div id="ehResults" class="eh-results" aria-label="Search results" hidden></div>
                     <span id="ehSearchHelp" class="eh-sr-only">Type at least two characters. Use arrow keys to move through results and Enter to select.</span>
                 </form>
+                <button id="ehExpandAll" class="eh-secondary" type="button" hidden>Expand all</button>
                 <div class="eh-legend" aria-label="Card legend"><span><i class="eh-dot eh-dot-root"></i> <span th:text="${hierarchySelfMode ? 'You' : 'Selected HOD'}">Selected HOD</span></span><span><i class="eh-dot eh-dot-match"></i> Search match</span></div>
             </div>
             <div class="eh-chart-frame">
-                <div id="ehViewport" class="eh-viewport" tabindex="0" aria-label="Employee hierarchy. Scroll or drag empty space to explore the chart.">
+                <div id="ehViewport" class="eh-viewport" tabindex="0" aria-label="Employee hierarchy">
                     <div id="ehSurface" class="eh-surface"><div id="ehStage" class="eh-stage">
                         <svg id="ehLines" class="eh-lines" aria-hidden="true"></svg><div id="ehCards"></div>
                     </div></div>
@@ -92,10 +97,10 @@
                 </div>
             </div>
             <div class="eh-feedback"><span id="ehStatusIndicator" class="eh-status-indicator" aria-hidden="true"></span><p id="ehStatus" class="eh-status" role="status" aria-live="polite">Select a HOD to view their reporting hierarchy.</p></div>
-            <footer class="eh-footer"><span id="ehCount">0 employees displayed</span><span>Filters keep connecting managers visible</span></footer>
+            <footer class="eh-footer"><span id="ehCount">0 employees displayed</span><span th:unless="${hierarchySelfMode}">Filters keep connecting managers visible</span></footer>
         </div>
         <noscript><p class="alert alert-warning">Enable JavaScript to explore the employee hierarchy.</p></noscript>
-        <script defer th:src="@{/js/employee-hierarchy.js(v=20261216)}"></script>
+        <script defer th:src="@{/js/employee-hierarchy.js(v=20270101)}"></script>
     </section>
 </th:block>
 </body>

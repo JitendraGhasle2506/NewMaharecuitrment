@@ -71,7 +71,7 @@ class EmployeeAdditionalChargeDashboardTest {
         assertThat(html).contains("href=\"/reporting-manager/resources\"");
         assertThat(html).contains("class=\"dashboard-team-hierarchy\"", "id=\"employeeHierarchy\"",
                 "data-api=\"/employee/api/employee-hierarchy\"", "data-self-mode=\"true\"", "My team hierarchy",
-                "/css/employee-hierarchy.css?v=20261216", "/js/employee-hierarchy.js?v=20261216")
+                "/css/employee-hierarchy.css?v=20270101", "/js/employee-hierarchy.js?v=20270101")
                 .doesNotContain("Manage reporting");
         assertThat(html.split("id=\"employeeHierarchy\"", -1)).hasSize(2);
         Files.writeString(Path.of("target/employee-dashboard-hierarchy-preview.html"), html);

@@ -22,6 +22,8 @@
     const PADDING = parseFloat(styles.getPropertyValue('--eh-chart-padding')) || 32;
     const CONTROL_SPACE = 80;
     const compactScreen = window.matchMedia('(max-width: 767px)');
+    let chain = [];
+    let listMode = false;
     let root = null, scale = 1, chartWidth = 0, chartHeight = 0, leftInset = 0, topInset = 0;
     let layoutOffsetX = 0, layoutOffsetY = 0;
     let selectedId = null, generation = 0, queryGeneration = 0, searchController = null;
@@ -117,6 +119,15 @@
         busy = new Set();
         filters = { rootId: $('ehHod').value, reportingType: 'PRIMARY' };
         root = null;
+        const directory = page.dataset.directory === 'true' && filters.rootId === 'all';
+        listMode = directory;
+        if ($('ehPeers')) $('ehPeers').hidden = true;
+        page.classList.toggle('eh-list-mode', listMode);
+        $('ehExpandAll').hidden = !directory;
+        $('ehExpandAll').disabled = true;
+        $('ehExpandAll').textContent = 'Expand all';
+        $('ehSearch').placeholder = directory ? 'Name or designation' : 'Name or employee code';
+        $('ehSearch').minLength = directory ? 1 : 2;
         render();
         viewport.setAttribute('aria-busy', 'false');
         if (!filters.rootId) {
@@ -130,15 +141,39 @@
         hierarchyController = new AbortController();
         status('Loading the reporting hierarchy…');
         try {
-            const loaded = decorate(await get(url(), hierarchyController.signal));
+            const signal = hierarchyController.signal;
+            if (directory) {
+                const people = await get(api + '/directory', signal);
+                if (current !== generation) return;
+                root = directoryTree(people);
+                render();
+                initialView();
+                status(people.length + ' active employees across all reporting groups.');
+                return;
+            }
+            const [tree, reporting] = await Promise.all([
+                get(url(), signal),
+                selfMode && api.endsWith('/employee/api/employee-hierarchy') ? get(page.dataset.chainApi, signal).catch(() => null) : []
+            ]);
+            const loaded = decorate(tree);
             if (current !== generation) return;
             root = loaded;
+            chain = reporting?.at(-1)?.employeeId === root.employeeId ? reporting : [];
+            if ($('ehPeers')) renderPeers();
             collapseCompetingBranches(root);
             root.expanded = true;
             render();
             initialView();
-            status(root.totalChildren ? 'Expand an employee to explore their direct reports.'
-                : 'No subordinate is available for this employee and the selected filters.');
+            if (selfMode && !chain.length && api.endsWith('/employee/api/employee-hierarchy')) {
+                status('Your managers and peers could not be loaded. Reload to try again.', true);
+            } else if (selfMode && chain.length === 1) {
+                status('You have no primary reporting manager assigned.');
+            } else if (selfMode && chain.length && !chain.at(-1).peers?.length) {
+                status('No other employees report to your manager.');
+            } else {
+                status(root.totalChildren ? 'Expand an employee to explore their direct reports.'
+                    : 'No subordinate is available for this employee and the selected filters.');
+            }
         } catch (error) {
             if (current === generation && error.name !== 'AbortError') {
                 root = null; render(); emptyState('error', error.message); status(error.message, true);
@@ -158,39 +193,32 @@
         return node;
     }
 
-    const reportingChain = $('employeeReportingChain');
-    async function loadReportingChain() {
-        const retry = $('ehChainRetry');
-        retry.hidden = true;
-        reportingChain.setAttribute('aria-busy', 'true');
-        $('ehChainStatus').hidden = false;
-        $('ehChainStatus').textContent = 'Loading your reporting chain...';
-        try {
-            const chain = await get(reportingChain.dataset.api);
-            const members = chain.map(member => {
-                const item = element('li', member.currentEmployee ? 'is-current' : '');
-                item.append(element('strong', '', member.employeeName),
-                    element('span', '', member.designation || 'Designation not available'));
-                if (member.currentEmployee) item.append(element('small', '', 'You'));
-                if (Array.isArray(member.additionalCharges) && member.additionalCharges.length) {
-                    const charge = element('small', 'eh-charge-badge', 'Additional charge');
-                    charge.title = member.additionalCharges.join('; ');
-                    item.append(charge);
-                }
-                if (member.additionalChargeReporting) {
-                    item.append(element('small', '', 'Reports under additional charge'));
-                }
-                return item;
-            });
-            $('ehChainMembers').replaceChildren(...members);
-            $('ehChainStatus').hidden = chain.length > 1;
-            $('ehChainStatus').textContent = 'No reporting manager is assigned above you.';
-        } catch (error) {
-            $('ehChainStatus').textContent = error.message;
-            retry.hidden = false;
-        } finally {
-            reportingChain.setAttribute('aria-busy', 'false');
+    // Only the employee's own subtree participates in search and expansion.
+    function renderPeers() {
+        const peers = chain.at(-1)?.peers || [];
+        $('ehPeers').hidden = false;
+        $('ehPeerCount').textContent = String(peers.length);
+        const members = $('ehPeerMembers');
+        members.replaceChildren();
+        if (!peers.length) {
+            const message = !chain.length ? 'Peers could not be loaded.'
+                : chain.length === 1 ? 'You have no primary reporting manager assigned.'
+                : 'No other employees report to your manager.';
+            members.append(element('li', 'eh-peer-empty', message));
+            return;
         }
+        for (const peer of peers) {
+            const item = element('li', 'eh-peer');
+            item.append(element('strong', '', peer.employeeName),
+                element('span', '', peer.designation || 'Designation unavailable'));
+            members.append(item);
+        }
+    }
+
+    function chartRoot() {
+        return chain.slice(0, -1).reduceRight((child, manager) => ({
+            ...manager, role: 'Manager', filterMatch: true, expanded: true, children: [child]
+        }), root);
     }
 
     function button(text, action, id, label) {
@@ -209,7 +237,10 @@
         article.style.top = `${y}px`;
         article.dataset.id = node.employeeId;
         article.tabIndex = -1;
-        article.setAttribute('aria-label', `${node.employeeName}, ${node.designation || 'Designation not set'}, ${node.totalSubordinates} total subordinates`);
+        const role = node.role || (selfMode && node === root ? 'You' : '');
+        if (role) article.append(element('span', 'eh-role', role));
+        const description = node.role || node.totalSubordinates + ' total subordinates';
+        article.setAttribute('aria-label', [node.employeeName, node.designation, description].filter(Boolean).join(', '));
         article.classList.toggle('eh-root', node === root);
         article.classList.toggle('eh-found', node.employeeId === selectedId);
         article.classList.toggle('eh-ancestor', !node.filterMatch);
@@ -238,7 +269,8 @@
         subordinates.title = 'Direct and indirect subordinates in the selected hierarchy, including collapsed and unloaded branches.';
         const identity = element('div', 'eh-identity');
         const identityCopy = element('div', 'eh-identity-copy');
-        identityCopy.append(name, designation, subordinates);
+        identityCopy.append(name, designation);
+        if (!node.role) identityCopy.append(subordinates);
         const charges = Array.isArray(node.additionalCharges) ? node.additionalCharges : [];
         if (charges.length) {
             const details = element('details', 'eh-charge-details');
@@ -328,7 +360,7 @@
 
     function restoreNodeScreenPosition(node, screenPosition) {
         const updatedEntry = displayed.get(node.employeeId);
-        if (!screenPosition || !updatedEntry) return;
+        if (listMode || !screenPosition || !updatedEntry) return;
         const anchor = entryAnchor(updatedEntry);
         viewport.scrollLeft = anchor.x * scale + leftInset - screenPosition.x;
         viewport.scrollTop = anchor.y * scale + topInset - screenPosition.y;
@@ -344,6 +376,105 @@
 
     // Horizontal subtrees reserve their full vertical span before placement so
     // sibling branches cannot overlap. Scroll compensation keeps the acted-on manager fixed.
+    function directoryTree(employees) {
+        const nodes = new Map(employees.map(person => [person.employeeId, { ...person, children: [] }]));
+        const roots = [];
+        const visited = new Set();
+        for (const node of nodes.values()) {
+            const path = new Set();
+            let current = node;
+            while (current && !visited.has(current)) {
+                if (path.has(current)) {
+                    current.managerId = null;
+                    break;
+                }
+                path.add(current);
+                current = nodes.get(current.managerId);
+            }
+            path.forEach(person => visited.add(person));
+        }
+        for (const node of nodes.values()) {
+            const manager = nodes.get(node.managerId);
+            if (manager) manager.children.push(node);
+            else roots.push(node);
+        }
+        for (const node of nodes.values()) {
+            node.totalChildren = node.children.length;
+            node.expanded = !nodes.has(node.managerId);
+        }
+        return { employeeName: 'All employees', children: roots, expanded: true, totalChildren: roots.length };
+    }
+
+    function listRow(node, depth, matches) {
+        const row = element('div', 'eh-row');
+        row.style.setProperty('--depth', Math.min(depth, 8));
+        row.classList.toggle('eh-child', depth > 0);
+        row.dataset.id = node.employeeId;
+        row.tabIndex = -1;
+        row.classList.toggle('eh-match', matches.has(node) || selectedId === node.employeeId);
+        const open = node.expanded || matches.size > 0;
+        if (node.totalChildren) {
+            const toggle = button(open ? '−' : '+', 'toggle', node.employeeId,
+                (open ? 'Collapse' : 'Expand') + ' reports of ' + node.employeeName);
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.disabled = matches.size > 0 || busy.has(node.employeeId);
+            row.append(toggle);
+        } else {
+            row.append(element('span', 'eh-leaf'));
+        }
+        const identity = element('div', 'eh-row-copy');
+        const name = element('strong', '', node.employeeName);
+        identity.append(name, element('span', '', node.designation || 'Designation unavailable'));
+        if (node.additionalCharges?.length) identity.append(element('small', '', node.additionalCharges.join(' · ')));
+        if (node.additionalChargeReporting) identity.append(element('small', '', 'Reports under additional charge'));
+        row.append(identity);
+        if (node.totalChildren) {
+            row.append(element('span', 'eh-row-count', node.totalChildren + (node.totalChildren === 1 ? ' report' : ' reports')));
+        }
+        if (node.expanded && node.nextOffset != null) {
+            const more = button('Load more', 'more', node.employeeId, 'Load more reports of ' + node.employeeName);
+            row.append(more);
+        }
+        return row;
+    }
+
+    function renderList() {
+        const term = $('ehSearch').value.trim().toLowerCase();
+        const matches = new Set();
+        const included = new Set();
+        const entries = [];
+        const stack = root.children.map(node => ({ node, depth: 0 })).reverse();
+        let maxDepth = 0;
+        while (stack.length) {
+            const entry = stack.pop();
+            const { node, depth } = entry;
+            entries.push(entry);
+            if (term && [node.employeeName, node.designation].some(value => value?.toLowerCase().includes(term))) {
+                matches.add(node);
+                for (let parent = entry; parent; parent = parent.parent) included.add(parent.node);
+            }
+            if (node.expanded || term) {
+                for (const child of [...(node.children || [])].reverse()) {
+                    stack.push({ node: child, depth: depth + 1, parent: entry });
+                }
+            }
+        }
+        const fragment = document.createDocumentFragment();
+        for (const entry of entries) {
+            if (term && !included.has(entry.node)) continue;
+            displayed.set(entry.node.employeeId, entry);
+            maxDepth = Math.max(maxDepth, entry.depth);
+            fragment.append(listRow(entry.node, entry.depth, matches));
+        }
+        if (!displayed.size) fragment.append(element('p', 'eh-no-results', term ? 'No matching employees.' : 'No active employees.'));
+        cards.append(fragment);
+        $('ehCount').textContent = displayed.size + ' employees displayed';
+        summary(displayed.size, displayed.size ? maxDepth + 1 : 0);
+        $('ehScope').textContent = 'All active employees · Primary reporting';
+        $('ehExpandAll').disabled = Boolean(term);
+        if (term) status(matches.size + ' matching employees');
+    }
+
     function render() {
         const focused = document.activeElement;
         const focusedId = focused && focused.dataset.id;
@@ -362,8 +493,16 @@
             summary();
             return;
         }
+        if (listMode) {
+            renderList();
+            if (focusedId) {
+                const row = cards.querySelector('.eh-row[data-id="' + focusedId + '"]');
+                (row?.querySelector('button') || row)?.focus({ preventScroll: true });
+            }
+            return;
+        }
         const ordered = [];
-        const stack = [{ node: root, depth: 0 }];
+        const stack = [{ node: chartRoot(), depth: 0 }];
         while (stack.length) {
             const entry = stack.pop();
             entry.children = entry.node.expanded ? entry.node.children : [];
@@ -493,6 +632,12 @@
     }
 
     function initialView(focusId = null) {
+        if (listMode) {
+            viewport.scrollTop = 0;
+            const row = cards.querySelector('.eh-row[data-id="' + (focusId || root.employeeId) + '"]');
+            if (row) viewport.scrollTop = Math.max(0, row.offsetTop - viewport.clientHeight / 3);
+            return;
+        }
         fit();
         // Keep cards readable on phones and wide trees; exact overview is always available via Fit.
         if (scale < (compactScreen.matches ? 1 : .85)) {
@@ -527,7 +672,7 @@
             node.totalSubordinates = branch.totalSubordinates;
             node.nextOffset = branch.nextOffset;
             if (exclusiveExpansion && branchSelection !== branchSelectionGeneration) return;
-            if (exclusiveExpansion) collapseCompetingBranches(node);
+            if (exclusiveExpansion && !listMode) collapseCompetingBranches(node);
             node.expanded = true;
             fitMode = false;
             status(node.totalChildren ? `Showing ${node.children.length} of ${node.totalChildren} direct reports of ${node.employeeName}.`
@@ -548,7 +693,10 @@
         if (!control) return;
         const node = displayed.get(Number(control.dataset.id))?.node;
         if (!node || busy.has(node.employeeId)) return;
-        if (control.dataset.action === 'more') {
+        if (filters.rootId === 'all') {
+            node.expanded = !node.expanded;
+            render();
+        } else if (control.dataset.action === 'more') {
             loadReports(node);
         } else if (!node.expanded && !node.children.length) {
             loadReports(node, true, ++branchSelectionGeneration);
@@ -557,7 +705,7 @@
             if (node.expanded) {
                 collapseBranch(node);
             } else {
-                collapseCompetingBranches(node);
+                if (!listMode) collapseCompetingBranches(node);
                 node.expanded = true;
             }
             fitMode = false;
@@ -569,6 +717,13 @@
         event?.preventDefault();
         if (!root) { status('Select a HOD and load a hierarchy before searching.'); return; }
         const term = $('ehSearch').value.trim();
+        if (filters.rootId === 'all') {
+            $('ehClear').hidden = !term;
+            render();
+            viewport.scrollTop = 0;
+            if (!term) status('Showing all reporting groups.');
+            return;
+        }
         if (term.length < 2) { status('Enter at least 2 characters to search by name or employee code.'); return; }
         cancelSearch();
         const currentQuery = queryGeneration, current = generation;
@@ -616,7 +771,7 @@
         render();
         initialView(match.employeeId);
         status(`Highlighted ${match.employeeName}. Showing the reporting path; use Load more for other reports, or Clear to restore the hierarchy.`);
-        cards.querySelector(`.eh-card[data-id="${match.employeeId}"]`)?.focus({ preventScroll: true });
+        cards.querySelector(`[data-id="${match.employeeId}"]`)?.focus({ preventScroll: true });
     }
 
     $('ehFilters').addEventListener('submit', event => { event.preventDefault(); load(); });
@@ -626,10 +781,23 @@
         cancelSearch();
         const term = $('ehSearch').value.trim();
         $('ehClear').hidden = !term && !selectedId;
-        if (!term && selectedId) load();
+        if (filters?.rootId === 'all' && root) search();
+        else if (!term && selectedId) load();
         else if (term.length >= 2) searchTimer = window.setTimeout(() => search(), 350);
     });
     $('ehClear').addEventListener('click', load);
+    $('ehExpandAll').addEventListener('click', () => {
+        if (!root || filters.rootId !== 'all') return;
+        const expand = $('ehExpandAll').textContent === 'Expand all';
+        const stack = [...root.children];
+        while (stack.length) {
+            const node = stack.pop();
+            node.expanded = expand;
+            stack.push(...node.children);
+        }
+        $('ehExpandAll').textContent = expand ? 'Collapse all' : 'Expand all';
+        render();
+    });
     $('ehZoomIn').addEventListener('click', () => zoom(scale * 1.25));
     $('ehZoomOut').addEventListener('click', () => zoom(scale / 1.25));
     $('ehFit').addEventListener('click', fit);
@@ -644,7 +812,9 @@
             viewport.scrollTop = anchor.y + topInset - viewport.clientHeight / 2;
         } else {
             viewport.scrollTop = 0;
-            viewport.scrollLeft = Math.max(0, chartWidth / 2 + leftInset - viewport.clientWidth / 2);
+            const anchor = entryAnchor(displayed.get(root.employeeId));
+            viewport.scrollLeft = Math.max(0, anchor.x + leftInset - viewport.clientWidth / 2);
+            if (selfMode) viewport.scrollTop = Math.max(0, anchor.y - viewport.clientHeight / 3);
         }
     });
     $('ehSearchForm').addEventListener('keydown', event => {
@@ -680,7 +850,7 @@
     // Mouse dragging complements native touch/trackpad scrolling; card controls never start a drag.
     let drag = null;
     viewport.addEventListener('pointerdown', event => {
-        if (!root || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('.eh-card, button')) return;
+        if (listMode || !root || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('.eh-card, button')) return;
         drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
         viewport.setPointerCapture(event.pointerId);
         viewport.classList.add('eh-dragging');
@@ -696,7 +866,7 @@
     viewport.addEventListener('pointercancel', endDrag);
     viewport.addEventListener('lostpointercapture', endDrag);
     new ResizeObserver(() => {
-        if (root && viewport.clientWidth) { if (fitMode) fit(); else applyScale(); }
+        if (!listMode && root && viewport.clientWidth) { if (fitMode) fit(); else applyScale(); }
     }).observe(viewport);
 
     function options(id, values, placeholder) {
@@ -709,6 +879,9 @@
         try {
             const data = await get(`${api}/options`);
             options('ehHod', data.hods, 'Select a HOD');
+            if (page.dataset.directory === 'true') {
+                $('ehHod').add(new Option('All employees', 'all'), 1);
+            }
             optionsReady = true;
             $('ehShow').disabled = true;
             const initial = new URLSearchParams(window.location.search).get('hodEmployeeId');
@@ -721,6 +894,9 @@
                 }
                 $('ehHod').value = initial;
                 await load();
+            } else if (page.dataset.directory === 'true') {
+                $('ehHod').value = 'all';
+                await load();
             } else if (!data.hods.length) {
                 emptyState('unavailable');
                 status('No active HOD employee is available. Link the HOD user to an active employee record and configure reporting mappings.');
@@ -728,9 +904,5 @@
         } catch (error) { emptyState('error', error.message); status(error.message, true); }
     }
     summary();
-    if (reportingChain) {
-        $('ehChainRetry').addEventListener('click', loadReportingChain);
-        loadReportingChain();
-    }
     initialize();
 })();

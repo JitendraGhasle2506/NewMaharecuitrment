@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Team Hierarchy</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
-    <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20261216)}">
+    <link rel="stylesheet" th:href="@{/css/employee-hierarchy.css(v=20270101)}">
 </head>
 <body>
 <th:block th:replace="~{header/header :: var-sidebar-header('Employee', 'My Team Hierarchy', ~{::section})}">
@@ -17,14 +17,6 @@
            th:if="${session.menus != null and !session.menus.?[url == '/reporting-manager/resources'].isEmpty()}">
             <i class="fa-solid fa-users-gear" aria-hidden="true"></i> Manage Resources
         </a>
-        <div id="employeeReportingChain" class="eh-reporting-chain"
-             th:attr="data-api=@{/employee/api/employee-hierarchy/reporting-chain}">
-            <h2>My reporting chain</h2>
-            <p>Managers above you in your primary reporting hierarchy.</p>
-            <p id="ehChainStatus" role="status">Loading your reporting chain...</p>
-            <ol id="ehChainMembers" aria-label="Reporting chain from highest manager to you"></ol>
-            <button id="ehChainRetry" class="eh-secondary" type="button" hidden>Retry</button>
-        </div>
         <th:block th:replace="~{hr/employee-hierarchy :: employee-hierarchy-content}"></th:block>
     </section>
 </th:block>

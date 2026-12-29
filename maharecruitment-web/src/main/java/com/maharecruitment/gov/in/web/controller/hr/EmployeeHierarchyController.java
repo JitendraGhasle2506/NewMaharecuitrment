@@ -74,6 +74,13 @@ public class EmployeeHierarchyController {
         return "hr/employee-hierarchy";
     }
 
+    @GetMapping("/api/employees/hierarchy/directory")
+    @PreAuthorize("hasAuthority('ROLE_HR')")
+    @ResponseBody
+    public Result<List<EmployeeHierarchyService.DirectoryEntry>> directory() {
+        return Result.of(hierarchy.directory());
+    }
+
     @GetMapping("/api/employees/hierarchy/options")
     @PreAuthorize("hasAuthority('ROLE_HR')")
     @ResponseBody

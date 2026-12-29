@@ -25,7 +25,19 @@ class EmployeeHierarchyServiceTest {
     private final EmployeeHierarchyService service = new EmployeeHierarchyService(repository, additionalCharges);
 
     @Test
-    void reportingChainRunsFromTopManagerToEmployeeWithoutIncludingPeersOrSubordinates() {
+    void directoryIncludesSeparateTeamsAndEmployeesWithoutManagers() {
+        setup(List.of(employee(1, "Manager", 10), employee(2, "Employee", 10),
+                        employee(3, "Other manager", 20), employee(4, "Other report", 20)),
+                List.of(mapping(2, 1L), mapping(4, 3L)));
+        assertThat(service.directory()).containsExactly(
+                new EmployeeHierarchyService.DirectoryEntry(2L, 1L, "Employee", null),
+                new EmployeeHierarchyService.DirectoryEntry(1L, null, "Manager", null),
+                new EmployeeHierarchyService.DirectoryEntry(3L, null, "Other manager", null),
+                new EmployeeHierarchyService.DirectoryEntry(4L, 3L, "Other report", null));
+    }
+
+    @Test
+    void reportingChainRunsFromTopManagerToEmployeeWithDirectPeersOnly() {
         setup(List.of(employee(1, "HOD", 10), employee(2, "Manager", 10), employee(3, "Employee", 10),
                         employee(4, "Peer", 10), employee(5, "Subordinate", 10)),
                 List.of(mapping(2, null), mapping(3, 2L), mapping(4, 2L), mapping(5, 3L)));
@@ -34,6 +46,10 @@ class EmployeeHierarchyServiceTest {
                 .containsExactly(1L, 2L, 3L);
         assertThat(chain).extracting(EmployeeHierarchyService.ReportingChainMember::currentEmployee)
                 .containsExactly(false, false, true);
+        assertThat(chain.get(0).peers()).isEmpty();
+        assertThat(chain.get(1).peers()).isEmpty();
+        assertThat(chain.get(2).peers()).extracting(EmployeeHierarchyService.Peer::employeeName)
+                .containsExactly("Peer");
         verify(repository).findActiveEmployees();
         verify(repository).findReportingRelationships("PRIMARY");
     }
