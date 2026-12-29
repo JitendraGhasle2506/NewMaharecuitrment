@@ -32,6 +32,16 @@ class AgencyLeaveApprovalReportServiceTest {
             new AgencyLeaveApprovalReportService(access, employees, leaves, audit, users);
 
     @Test
+    void selectionPageLoadsOnlyTheCurrentAgencysActiveRosterWithoutAttendanceOrLeaveQueries() {
+        when(access.requireActiveAgencyContext("agency")).thenReturn(new AgencyUserContext(1L, 7L, "Agency"));
+        when(employees.findActiveAgencyLeaveReportRoster(7L)).thenReturn(List.of(employee(11L), employee(12L)));
+        var page = service.selectionPage("agency");
+        assertThat(page.agencyName()).isEqualTo("Agency");
+        assertThat(page.employees()).extracting(e -> e.id()).containsExactly(11L, 12L);
+        verifyNoInteractions(leaves, audit, users);
+    }
+
+    @Test
     void rejectsEntireSelectionWhenAnEmployeeIsOutsideAgency() {
         when(access.requireActiveAgencyContext("agency")).thenReturn(new AgencyUserContext(1L, 7L, "Agency"));
         EmployeeEntity employee = employee(11L);

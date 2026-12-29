@@ -626,11 +626,3 @@ body.agency-attendance-shell {
         grid-template-columns: 1fr;
     }
 }
-
-/* Leave export selection lives in the existing sticky employee column. */
-.agency-attendance-table .agency-leave-select {
-    float: left;
-    margin: 3px 8px 3px 0;
-    cursor: pointer;
-}
-.agency-attendance-table #agencyLeaveSelectAll { cursor: pointer; }

@@ -102,6 +102,17 @@ public class AgencyLeaveApprovalReportService {
         return new AgencyLeaveApprovalReport(agency.agencyName(), period, reportEmployees);
     }
 
+    public AgencyLeaveApprovalReport selectionPage(String email) {
+        var agency = access.requireActiveAgencyContext(email);
+        var roster = employees.findActiveAgencyLeaveReportRoster(agency.agencyId()).stream()
+                .map(employee -> new Employee(employee.getEmployeeId(), employee.getEmployeeCode(),
+                        employee.getFullName(), employee.getDesignation() == null ? null
+                                : employee.getDesignation().getDesignationName(),
+                        employee.getRecruitmentType(), department(employee), List.of()))
+                .toList();
+        return new AgencyLeaveApprovalReport(agency.agencyName(), YearMonth.now(), roster);
+    }
+
     private static String department(EmployeeEntity employee) {
         return employee.getDepartment() != null ? employee.getDepartment().getDepartmentName()
                 : employee.getDepartmentRegistration() == null ? null : employee.getDepartmentRegistration().getDepartmentName();

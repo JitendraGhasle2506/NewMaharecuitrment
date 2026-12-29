@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Leave Approval Report</title>
+    <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/agency-leave-approval-report.css}">
+</head>
+<body class="agency-shell">
+<th:block th:replace="~{header/header :: var-sidebar-header('Agency', 'Leave Approval Report', ~{::section})}">
+    <section class="leave-report-page" id="leaveReportPage">
+        <header class="leave-report-heading">
+            <div>
+                <h1>Leave Approval Report</h1>
+                <p th:text="${report.agencyName()}">Agency</p>
+            </div>
+            <a class="btn btn-outline-primary" th:href="@{/agency/attendance-report}"><i class="fa-solid fa-calendar-check me-1"></i> Attendance Report</a>
+        </header>
+        <form autocomplete="off" id="agencyLeaveApprovalForm" class="leave-report-card"
+              th:action="@{/agency/leave-approval-report/download/pdf}" method="post">
+            <div class="leave-report-toolbar">
+                <label>Month
+                    <select autocomplete="off" name="month" required class="form-select">
+                        <option th:each="month, iter : ${months}" th:value="${iter.count}" th:text="${month}"
+                                th:selected="${iter.count == report.period().getMonthValue()}"></option>
+                    </select>
+                </label>
+                <label>Year
+                    <select autocomplete="off" name="year" required class="form-select">
+                        <option th:each="year : ${years}" th:value="${year}" th:text="${year}"
+                                th:selected="${year == report.period().getYear()}"></option>
+                    </select>
+                </label>
+                <label>Employee type
+                    <select autocomplete="off" id="leaveEmployeeType" class="form-select">
+                        <option value="">All types</option><option value="INTERNAL">Internal</option>
+                        <option value="EXTERNAL">External</option><option value="MAHAIT">MahaIT</option>
+                    </select>
+                </label>
+                <label class="leave-report-search">Search employees
+                    <input autocomplete="off" type="search" id="leaveEmployeeSearch" class="form-control" placeholder="Name, code, designation, department">
+                </label>
+            </div>
+            <div class="leave-report-selection">
+                <div aria-live="polite"><strong id="leaveSelectedCount">0</strong> selected <span class="text-muted">/ <span id="leaveVisibleCount" th:text="${#lists.size(report.employees())}">0</span> visible</span></div>
+                <div class="leave-report-buttons">
+                    <button type="button" id="leaveClearSelection" class="btn btn-outline-secondary" disabled>Clear selection</button>
+                    <button type="submit" id="agencyLeaveApprovalDownload" class="btn btn-primary" disabled
+                            data-app-loader-behavior="download" data-app-loader-message="Preparing leave approval PDF.">
+                        <i class="fa-solid fa-file-pdf me-1"></i> Download PDF
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive leave-report-table-shell">
+                <table class="table align-middle leave-report-table">
+                    <thead><tr>
+                        <th scope="col"><input autocomplete="off" type="checkbox" id="agencyLeaveSelectAll" class="form-check-input" aria-label="Select all visible employees"></th>
+                        <th scope="col">Employee</th><th scope="col">Designation</th><th scope="col">Department</th><th scope="col">Type</th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="employee : ${report.employees()}" th:attr="data-employee-type=${employee.type()}">
+                        <td><input autocomplete="off" type="checkbox" name="employeeIds" class="form-check-input agency-leave-select"
+                                   th:value="${employee.id()}" th:attr="aria-label=${'Select ' + employee.name()}"></td>
+                        <td><strong th:text="${employee.name()}">Employee</strong><small th:text="${employee.code() != null ? employee.code() : 'ID: ' + employee.id()}">Code</small></td>
+                        <td th:text="${employee.designation() != null ? employee.designation() : '-'}">Designation</td>
+                        <td th:text="${employee.department() != null ? employee.department() : '-'}">Department</td>
+                        <td><span class="leave-report-type" th:text="${employee.type()}">Type</span></td>
+                    </tr>
+                    <tr id="leaveEmptyRow" th:classappend="${#lists.isEmpty(report.employees())} ? '' : 'd-none'"><td colspan="5" class="text-center py-4 text-muted">No matching employees found.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="leave-report-note">Only finally approved leave applications overlapping the selected month are included. Selections are retained when filtering.</p>
+        </form>
+        <script th:src="@{/js/agency-leave-approval-report.js}" defer></script>
+    </section>
+</th:block>
+</body>
+</html>

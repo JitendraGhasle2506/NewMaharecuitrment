@@ -26,7 +26,9 @@ class AgencyLeaveApprovalPdfGeneratorTest {
         String raw = new String(result.bytes(), StandardCharsets.US_ASCII);
         assertThat(result.originalFileName()).isEqualTo("agency-leave-approval-2025-12.pdf");
         assertThat(result.size()).isEqualTo(result.bytes().length);
-        assertThat(raw).startsWith("%PDF-1.4").contains("/Count 2", "%%EOF");
+        assertThat(raw).startsWith("%PDF-1.4").containsPattern("/Count (?:[2-9]|[1-9][0-9]+) ").contains("%%EOF");
         assertThat(raw).contains(HexFormat.of().formatHex("Officer: Officer A | Designation: Director".getBytes(StandardCharsets.US_ASCII)));
+        assertThat(raw).contains(HexFormat.of().formatHex("Selected employees".getBytes(StandardCharsets.US_ASCII)));
+        assertThat(raw).contains(HexFormat.of().formatHex("APPROVAL HISTORY - ACTUAL DECISION MAKERS".getBytes(StandardCharsets.US_ASCII)));
     }
 }

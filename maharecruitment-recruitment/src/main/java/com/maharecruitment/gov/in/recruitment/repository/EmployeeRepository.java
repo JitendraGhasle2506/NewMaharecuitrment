@@ -32,6 +32,15 @@ public interface EmployeeRepository extends JpaRepository<EmployeeEntity, Long> 
     List<EmployeeEntity> findActiveAgencyReportEmployees(
             @Param("agencyId") Long agencyId, @Param("employeeIds") Collection<Long> employeeIds);
 
+    @EntityGraph(attributePaths = {"designation", "departmentRegistration", "department"})
+    @Query("""
+            select e from EmployeeEntity e
+            where e.agency.agencyId = :agencyId and upper(trim(e.status)) = 'ACTIVE'
+              and upper(trim(e.recruitmentType)) in ('INTERNAL', 'EXTERNAL', 'MAHAIT')
+            order by lower(e.fullName), e.employeeId
+            """)
+    List<EmployeeEntity> findActiveAgencyLeaveReportRoster(@Param("agencyId") Long agencyId);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from EmployeeEntity e where e.employeeId = :employeeId")
     Optional<EmployeeEntity> lockForExit(@Param("employeeId") Long employeeId);

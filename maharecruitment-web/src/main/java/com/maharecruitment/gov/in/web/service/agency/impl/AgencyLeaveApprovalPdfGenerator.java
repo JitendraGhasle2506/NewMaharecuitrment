@@ -26,40 +26,56 @@ public class AgencyLeaveApprovalPdfGenerator {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
-    private static final int LEFT = 42, WIDTH = 511, PAGE_TOP = 750, BOTTOM = 52;
+    private static final int LEFT = 38, WIDTH = 519, BOTTOM = 52;
+    private static final String NAVY = "0.09 0.20 0.31", TEAL = "0.06 0.38 0.40",
+            INK = "0.13 0.20 0.27", MUTED = "0.29 0.37 0.44", PALE = "0.92 0.96 0.97",
+            LINE = "0.83 0.88 0.90", WHITE = "1 1 1";
 
     public GeneratedAttendanceReportDocument generate(AgencyLeaveApprovalReport report) {
         Pages pages = new Pages(report);
-        pages.line("Selected employees: " + report.employees().size(), true);
+        pages.summary();
         pages.line("Only finally approved applications overlapping this period are shown.", false);
         pages.line("Days shown are calendar days within the selected month, not payroll deductions.", false);
         for (var employee : report.employees()) {
-            pages.space(20);
-            pages.line(employee.name() + " | " + show(employee.code()) + " | ID " + employee.id(), true);
+            pages.employeeContext = null;
+            pages.leaveContext = null;
+            pages.space(18);
+            pages.ensure(110);
+            pages.band(show(employee.name()) + "  |  " + show(employee.code()), NAVY, WHITE, 13);
+            pages.employeeContext = show(employee.name()) + " | " + show(employee.code());
+            pages.line("Employee ID: " + employee.id(), false);
             pages.line("Designation: " + show(employee.designation()) + " | Type: " + show(employee.type()), false);
             pages.line("Department: " + show(employee.department()), false);
             if (employee.leaves().isEmpty()) {
-                pages.line("No finally approved leave applications in this period.", false);
+                pages.band("No finally approved leave applications in this period.", PALE, MUTED, 11);
             }
             for (var leave : employee.leaves()) {
-                pages.space(16);
-                pages.line("Leave #" + leave.id() + " | APPROVED | " + show(leave.type()), true);
+                pages.leaveContext = null;
+                pages.space(12);
+                pages.ensure(124);
+                pages.band("Leave #" + leave.id() + "  |  " + show(leave.type()) + "  |  APPROVED", PALE, TEAL, 12);
+                pages.leaveContext = "Leave #" + leave.id() + " | " + show(leave.type());
                 pages.line("Category: " + show(leave.category()) + " | Applied: " + time(leave.appliedAt()), false);
                 pages.line("Leave dates: " + date(leave.from()) + " to " + date(leave.to())
                         + " | Calendar days in month: " + leave.calendarDaysInPeriod(), false);
                 if (leave.compOffWorkDate() != null) {
                     pages.line("Comp-off work date: " + date(leave.compOffWorkDate()), false);
                 }
-                pages.line("Approval history (actual decision makers)", true);
+                pages.space(5);
+                pages.ensure(109);
+                pages.line("APPROVAL HISTORY - ACTUAL DECISION MAKERS", true);
                 for (var decision : leave.decisions()) {
-                    pages.line(show(decision.stage()) + " - " + show(decision.decision()), true);
+                    pages.ensure(92);
+                    pages.band(show(decision.stage()) + " - " + show(decision.decision()), PALE, NAVY, 11);
                     pages.line("Officer: " + show(decision.name()) + " | Designation: " + show(decision.designation()), false);
                     pages.line("Decision date/time: " + time(decision.occurredAt()), false);
                     pages.line("Remarks: " + show(decision.remarks()), false);
                     if (!"Audit history".equals(decision.source())) pages.line(decision.source(), false);
+                    pages.space(6);
                 }
             }
         }
+        pages.finish();
         byte[] bytes = pdf(pages.contents);
         return new GeneratedAttendanceReportDocument("agency-leave-approval-" + report.period() + ".pdf",
                 "application/pdf", bytes, bytes.length);
@@ -76,48 +92,108 @@ public class AgencyLeaveApprovalPdfGenerator {
         final AgencyLeaveApprovalReport report;
         StringBuilder page;
         int y;
+        String employeeContext, leaveContext;
         Pages(AgencyLeaveApprovalReport report) { this.report = report; next(); }
         void next() {
             page = new StringBuilder();
             contents.add(page);
-            text(page, "Agency Leave Approval Report", LEFT, 798, 18, true);
-            y = 777;
-            line(show(report.agencyName()) + " | " + MONTH.format(report.period()), false);
-            y = Math.min(y - 10, PAGE_TOP);
-            text(page, "Page " + contents.size(), LEFT, 30, 9, false);
-        }
-        void space(int amount) { if (y - amount < BOTTOM) next(); else y -= amount; }
-        void line(String value, boolean bold) {
-            String clean = show(value);
-            Font font = font(10, bold);
-            StringBuilder chunk = new StringBuilder();
-            for (String word : clean.split(" +")) {
-                String trial = chunk.isEmpty() ? word : chunk + " " + word;
-                if (width(font, trial) > WIDTH && !chunk.isEmpty()) {
-                    write(chunk.toString(), bold);
-                    chunk.setLength(0);
-                }
-                // Unbroken identifiers or remarks also wrap instead of overflowing.
-                for (int offset = 0; offset < word.length();) {
-                    int cp = word.codePointAt(offset);
-                    String character = new String(Character.toChars(cp));
-                    if (chunk.isEmpty() && offset == 0) { /* no leading separator */ }
-                    else if (offset == 0) chunk.append(' ');
-                    if (width(font, chunk + character) > WIDTH && !chunk.isEmpty()) {
-                        write(chunk.toString(), bold);
-                        chunk.setLength(0);
-                    }
-                    chunk.append(character);
-                    offset += Character.charCount(cp);
+            rectangle(page, 0, 832, 595, 10, TEAL);
+            coloredText(page, "LEAVE APPROVAL REPORT", LEFT, 792, 20, true, NAVY);
+            y = 770;
+            // Agency labels are wrapped rather than truncated, including multi-word local-language names.
+            for (String value : wrap(show(report.agencyName()), 11, false, WIDTH)) {
+                coloredText(page, value, LEFT, y, 11, false, MUTED); y -= 15;
+            }
+            coloredText(page, MONTH.format(report.period()), LEFT, y, 11, true, TEAL);
+            y -= 15;
+            rectangle(page, LEFT, y, WIDTH, 1, LINE); y -= 20;
+            if (employeeContext != null) {
+                for (String value : wrap(employeeContext + " (continued)", 10, true, WIDTH)) {
+                    coloredText(page, value, LEFT, y, 10, true, NAVY); y -= 14;
                 }
             }
-            if (!chunk.isEmpty()) write(chunk.toString(), bold);
+            if (leaveContext != null) {
+                for (String value : wrap(leaveContext, 10, false, WIDTH)) {
+                    coloredText(page, value, LEFT, y, 10, false, MUTED); y -= 14;
+                }
+            }
         }
-        void write(String value, boolean bold) {
-            if (y < BOTTOM) next();
-            text(page, value, LEFT, y, 10, bold);
-            y -= 15;
+        void ensure(int height) { if (y - height < BOTTOM) next(); }
+        void space(int amount) { if (y - amount >= BOTTOM) y -= amount; }
+        void summary() {
+            long leaves = report.employees().stream().mapToLong(e -> e.leaves().size()).sum();
+            long days = report.employees().stream().flatMap(e -> e.leaves().stream()).mapToLong(l -> l.calendarDaysInPeriod()).sum();
+            String[] labels = {"Selected employees", "Approved applications", "Calendar days"};
+            String[] values = {String.valueOf(report.employees().size()), String.valueOf(leaves), String.valueOf(days)};
+            float cardWidth = (WIDTH - 16) / 3f;
+            for (int i = 0; i < labels.length; i++) {
+                float x = LEFT + i * (cardWidth + 8);
+                rectangle(page, x, y - 51, cardWidth, 58, PALE);
+                coloredText(page, labels[i], x + 10, y - 9, 10, true, MUTED);
+                coloredText(page, values[i], x + 10, y - 34, 22, true, NAVY);
+            }
+            y -= 68;
         }
+        void band(String value, String background, String color, int size) {
+            List<String> lines = wrap(show(value), size, true, WIDTH - 20);
+            int lineHeight = size + 5;
+            // Paint each wrapped line on a background that fits the page, including extreme names.
+            ensure(lineHeight + 12);
+            for (String part : lines) {
+                ensure(lineHeight + 8);
+                rectangle(page, LEFT, y - lineHeight, WIDTH, lineHeight + 5, background);
+                coloredText(page, part, LEFT + 10, y - size + 1, size, true, color);
+                y -= lineHeight;
+            }
+            y -= 16;
+        }
+        void line(String value, boolean bold) {
+            for (String part : wrap(show(value), 11, bold, WIDTH - 6)) {
+                ensure(17);
+                coloredText(page, part, LEFT + 3, y, 11, bold, bold ? NAVY : INK);
+                y -= 17;
+            }
+        }
+        void finish() {
+            for (int i = 0; i < contents.size(); i++) {
+                StringBuilder out = contents.get(i);
+                rectangle(out, LEFT, 44, WIDTH, 1, LINE);
+                coloredText(out, "Agency leave approval report", LEFT, 29, 9, false, MUTED);
+                coloredText(out, "Page " + (i + 1) + " of " + contents.size(), 486, 29, 9, false, MUTED);
+            }
+        }
+    }
+
+    private static List<String> wrap(String value, int size, boolean bold, float maxWidth) {
+        Font font = font(size, bold);
+        List<String> result = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (String word : value.split("\\s+")) {
+            String next = current.isEmpty() ? word : current + " " + word;
+            if (width(font, next) > maxWidth && !current.isEmpty()) { result.add(current.toString()); current.setLength(0); }
+            if (!current.isEmpty()) current.append(' ');
+            for (int offset = 0; offset < word.length();) {
+                int cp = word.codePointAt(offset);
+                String character = new String(Character.toChars(cp));
+                if (!current.isEmpty() && width(font, current + character) > maxWidth) {
+                    result.add(current.toString()); current.setLength(0);
+                }
+                current.append(character); offset += Character.charCount(cp);
+            }
+        }
+        if (!current.isEmpty()) result.add(current.toString());
+        return result;
+    }
+
+    private static void rectangle(StringBuilder out, float x, float y, float w, float h, String color) {
+        out.append("q ").append(color).append(" rg ").append(num(x)).append(' ').append(num(y)).append(' ')
+                .append(num(w)).append(' ').append(num(h)).append(" re f Q\n");
+    }
+
+    private static void coloredText(StringBuilder out, String value, float x, float y, int size, boolean bold, String color) {
+        out.append("q ").append(color).append(" rg\n");
+        text(out, value, x, y, size, bold);
+        out.append("Q\n");
     }
 
     private static Font font(int size, boolean bold) {
