@@ -28,7 +28,7 @@ class AgencyLeaveApprovalPdfGeneratorTest {
         assertThat(result.originalFileName()).isEqualTo("agency-leave-approval-2025-12.pdf");
         assertThat(result.size()).isEqualTo(result.bytes().length);
         assertThat(raw).startsWith("%PDF-1.4").containsPattern("/Count (?:[2-9]|[1-9][0-9]+) ").contains("%%EOF");
-        assertThat(raw).contains(hex("Officer: Officer A"), hex("Designation: Director"));
+        assertThat(raw).contains(hex("Name: Officer A"), hex("Designation: Director"));
         assertThat(raw).contains(HexFormat.of().formatHex("Employees with leave".getBytes(StandardCharsets.US_ASCII)));
         assertThat(raw).doesNotContain(HexFormat.of().formatHex("Employee Without Leave".getBytes(StandardCharsets.US_ASCII)));
         assertThat(raw).contains("/MediaBox [0 0 842 595]", hex("Leave details"), hex("Remarks"), hex("Final approver - Approved"));
@@ -42,14 +42,15 @@ class AgencyLeaveApprovalPdfGeneratorTest {
         var approval = new Decision("Final approver", "Approved", "Final Officer", "Director",
                 LocalDateTime.of(2025, 12, 3, 10, 0), "Sanctioned", "Audit history");
         List<Leave> leaves = java.util.stream.LongStream.rangeClosed(1, 12)
-                .mapToObj(id -> new Leave(id, "Casual Leave", "Full day", LocalDateTime.of(2025, 12, 1, 8, 0),
+                .mapToObj(id -> new Leave(id + 180, "Casual Leave", "Full day", LocalDateTime.of(2025, 12, 1, 8, 0),
                         LocalDate.of(2025, 12, 4), LocalDate.of(2025, 12, 5), null, 2,
                         List.of(forward, approval))).toList();
         var report = new AgencyLeaveApprovalReport("Agency", YearMonth.of(2025, 12),
                 List.of(new Employee(11L, "EMP11", "Employee A", "Developer", "INTERNAL", "IT", leaves)));
         String raw = new String(new AgencyLeaveApprovalPdfGenerator().generate(report).bytes(), StandardCharsets.US_ASCII);
-        assertThat(raw).contains(hex("Leave #1"), hex("Leave #12"), hex("Officer: Reporting Officer"),
-                hex("Officer: Final Officer"), hex("Next approval"), hex("Employee A | EMP11 (continued)"));
+        assertThat(raw).contains(hex("Leave 1"), hex("Leave 12"), hex("Name: Reporting Officer"),
+                hex("Name: Final Officer"), hex("Next approval"), hex("Employee A | EMP11 (continued)"), hex("Leave dates"));
+        assertThat(raw).doesNotContain(hex("Leave #181"), hex("Applied:"), hex("Employee ID:"), hex("Officer:"));
         assertThat(raw.split(hex("Leave details"), -1).length).isGreaterThan(2);
     }
 

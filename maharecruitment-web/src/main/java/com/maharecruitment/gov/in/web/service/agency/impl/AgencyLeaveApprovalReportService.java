@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -23,6 +24,9 @@ import com.maharecruitment.gov.in.attendance.repository.AttendanceRequestAuditLo
 import com.maharecruitment.gov.in.attendance.repository.LeaveApplicationRepository;
 import com.maharecruitment.gov.in.auth.entity.User;
 import com.maharecruitment.gov.in.auth.repository.UserRepository;
+import com.maharecruitment.gov.in.master.entity.AgencyMaster;
+import com.maharecruitment.gov.in.master.entity.AgencyStatus;
+import com.maharecruitment.gov.in.master.repository.AgencyMasterRepository;
 import com.maharecruitment.gov.in.recruitment.entity.EmployeeEntity;
 import com.maharecruitment.gov.in.recruitment.exception.RecruitmentNotificationException;
 import com.maharecruitment.gov.in.recruitment.repository.EmployeeRepository;
@@ -40,18 +44,52 @@ public class AgencyLeaveApprovalReportService {
     private final LeaveApplicationRepository leaves;
     private final AttendanceRequestAuditLogRepository audit;
     private final UserRepository users;
+    private final AgencyMasterRepository agencies;
+
+    public record AgencyOption(Long id, String name) {}
 
     public AgencyLeaveApprovalReportService(AgencyAccessService access, EmployeeRepository employees,
-            LeaveApplicationRepository leaves, AttendanceRequestAuditLogRepository audit, UserRepository users) {
+            LeaveApplicationRepository leaves, AttendanceRequestAuditLogRepository audit, UserRepository users,
+            AgencyMasterRepository agencies) {
         this.access = access;
         this.employees = employees;
         this.leaves = leaves;
         this.audit = audit;
         this.users = users;
+        this.agencies = agencies;
     }
 
     public AgencyLeaveApprovalReport build(String email, int month, int year, Collection<Long> selection) {
         var agency = access.requireActiveAgencyContext(email);
+        return buildForAgency(agency.agencyId(), agency.agencyName(), month, year, selection);
+    }
+
+    @PreAuthorize("hasAuthority('ROLE_HR')")
+    public List<AgencyOption> hrAgencies() {
+        return agencies.findByStatusOrderByAgencyNameAsc(AgencyStatus.ACTIVE).stream()
+                .map(a -> new AgencyOption(a.getAgencyId(), a.getAgencyName())).toList();
+    }
+
+    @PreAuthorize("hasAuthority('ROLE_HR')")
+    public AgencyLeaveApprovalReport hrSelectionPage(Long agencyId) {
+        if (agencyId == null) return new AgencyLeaveApprovalReport("Select an agency", YearMonth.now(), List.of());
+        var agency = requireReportAgency(agencyId);
+        return selectionForAgency(agency.getAgencyId(), agency.getAgencyName());
+    }
+
+    @PreAuthorize("hasAuthority('ROLE_HR')")
+    public AgencyLeaveApprovalReport buildForHrAgency(Long agencyId, int month, int year, Collection<Long> selection) {
+        var agency = requireReportAgency(agencyId);
+        return buildForAgency(agency.getAgencyId(), agency.getAgencyName(), month, year, selection);
+    }
+
+    private AgencyMaster requireReportAgency(Long agencyId) {
+        if (agencyId == null || agencyId <= 0) throw new IllegalArgumentException("Select an active agency.");
+        return agencies.findById(agencyId).filter(a -> a.getStatus() == AgencyStatus.ACTIVE)
+                .orElseThrow(() -> new IllegalArgumentException("Select an active agency."));
+    }
+
+    private AgencyLeaveApprovalReport buildForAgency(Long agencyId, String agencyName, int month, int year, Collection<Long> selection) {
         if (month < 1 || month > 12 || year < 2020 || year > LocalDate.now().getYear() + 1
                 || selection == null || selection.isEmpty()
                 || selection.stream().anyMatch(id -> id == null || id <= 0)) {
@@ -59,14 +97,14 @@ public class AgencyLeaveApprovalReportService {
         }
         Set<Long> ids = new LinkedHashSet<>(selection);
         YearMonth period = YearMonth.of(year, month);
-        List<EmployeeEntity> scoped = employees.findActiveAgencyReportEmployees(agency.agencyId(), ids);
+        List<EmployeeEntity> scoped = employees.findActiveAgencyReportEmployees(agencyId, ids);
         Set<Long> permitted = scoped.stream().map(EmployeeEntity::getEmployeeId).collect(Collectors.toSet());
         if (!permitted.equals(ids)) {
-            throw new RecruitmentNotificationException("Selection includes employees outside your active agency.");
+            throw new RecruitmentNotificationException("Selection includes employees outside the selected active agency.");
         }
 
         List<LeaveApplicationEntity> applications = leaves.findApprovedForAgencyPeriod(
-                agency.agencyId(), ids, period.atDay(1), period.atEndOfMonth());
+                agencyId, ids, period.atDay(1), period.atEndOfMonth());
         Map<Long, List<LeaveApplicationEntity>> byEmployee = applications.stream()
                 .collect(Collectors.groupingBy(LeaveApplicationEntity::getEmployeeId));
         List<Long> leaveIds = applications.stream().map(LeaveApplicationEntity::getLeaveId).toList();
@@ -101,18 +139,22 @@ public class AgencyLeaveApprovalReportService {
                 byEmployee.get(employee.getEmployeeId()).stream()
                         .map(leave -> toLeave(leave, period, events.getOrDefault(leave.getLeaveId(), List.of()),
                                 actorUsers, actorDesignations)).toList())).toList();
-        return new AgencyLeaveApprovalReport(agency.agencyName(), period, reportEmployees);
+        return new AgencyLeaveApprovalReport(agencyName, period, reportEmployees);
     }
 
     public AgencyLeaveApprovalReport selectionPage(String email) {
         var agency = access.requireActiveAgencyContext(email);
-        var roster = employees.findActiveAgencyLeaveReportRoster(agency.agencyId()).stream()
+        return selectionForAgency(agency.agencyId(), agency.agencyName());
+    }
+
+    private AgencyLeaveApprovalReport selectionForAgency(Long agencyId, String agencyName) {
+        var roster = employees.findActiveAgencyLeaveReportRoster(agencyId).stream()
                 .map(employee -> new Employee(employee.getEmployeeId(), employee.getEmployeeCode(),
                         employee.getFullName(), employee.getDesignation() == null ? null
                                 : employee.getDesignation().getDesignationName(),
                         employee.getRecruitmentType(), department(employee), List.of()))
                 .toList();
-        return new AgencyLeaveApprovalReport(agency.agencyName(), YearMonth.now(), roster);
+        return new AgencyLeaveApprovalReport(agencyName, YearMonth.now(), roster);
     }
 
     private static String department(EmployeeEntity employee) {

@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
@@ -27,8 +28,8 @@ public class AgencyLeaveApprovalPdfGenerator {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     private static final int PAGE_WIDTH = 842, PAGE_HEIGHT = 595, LEFT = 32, WIDTH = 778, BOTTOM = 45;
-    private static final int[] COLUMN_WIDTHS = {108, 144, 46, 220, 105, 155};
-    private static final String[] COLUMN_HEADERS = {"Leave details", "Leave dates / applied", "Days", "Approval / officer / designation", "Decision date/time", "Remarks"};
+    private static final int[] COLUMN_WIDTHS = {108, 110, 46, 245, 109, 160};
+    private static final String[] COLUMN_HEADERS = {"Leave details", "Leave dates", "Days", "Approval / name / designation", "Decision date/time", "Remarks"};
     private static final int CELL_FONT = 11, CELL_LINE = 14, CELL_PADDING = 7;
     private static final String NAVY = "0.09 0.20 0.31", TEAL = "0.06 0.38 0.40",
             INK = "0.13 0.20 0.27", MUTED = "0.29 0.37 0.44", PALE = "0.92 0.96 0.97",
@@ -53,10 +54,10 @@ public class AgencyLeaveApprovalPdfGenerator {
                 String background = leaveNumber++ % 2 == 0 ? WHITE : STRIPE;
                 var decisions = leave.decisions();
                 if (decisions.isEmpty()) {
-                    pages.leaveRow(leave, null, true, background);
+                    pages.leaveRow(leave, leaveNumber, null, true, background);
                 } else {
                     for (var decision : decisions) {
-                        pages.leaveRow(leave, decision, first, background);
+                        pages.leaveRow(leave, leaveNumber, decision, first, background);
                         first = false;
                     }
                 }
@@ -123,8 +124,9 @@ public class AgencyLeaveApprovalPdfGenerator {
         void beginEmployee(AgencyLeaveApprovalReport.Employee employee) {
             space(12);
             employeeContext = show(employee.name()) + " | " + show(employee.code());
-            employeeDetails = "Employee ID: " + employee.id() + "  |  Designation: " + show(employee.designation())
-                    + "  |  Type: " + show(employee.type()) + "  |  Department: " + show(employee.department());
+            employeeDetails = "Designation: " + show(employee.designation())
+                    + "  |  Type: " + show(employee.type())
+                    + (employee.department() == null || employee.department().isBlank() ? "" : "  |  Department: " + show(employee.department()));
             ensure(150);
             employeeHeader(false);
             tableActive = true;
@@ -155,31 +157,34 @@ public class AgencyLeaveApprovalPdfGenerator {
             tableActive = false;
             employeeContext = employeeDetails = rowContext = null;
         }
-        void leaveRow(AgencyLeaveApprovalReport.Leave leave, AgencyLeaveApprovalReport.Decision decision,
+        void leaveRow(AgencyLeaveApprovalReport.Leave leave, int leaveNumber, AgencyLeaveApprovalReport.Decision decision,
                 boolean first, String background) {
-            String reference = "Leave #" + leave.id();
-            String[] details = first ? new String[] {reference, show(leave.type()), show(leave.category()), "APPROVED"}
+            String reference = "Leave " + leaveNumber;
+            String[] details = first ? new String[] {reference, show(leave.type()), show(leave.category())}
                     : new String[] {reference, "Next approval"};
             List<String> dates = new ArrayList<>();
             if (first) {
-                dates.add("From: " + date(leave.from()));
-                dates.add("To: " + date(leave.to()));
-                dates.add("Applied: " + time(leave.appliedAt()));
+                if (Objects.equals(leave.from(), leave.to())) {
+                    dates.add(date(leave.from()));
+                } else {
+                    dates.add("From: " + date(leave.from()));
+                    dates.add("To: " + date(leave.to()));
+                }
                 if (leave.compOffWorkDate() != null) dates.add("Comp-off: " + date(leave.compOffWorkDate()));
             }
-            String[] officer = decision == null ? new String[] {"Approval details not recorded"}
+            String[] approval = decision == null ? new String[] {"Approval details not recorded"}
                     : new String[] {show(decision.stage()) + " - " + show(decision.decision()),
-                        "Officer: " + show(decision.name()), "Designation: " + show(decision.designation())};
+                        "Name: " + show(decision.name()), "Designation: " + show(decision.designation())};
             List<String> remarks = new ArrayList<>();
             if (decision != null) {
-                remarks.add(show(decision.remarks()));
+                remarks.add(decision.remarks() == null || decision.remarks().isBlank() ? "-" : show(decision.remarks()));
                 if (!"Audit history".equals(decision.source())) remarks.add(show(decision.source()));
             }
             List<List<CellLine>> cells = List.of(
                     cell(0, true, details),
                     cell(1, false, dates.toArray(String[]::new)),
                     cell(2, true, first ? new String[] {String.valueOf(leave.calendarDaysInPeriod())} : new String[0]),
-                    cell(3, true, officer),
+                    cell(3, true, approval),
                     cell(4, false, decision == null ? new String[] {"Not recorded"} : new String[] {time(decision.occurredAt())}),
                     cell(5, false, remarks.toArray(String[]::new)));
             int lines = cells.stream().mapToInt(List::size).max().orElse(1);
