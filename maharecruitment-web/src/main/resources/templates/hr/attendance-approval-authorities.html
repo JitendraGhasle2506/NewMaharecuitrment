@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <title>Attendance Approval Authority</title>
     <th:block th:replace="~{header/header :: var-files-header}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2/select2.min.css}">
+    <link rel="stylesheet" th:href="@{/assets/vendor/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css}">
 </head>
 <body class="hr-shell">
     <th:block th:replace="~{header/header :: var-sidebar-header('Reports & MIS', 'Attendance Approver Hierarchy Reports', ~{::section})}">
@@ -55,14 +57,14 @@
                         <form autocomplete="off" method="post" th:action="@{/hr/attendance-approval-authorities/{id}(id=${employee.employee_id})}" id="approval-chain">
                             <div id="approval-levels">
                                 <div th:each="level, stat : ${levels}" class="d-flex align-items-end flex-wrap gap-2 mb-2 approval-row">
-                                    <label class="flex-grow-1">
+                                    <div class="flex-grow-1 approval-select">
                                         <span class="form-label d-block approval-level-label" th:text="${'Level ' + (stat.size - stat.index) + (stat.first ? ' · Approves first' : (stat.last ? ' · Final approval' : '') )}"></span>
                                         <select name="approverIds" class="form-select" required>
                                             <option value="">Select an approver</option>
                                             <option th:each="approver : ${approvers}" th:value="${approver.id}" th:selected="${level['approver_user_id'] == approver.id}"
                                                     th:text="${approver.name + ' (' + approver.email + ')' + (approver.active ? '' : ' — inactive')}"></option>
                                         </select>
-                                    </label>
+                                    </div>
                                     <button class="btn btn-outline-secondary" type="button" data-move="up" aria-label="Move level up">Up</button>
                                     <button class="btn btn-outline-secondary" type="button" data-move="down" aria-label="Move level down">Down</button>
                                     <button class="btn btn-outline-danger" type="button" data-remove aria-label="Remove level">Remove</button>
@@ -77,8 +79,12 @@
                     </div>
                 </div>
             </div>
-            <script th:if="${employee != null}" th:src="@{/js/attendance-approval-authorities.js}" defer></script>
         </section>
+    </th:block>
+    <th:block th:if="${employee != null}">
+        <script th:src="@{/assets/vendor/jquery/jquery-3.6.0.min.js}"></script>
+        <script th:src="@{/assets/vendor/select2/select2.min.js}"></script>
+        <script th:src="@{/js/attendance-approval-authorities.js}"></script>
     </th:block>
 </body>
 </html>

@@ -4,6 +4,19 @@
     const maxLevels = Number(addButton.dataset.maxLevels);
     const template = levels.querySelector('.approval-row').cloneNode(true);
 
+    const searchable = window.jQuery && window.jQuery.fn.select2;
+
+    function enhance(row) {
+        if (searchable) {
+            window.jQuery(row.querySelector('select')).select2({theme: 'bootstrap-5', width: '100%', placeholder: 'Select an approver'});
+        }
+    }
+
+    function focusRow(row) {
+        const box = row.querySelector('.select2-selection');
+        (box || row.querySelector('select')).focus();
+    }
+
     function updateLevels() {
         const rows = Array.from(levels.querySelectorAll('.approval-row'));
         addButton.disabled = rows.length >= maxLevels;
@@ -24,8 +37,9 @@
         const row = template.cloneNode(true);
         row.querySelector('select').value = '';
         levels.append(row);
+        enhance(row);
         updateLevels();
-        row.querySelector('select').focus();
+        focusRow(row);
     });
 
     levels.addEventListener('click', (event) => {
@@ -38,7 +52,7 @@
         const index = rows.indexOf(row);
         if (button.hasAttribute('data-remove')) {
             row.remove();
-            (rows[index + 1] || rows[index - 1]).querySelector('select').focus();
+            focusRow(rows[index + 1] || rows[index - 1]);
         } else if (button.dataset.move === 'up') {
             rows[index - 1].before(row);
         } else if (button.dataset.move === 'down') {
@@ -47,5 +61,6 @@
         updateLevels();
     });
 
+    levels.querySelectorAll('.approval-row').forEach(enhance);
     updateLevels();
 })();
