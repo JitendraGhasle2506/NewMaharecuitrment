@@ -682,7 +682,7 @@
                 replaceSelectOptions('#changeManagerSelect', '-- Select Reporting Manager --', []);
                 $('#changeManagerSelect').prop({ disabled: true, required: false });
                 $('#changeManagerTypeHelp').text('Select an authority first.');
-                $.when(reportingAssignmentsRequest, reportingAuthoritiesRequest).done(function() {
+                $.when(loadReportingAssignments(), reportingAuthoritiesRequest).done(function() {
                     populateAuthorityChangeEmployees();
                     if(bulkMode) populateNewAuthorities(null);
                 }).fail(function() {
@@ -1022,7 +1022,8 @@
             });
 
             var cellAuthorityUsers = [];
-            var cellAuthorityUsersRequest = loadCellAuthorityUsers();
+            // Loaded on demand when the cell form opens (see the null/rejected check there).
+            var cellAuthorityUsersRequest = null;
 
             function loadCellAuthorityUsers() {
                 return $.ajax({
@@ -1033,12 +1034,19 @@
                 });
             }
 
-            var reportingAssignmentsRequest = $.ajax({
-                url: contextPath + 'hr/api/reporting-assignments',
-                method: 'GET'
-            }).done(function(data) {
-                reportingAssignments = data || [];
-            });
+            // The assignment list (every employee) is the heaviest call, so it loads only when first needed.
+            var reportingAssignmentsPromise = null;
+            function loadReportingAssignments() {
+                if(!reportingAssignmentsPromise || reportingAssignmentsPromise.state() === 'rejected') {
+                    reportingAssignmentsPromise = $.ajax({
+                        url: contextPath + 'hr/api/reporting-assignments',
+                        method: 'GET'
+                    }).done(function(data) {
+                        reportingAssignments = data || [];
+                    });
+                }
+                return reportingAssignmentsPromise;
+            }
 
             function assignmentMessage(message) {
                 $('#assignmentRows').empty().append($('<tr>').append($('<td colspan="7">').text(message)));
@@ -1054,61 +1062,98 @@
                 return cell;
             }
 
+            var ASSIGNMENT_CHUNK = 100;
+            var matchingAssignments = [];
+            var renderedAssignments = 0;
+
+            // Derived display fields and the lowercase search text are computed once per employee.
+            function assignmentView(assignment) {
+                if(assignment._view) return assignment._view;
+                var isExternal = assignment.recruitmentType === 'EXTERNAL';
+                var employee = (assignment.reportingManager ? '[Reporting manager] ' : '')
+                    + (isExternal ? '[External] ' : '') + assignment.employeeName;
+                var authority = (assignment.authorityType ? '[' + assignment.authorityType + '] ' : '')
+                    + (assignment.authorityName || (assignment.authorityUserId ? 'Unavailable' : 'Unmapped'));
+                var manager = assignment.managerEmployeeId ? assignment.managerName || 'Unavailable' : '';
+                var pm = assignment.managerType === 'PM' ? manager : '';
+                if(!pm && assignment.authorityType === 'PM') pm = assignment.authorityName;
+                var other = manager && assignment.managerType !== 'PM'
+                    ? (assignment.managerType || 'Other') + ' - ' + manager : '';
+                var source = assignment.mappingSource === 'CELL' ? 'Cell - ' + assignment.cellName
+                    : assignment.mappingSource === 'EMPLOYEE' ? 'Employee' : 'Unmapped';
+                var attendanceRoute = assignment.attendanceApprovers || [];
+                assignment._view = {
+                    isExternal: isExternal, employee: employee, authority: authority, manager: manager,
+                    pm: pm, other: other, source: source, attendanceRoute: attendanceRoute,
+                    haystack: [employee, authority, pm, other, source, attendanceRoute.join(' ')].join(' ').toLowerCase()
+                };
+                return assignment._view;
+            }
+
+            function personCellHtml(display, role) {
+                if(!display) return '<td>-</td>';
+                var parts = display.match(/^(.+?)(?: \(([^)]+)\))?(?: - (.+))?$/);
+                var details = [role, parts && parts[2], parts && parts[3]].filter(Boolean);
+                return '<td><strong>' + escapeHtml(parts ? parts[1] : display) + '</strong>'
+                    + (details.length ? '<small>' + escapeHtml(details.join(' \u00b7 ')) + '</small>' : '') + '</td>';
+            }
+
+            function assignmentRowHtml(assignment, selected) {
+                var v = assignmentView(assignment);
+                var id = String(assignment.employeeId);
+                var checked = bulkMode ? bulkIds.has(id) : id === selected;
+                var attendance = v.attendanceRoute.length
+                    ? v.attendanceRoute.map(function(step) { return '<div>' + escapeHtml(step) + '</div>'; }).join('')
+                    : '<small>Not set (default hierarchy)</small>';
+                return '<tr><td><input type="checkbox" class="form-check-input" value="' + escapeHtml(id)
+                    + '" aria-label="Select ' + escapeHtml(v.employee) + '"' + (checked ? ' checked' : '') + '></td>'
+                    + personCellHtml(assignment.employeeName,
+                        [assignment.reportingManager ? 'Reporting manager' : '', v.isExternal ? 'External' : ''].filter(Boolean).join(' \u00b7 '))
+                    + personCellHtml(assignment.authorityName || v.authority, assignment.authorityName && assignment.authorityType)
+                    + personCellHtml(v.pm)
+                    + personCellHtml(v.other && v.manager, assignment.managerType)
+                    + '<td>' + attendance + '</td>'
+                    + '<td><span class="assignment-source" data-source="' + escapeHtml(assignment.mappingSource) + '">'
+                    + escapeHtml(assignment.mappingSource === 'CELL' ? 'Cell' : v.source) + '</span>'
+                    + (assignment.mappingSource === 'CELL' ? '<small>' + escapeHtml(assignment.cellName) + '</small>' : '')
+                    + '</td></tr>';
+            }
+
+            // Only a screenful is put in the DOM at a time; more rows are appended as the list is scrolled.
+            function renderMoreAssignments() {
+                if(renderedAssignments >= matchingAssignments.length) return;
+                var selected = $('#authorityEmployeeSelect').val();
+                var end = Math.min(renderedAssignments + ASSIGNMENT_CHUNK, matchingAssignments.length);
+                var html = [];
+                for(var i = renderedAssignments; i < end; i++) {
+                    html.push(assignmentRowHtml(matchingAssignments[i], selected));
+                }
+                $('#assignmentRows').append(html.join(''));
+                renderedAssignments = end;
+            }
+
             function populateAuthorityChangeEmployees() {
                 var filter = $('#assignmentFilter').val();
                 var query = $('#assignmentSearch').val().trim().toLowerCase();
-                var selected = $('#authorityEmployeeSelect').val();
-                var rows = $('#assignmentRows').empty();
-                reportingAssignments.forEach(function(assignment) {
-                    var isExternal = assignment.recruitmentType === 'EXTERNAL';
+                matchingAssignments = reportingAssignments.filter(function(assignment) {
                     if(filter === 'selected' ? !bulkIds.has(String(assignment.employeeId))
-                            : filter === 'EXTERNAL' ? !isExternal
-                            : filter && assignment.mappingSource !== filter) return;
-                    var employee = (assignment.reportingManager ? '[Reporting manager] ' : '')
-                        + (isExternal ? '[External] ' : '') + assignment.employeeName;
-                    var authority = (assignment.authorityType ? '[' + assignment.authorityType + '] ' : '')
-                        + (assignment.authorityName || (assignment.authorityUserId ? 'Unavailable' : 'Unmapped'));
-                    var manager = assignment.managerEmployeeId ? assignment.managerName || 'Unavailable' : '';
-                    var pm = assignment.managerType === 'PM' ? manager : '';
-                    if(!pm && assignment.authorityType === 'PM') pm = assignment.authorityName;
-                    var other = manager && assignment.managerType !== 'PM'
-                        ? (assignment.managerType || 'Other') + ' - ' + manager : '';
-                    var source = assignment.mappingSource === 'CELL' ? 'Cell - ' + assignment.cellName
-                        : assignment.mappingSource === 'EMPLOYEE' ? 'Employee' : 'Unmapped';
-                    var attendanceRoute = assignment.attendanceApprovers || [];
-                    var cells = [employee, authority, pm, other, source, attendanceRoute.join(' ')];
-                    if(!cells.join(' ').toLowerCase().includes(query)) return;
-
-                    var checkbox = $('<input type="checkbox" class="form-check-input">')
-                        .val(assignment.employeeId).attr('aria-label', 'Select ' + employee)
-                        .prop('checked', bulkMode ? bulkIds.has(String(assignment.employeeId)) : String(assignment.employeeId) === selected);
-                    var row = $('<tr>').append($('<td>').append(checkbox));
-                    row.append(personCell(assignment.employeeName,
-                        [assignment.reportingManager ? 'Reporting manager' : '', isExternal ? 'External' : ''].filter(Boolean).join(' \u00b7 ')));
-                    row.append(personCell(assignment.authorityName || authority, assignment.authorityName && assignment.authorityType));
-                    row.append(personCell(pm));
-                    row.append(personCell(other && manager, assignment.managerType));
-                    var attendanceCell = $('<td>');
-                    if(attendanceRoute.length) {
-                        attendanceRoute.forEach(function(step) {
-                            $('<div>').text(step).appendTo(attendanceCell);
-                        });
-                    } else {
-                        $('<small>').text('Not set (default hierarchy)').appendTo(attendanceCell);
-                    }
-                    row.append(attendanceCell);
-                    var sourceCell = $('<td>');
-                    $('<span class="assignment-source">').attr('data-source', assignment.mappingSource)
-                        .text(assignment.mappingSource === 'CELL' ? 'Cell' : source).appendTo(sourceCell);
-                    if(assignment.mappingSource === 'CELL') $('<small>').text(assignment.cellName).appendTo(sourceCell);
-                    rows.append(row.append(sourceCell));
+                            : filter === 'EXTERNAL' ? assignment.recruitmentType !== 'EXTERNAL'
+                            : filter && assignment.mappingSource !== filter) return false;
+                    return !query || assignmentView(assignment).haystack.includes(query);
                 });
-                var count = rows.children().length;
+                renderedAssignments = 0;
+                $('#assignmentRows').empty();
+                renderMoreAssignments();
+                var count = matchingAssignments.length;
                 $('#assignmentMatches').text(count + ' of ' + reportingAssignments.length + ' employees');
                 $('#selectMatching').prop('disabled', !count || filter === 'selected');
-                rows.closest('.assignment-scroll').scrollTop(0);
+                $('#assignmentRows').closest('.assignment-scroll').scrollTop(0);
                 if(!count) assignmentMessage('No employees found.');
             }
+
+            $('#assignmentRows').closest('.assignment-scroll').on('scroll', function() {
+                if(this.scrollTop + this.clientHeight >= this.scrollHeight - 200) renderMoreAssignments();
+            });
 
             $('#assignmentFilter').change(function() {
                 if(this.value === 'selected') $('#assignmentSearch').val('');
@@ -1117,7 +1162,7 @@
             $('#assignmentRows').on('click', 'tr', function(event) {
                 if(!$(event.target).is('input') && !window.getSelection().toString()) $(this).find('input').trigger('click');
             });
-            $('#assignmentSearch').on('input', populateAuthorityChangeEmployees);
+            $('#assignmentSearch').on('input', debounce(populateAuthorityChangeEmployees, 200));
             $('#assignmentRows').on('change', 'input', function() {
                 if(bulkMode) {
                     if(this.checked) bulkIds.add(this.value);
@@ -1130,8 +1175,10 @@
                 $('#authorityEmployeeSelect').val(this.checked ? this.value : '').trigger('change');
             });
 
+            // "Select all filtered" covers every match, not only the rows currently in the DOM.
             $('#selectMatching').click(function() {
-                $('#assignmentRows input').prop('checked', true).each(function() { bulkIds.add(this.value); });
+                matchingAssignments.forEach(function(assignment) { bulkIds.add(String(assignment.employeeId)); });
+                $('#assignmentRows input').prop('checked', true);
                 updateBulkSelection();
             });
             $('#clearBulk').click(function() {
@@ -1140,7 +1187,6 @@
                 if($('#assignmentFilter').val() === 'selected') $('#assignmentFilter').val('').trigger('change');
                 updateBulkSelection();
             });
-
             function populateNewAuthorities(employeeUserId) {
                 replaceSelectOptions(
                     '#newAuthoritySelect',
