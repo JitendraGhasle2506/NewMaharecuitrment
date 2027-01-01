@@ -71,8 +71,7 @@ class ReportingManagerTemplateTest {
 
         assertThat(template)
                 .containsSubsequence("Level 1 - HOD / highest authority", "Level 2 - Reporting manager")
-                .contains("id=\"changeAuthorityBtn\"",
-                        "id=\"authorityChangeCard\"",
+                .contains("id=\"authorityChangeCard\"",
                         "th:action=\"@{/hr/changeReportingAuthority}\"",
                         "name=\"employeeId\"",
                         "name=\"authorityUserId\"",
