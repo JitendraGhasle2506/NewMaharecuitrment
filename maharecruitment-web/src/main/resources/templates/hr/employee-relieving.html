@@ -86,6 +86,13 @@
                         <div class="relieving-body p-4">
                             <form autocomplete="off" th:action="@{/hr/relieving/save}" th:object="${relievingDto}" method="post" id="relievingForm" novalidate>
 
+                                <div class="btn-group mb-3" role="group" aria-label="Employee type">
+                                    <a class="btn btn-sm" th:classappend="${employeeType == 'INTERNAL'} ? 'btn-primary' : 'btn-outline-primary'"
+                                       th:href="@{/hr/relieving(employeeType='INTERNAL')}">Internal employees</a>
+                                    <a class="btn btn-sm" th:classappend="${employeeType == 'EXTERNAL'} ? 'btn-primary' : 'btn-outline-primary'"
+                                       th:href="@{/hr/relieving(employeeType='EXTERNAL')}">External employees</a>
+                                </div>
+
                                 <!-- Row 1: Employee + Reason -->
                                 <div class="row g-3 mb-3">
                                     <div class="col-md-6">
@@ -93,7 +100,7 @@
                                             Select Employee <span class="required-star">*</span>
                                         </label>
                                         <select autocomplete="off" id="employeeId" th:field="*{employeeId}" class="form-select" required>
-                                            <option value="">-- Select Internal Employee --</option>
+                                            <option value="" th:text="${employeeType == 'EXTERNAL'} ? '-- Select External Employee --' : '-- Select Internal Employee --'">-- Select Internal Employee --</option>
                                             <option th:each="emp : ${employees}"
                                                     th:value="${emp.employeeId}"
                                                     th:text="${emp.fullName + (emp.employeeCode != null ? ' (' + emp.employeeCode + ')' : '')}">

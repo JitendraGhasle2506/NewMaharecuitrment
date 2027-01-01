@@ -832,6 +832,22 @@ class ReportingManagerServiceImplTest {
     }
 
     @Test
+    void changeReportingAuthorityAcceptsExternalEmployee() {
+        EmployeeEntity employee = employee(101L, "Agency Person", "EXT101", "EXTERNAL", "ACTIVE");
+        EmployeeReportingMappingEntity existing = reportingMapping(900L, 101L, 7L, "OTHER", null);
+        when(userRepository.findById(8L)).thenReturn(Optional.of(user(8L, "New HOD")));
+        when(employeeRepository.findAllById(Set.of(101L))).thenReturn(List.of(employee));
+        when(employeeRepository.findByUser_Id(8L)).thenReturn(Optional.empty());
+        when(mappingRepository.findFirstByEmployeeIdOrderByMappingIdDesc(101L))
+                .thenReturn(Optional.of(existing));
+
+        service.changeReportingAuthority(101L, 8L, null, null);
+
+        verify(mappingRepository).save(existing);
+        assertEquals(8L, existing.getHodUserId());
+    }
+
+    @Test
     void changeReportingAuthorityRejectsSelfReporting() {
         User employeeUser = user(8L, "Employee Manager");
         EmployeeEntity employee = employee(101L, "Employee Manager", "EMP101", "INTERNAL", "ACTIVE");
@@ -871,7 +887,7 @@ class ReportingManagerServiceImplTest {
 
     @Test
     void reportingAssignmentsIncludeEmployeesWhenNoAuthoritiesExist() {
-        when(employeeRepository.findActiveEmployeesByRecruitmentTypes(Set.of("INTERNAL", "MAHAIT")))
+        when(employeeRepository.findActiveEmployeesByRecruitmentTypes(Set.of("INTERNAL", "MAHAIT", "EXTERNAL")))
                 .thenReturn(List.of(employee(101L, "Employee", "EMP101", "INTERNAL", "ACTIVE")));
 
         List<Map<String, Object>> assignments = service.getEmployeeReportingAssignments();
@@ -895,7 +911,7 @@ class ReportingManagerServiceImplTest {
         CellReportingAuthorityMappingEntity cellAuthority = new CellReportingAuthorityMappingEntity();
         cellAuthority.setCell(cell);
         cellAuthority.setAuthorityUserId(8L);
-        when(employeeRepository.findActiveEmployeesByRecruitmentTypes(Set.of("INTERNAL", "MAHAIT")))
+        when(employeeRepository.findActiveEmployeesByRecruitmentTypes(Set.of("INTERNAL", "MAHAIT", "EXTERNAL")))
                 .thenReturn(List.of(manager, employee, cellEmployee));
         when(mappingRepository.findByEmployeeIdIn(Set.of(50L, 101L, 102L)))
                 .thenReturn(List.of(managerMapping, employeeMapping));

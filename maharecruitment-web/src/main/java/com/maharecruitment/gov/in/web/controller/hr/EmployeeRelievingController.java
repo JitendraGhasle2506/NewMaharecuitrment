@@ -31,7 +31,11 @@ public class EmployeeRelievingController {
     }
 
     @GetMapping
-    public String viewRelievingForm(Model model) {
+    public String viewRelievingForm(
+            @org.springframework.web.bind.annotation.RequestParam(name = "employeeType", defaultValue = "INTERNAL") String employeeType,
+            Model model) {
+        String type = "EXTERNAL".equalsIgnoreCase(employeeType) ? "EXTERNAL" : "INTERNAL";
+        model.addAttribute("employeeType", type);
         List<EmployeeRelievingDto> allRecords = relievingService.getAllRelievingRecords();
         
         // Filter out employees who already have an active relieving record
@@ -40,9 +44,9 @@ public class EmployeeRelievingController {
                 .map(EmployeeRelievingDto::getEmployeeId)
                 .collect(java.util.stream.Collectors.toSet());
 
-        // Only show ACTIVE internal employees in both dropdowns who don't have pending relieving processes
+        // Only show ACTIVE employees of the selected type (internal/external) who don't have pending relieving processes
         List<EmployeeEntity> internalActiveEmployees =
-                employeeRepository.findByRecruitmentTypeAndStatus("INTERNAL", "ACTIVE").stream()
+                employeeRepository.findByRecruitmentTypeAndStatus(type, "ACTIVE").stream()
                 .filter(e -> !employeesWithActiveRelieving.contains(e.getEmployeeId()))
                 .collect(java.util.stream.Collectors.toList());
 

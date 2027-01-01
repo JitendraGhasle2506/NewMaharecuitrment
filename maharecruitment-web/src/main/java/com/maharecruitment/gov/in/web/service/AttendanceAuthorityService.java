@@ -37,6 +37,24 @@ public class AttendanceAuthorityService {
                 """, Map.of());
     }
 
+    /**
+     * Current attendance approval route per employee, Level 1 (final approver) first.
+     * Each entry is a display string such as "Level 1: Name".
+     */
+    public Map<Long, List<String>> currentRoutes() {
+        Map<Long, List<String>> routes = new java.util.HashMap<>();
+        jdbc.query("""
+                select a.employee_id, a.approval_level,
+                       coalesce(nullif(trim(u.name), ''), u.email, 'User ' || u.id) as display_name
+                from attendance_approval_authority a join users u on u.id = a.approver_user_id
+                order by a.employee_id, a.approval_level
+                """, Map.of(), rs -> {
+            routes.computeIfAbsent(rs.getLong(1), k -> new java.util.ArrayList<>())
+                    .add("Level " + rs.getInt(2) + ": " + rs.getString(3));
+        });
+        return routes;
+    }
+
     @Transactional
     public void replaceRoute(List<Long> employees, long finalId, Long reviewerEmployeeId) {
         List<Long> route = List.of(finalId);

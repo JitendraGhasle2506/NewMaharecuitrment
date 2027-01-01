@@ -218,6 +218,7 @@
                                                 <option value="EMPLOYEE">Employee overrides</option>
                                                 <option value="CELL">Cell defaults</option>
                                                 <option value="NONE">Unmapped</option>
+                                                <option value="EXTERNAL">External employees</option>
                                                 <option value="selected" id="selectedOnly">Selected only</option>
                                             </select>
                                         </div>
@@ -240,6 +241,7 @@
                                                     <th>Current reporting HOD / authority</th>
                                                     <th>Current project manager</th>
                                                     <th>Other direct manager</th>
+                                                    <th>Attendance approval authority</th>
                                                     <th>Source</th>
                                                 </tr>
                                             </thead>
@@ -1039,7 +1041,7 @@
             });
 
             function assignmentMessage(message) {
-                $('#assignmentRows').empty().append($('<tr>').append($('<td colspan="6">').text(message)));
+                $('#assignmentRows').empty().append($('<tr>').append($('<td colspan="7">').text(message)));
             }
 
             function personCell(display, role) {
@@ -1058,9 +1060,12 @@
                 var selected = $('#authorityEmployeeSelect').val();
                 var rows = $('#assignmentRows').empty();
                 reportingAssignments.forEach(function(assignment) {
+                    var isExternal = assignment.recruitmentType === 'EXTERNAL';
                     if(filter === 'selected' ? !bulkIds.has(String(assignment.employeeId))
+                            : filter === 'EXTERNAL' ? !isExternal
                             : filter && assignment.mappingSource !== filter) return;
-                    var employee = (assignment.reportingManager ? '[Reporting manager] ' : '') + assignment.employeeName;
+                    var employee = (assignment.reportingManager ? '[Reporting manager] ' : '')
+                        + (isExternal ? '[External] ' : '') + assignment.employeeName;
                     var authority = (assignment.authorityType ? '[' + assignment.authorityType + '] ' : '')
                         + (assignment.authorityName || (assignment.authorityUserId ? 'Unavailable' : 'Unmapped'));
                     var manager = assignment.managerEmployeeId ? assignment.managerName || 'Unavailable' : '';
@@ -1070,17 +1075,28 @@
                         ? (assignment.managerType || 'Other') + ' - ' + manager : '';
                     var source = assignment.mappingSource === 'CELL' ? 'Cell - ' + assignment.cellName
                         : assignment.mappingSource === 'EMPLOYEE' ? 'Employee' : 'Unmapped';
-                    var cells = [employee, authority, pm, other, source];
+                    var attendanceRoute = assignment.attendanceApprovers || [];
+                    var cells = [employee, authority, pm, other, source, attendanceRoute.join(' ')];
                     if(!cells.join(' ').toLowerCase().includes(query)) return;
 
                     var checkbox = $('<input type="checkbox" class="form-check-input">')
                         .val(assignment.employeeId).attr('aria-label', 'Select ' + employee)
                         .prop('checked', bulkMode ? bulkIds.has(String(assignment.employeeId)) : String(assignment.employeeId) === selected);
                     var row = $('<tr>').append($('<td>').append(checkbox));
-                    row.append(personCell(assignment.employeeName, assignment.reportingManager ? 'Reporting manager' : ''));
+                    row.append(personCell(assignment.employeeName,
+                        [assignment.reportingManager ? 'Reporting manager' : '', isExternal ? 'External' : ''].filter(Boolean).join(' \u00b7 ')));
                     row.append(personCell(assignment.authorityName || authority, assignment.authorityName && assignment.authorityType));
                     row.append(personCell(pm));
                     row.append(personCell(other && manager, assignment.managerType));
+                    var attendanceCell = $('<td>');
+                    if(attendanceRoute.length) {
+                        attendanceRoute.forEach(function(step) {
+                            $('<div>').text(step).appendTo(attendanceCell);
+                        });
+                    } else {
+                        $('<small>').text('Not set (default hierarchy)').appendTo(attendanceCell);
+                    }
+                    row.append(attendanceCell);
                     var sourceCell = $('<td>');
                     $('<span class="assignment-source">').attr('data-source', assignment.mappingSource)
                         .text(assignment.mappingSource === 'CELL' ? 'Cell' : source).appendTo(sourceCell);

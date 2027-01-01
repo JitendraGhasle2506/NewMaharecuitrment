@@ -59,7 +59,10 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
     private static final String ACTIVE_FLAG_Y = "Y";
     private static final String INTERNAL = "INTERNAL";
     private static final String MAHAIT = "MAHAIT";
+    private static final String EXTERNAL = "EXTERNAL";
     private static final Set<String> REPORTING_EMPLOYEE_RECRUITMENT_TYPES = Set.of(INTERNAL, MAHAIT);
+    /** Types HR may assign a reporting authority to from the bulk / single "change authority" screen. */
+    private static final Set<String> ASSIGNABLE_EMPLOYEE_RECRUITMENT_TYPES = Set.of(INTERNAL, MAHAIT, EXTERNAL);
     /** Holders of any of these roles approve leave and tour only for their direct reports. */
     private static final Set<String> DIRECT_REPORT_APPROVER_ROLES = Set.of(
             "ROLE_CFO",
@@ -784,7 +787,7 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getEmployeeReportingAssignments() {
         List<EmployeeEntity> employees = employeeRepository
-                .findActiveEmployeesByRecruitmentTypes(REPORTING_EMPLOYEE_RECRUITMENT_TYPES);
+                .findActiveEmployeesByRecruitmentTypes(ASSIGNABLE_EMPLOYEE_RECRUITMENT_TYPES);
         if (employees.isEmpty()) {
             return List.of();
         }
@@ -872,6 +875,8 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
             row.put("employeeId", employeeId);
             row.put("employeeUserId", employee.getUser() == null ? null : employee.getUser().getId());
             row.put("employeeName", formatEmployeeName(employee));
+            row.put("recruitmentType", employee.getRecruitmentType() == null
+                    ? "" : employee.getRecruitmentType().trim().toUpperCase(Locale.ROOT));
             row.put("reportingManager", reportingManagerIds.contains(employeeId));
             row.put("mappingSource", explicit != null ? "EMPLOYEE" : cellAuthority != null ? "CELL" : "NONE");
             row.put("cellName", employeeCell == null ? "" : employeeCell.getCell().getCellName());
@@ -1103,7 +1108,8 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
                 null,
                 employeeIds,
                 authorityType,
-                true);
+                true,
+                ASSIGNABLE_EMPLOYEE_RECRUITMENT_TYPES);
     }
 
     @Override
@@ -1310,6 +1316,19 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
             List<Long> employeeIds,
             String resolvedAuthorityType,
             boolean allowManagerSelection) {
+        return validateRequest(hodUserId, managerType, managerEmployeeId, projectId, employeeIds,
+                resolvedAuthorityType, allowManagerSelection, REPORTING_EMPLOYEE_RECRUITMENT_TYPES);
+    }
+
+    private MappingRequest validateRequest(
+            Long hodUserId,
+            String managerType,
+            Long managerEmployeeId,
+            Long projectId,
+            List<Long> employeeIds,
+            String resolvedAuthorityType,
+            boolean allowManagerSelection,
+            Set<String> allowedRecruitmentTypes) {
         if (hodUserId == null) {
             throw new IllegalArgumentException("Reporting authority selection is required.");
         }
@@ -1376,7 +1395,7 @@ public class ReportingManagerServiceImpl implements ReportingManagerService {
             String recruitmentType = employee.getRecruitmentType() == null
                     ? ""
                     : employee.getRecruitmentType().trim().toUpperCase(Locale.ROOT);
-            if (!REPORTING_EMPLOYEE_RECRUITMENT_TYPES.contains(recruitmentType)) {
+            if (!allowedRecruitmentTypes.contains(recruitmentType)) {
                 throw new IllegalArgumentException("Only Internal or MAHAIT employees can be mapped.");
             }
             if (authorityEmployeeId != null && authorityEmployeeId.equals(employee.getEmployeeId())) {

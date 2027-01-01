@@ -114,7 +114,16 @@ public class ReportingManagerMappingController {
     @GetMapping("/api/reporting-assignments")
     @ResponseBody
     public ResponseEntity<List<Map<String, Object>>> getEmployeeReportingAssignments() {
-        return ResponseEntity.ok(reportingManagerService.getEmployeeReportingAssignments());
+        Map<Long, List<String>> routes = attendance.currentRoutes();
+        List<Map<String, Object>> rows = new java.util.ArrayList<>();
+        for (Map<String, Object> assignment : reportingManagerService.getEmployeeReportingAssignments()) {
+            Map<String, Object> row = new java.util.LinkedHashMap<>(assignment);
+            Object id = assignment.get("employeeId");
+            row.put("attendanceApprovers",
+                    id instanceof Number n ? routes.getOrDefault(n.longValue(), List.of()) : List.of());
+            rows.add(row);
+        }
+        return ResponseEntity.ok(rows);
     }
 
     @GetMapping("/api/cell-reporting-mappings")
